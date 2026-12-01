@@ -114,11 +114,9 @@ The updates `mid + 1` and `mid - 1` move past the tested candidate. Using `left 
 
 ## Cost
 
-The binary search performs `O(log(high - low + 1))` checks. Each check costs whatever the simulation costs. For a linear check, the total is `O(n log range)` time and `O(1)` extra space. The range is implicit, so no array of candidates is built. For Koko, the range is `max(piles)`, so the time is `O(n log M)`.
+Binary search performs `O(log R)` checks, where `R` is the candidate range size. With an `O(n)` check, the total is `O(n log R)` time and `O(1)` space. The range is implicit, so no candidate array is built.
 
-The brute force tries every candidate and runs the same check, which is `O(n * range)`. The binary search replaces the linear number of candidates with a logarithmic number. The logarithm is base 2: a range of `10^9` needs about 30 checks.
-
-The range is the number of candidates, not the size of the input. A large pile value makes the logarithm larger, but the input length controls the check. The two factors multiply.
+Brute force runs the same check for every candidate, which is `O(n R)`. Binary search replaces that linear number of checks with a logarithmic number. For Koko, `R = max(piles)`, so the cost is `O(n log M)`.
 
 ## Where it shows up
 

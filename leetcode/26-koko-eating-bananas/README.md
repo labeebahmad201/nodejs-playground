@@ -177,11 +177,9 @@ The individual ceilings at speed 4 are `ceil(3/4) = 1`, `ceil(6/4) = 2`, `ceil(7
 
 ## Cost
 
-Let `n` be the number of piles and `M` the largest pile. The binary search performs `O(log M)` iterations because the range has `M` values and each iteration halves it. Each iteration simulates all `n` piles, so the time is `O(n log M)`. The extra space is `O(1)`: the bounds are two integers, and the candidate range is implicit, so no `O(M)` array is allocated.
+The binary search checks `O(log M)` speeds, where `M = max(piles)`. Each check scans all `n` piles, so the time is `O(n log M)`. The space is `O(1)`: the bounds are two integers, and the speed range is implicit.
 
-The brute-force version tries every speed from 1 to `M` and simulates each one, which is `O(n M)`. For `n = 10^4` and `M = 10^9`, the brute force is far too slow, while the binary search performs about 30 simulations of 10,000 piles each. The logarithm is base 2: `log2(10^9)` is about 30.
-
-The early exit can make a simulation stop before reading every pile, especially for small speeds that exceed `h` quickly. The worst case remains `O(n log M)`.
+The brute force checks every speed from 1 to `M`, which is `O(n M)`. Binary search turns that linear scan into a logarithmic one. Early exit can shorten a check, but the worst case stays `O(n log M)`.
 
 ## Alternatives
 
