@@ -64,7 +64,8 @@ class Solution:
                 timeElapsed += math.ceil(pileSize / mid)
 
             if timeElapsed <= h:
-                # Record the speed, not timeElapsed, and look for a smaller one.
+                # Common mistake: min(minimumSpeed, timeElapsed) records hours.
+                # The answer is the speed, mid, not timeElapsed.
                 minimumSpeed = min(minimumSpeed, mid)
                 right = mid - 1
             else:
