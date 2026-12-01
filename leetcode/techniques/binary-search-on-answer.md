@@ -14,23 +14,20 @@ The pattern applies when the answer is a threshold and the check is a simulation
 
 A conventional binary search searches an array. The bounds are indices, the midpoint is an index, and the comparison reads `nums[mid]`. The array is the search space, and its sorted order is what makes the search valid.
 
-An answer search searches values. The bounds are candidate values, the midpoint is a candidate value, and the comparison is the feasibility check. There is no array to index. In Koko, the implicit array would be `[1, 2, ..., max(piles)]`, but building it costs `O(M)` memory and `M` can be `10^9`. The pair of bounds represents the same range in `O(1)` space, and the midpoint is computed from the bounds.
+An answer search searches values. The bounds are candidate values, the midpoint is a candidate value, and the test is the feasibility check. There is no array to index. In Koko, the implicit array would be `[1, 2, ..., max(piles)]`, but building it costs `O(M)` memory and `M` can be `10^9`. The two bounds describe the same range in `O(1)` space.
+
+A simulation shows the difference. For `piles = [3, 6, 7, 11]` and `h = 8`, the candidate speeds are 1 through 11:
+
+```text
+left  right  mid  test at mid                              feasible?  next
+1     11     6    sum(ceil(pile / 6)) = 1+1+2+2 = 6 <= 8   yes        1..5
+1     5      3    sum(ceil(pile / 3)) = 1+2+3+4 = 10 <= 8  no         4..5
+4     5      4    sum(ceil(pile / 4)) = 1+2+2+3 = 8 <= 8   yes        stop
+```
+
+`mid` is the speed 6, then 3, then 4. It is not an index. The test at each step is a full simulation over `piles`, not a lookup in a sorted array. The loop shape is identical to the index version; only the meaning of the bounds and the test changes. The index version moves over positions and reads `nums[mid]`; this version moves over speeds and calls `feasible(mid)`.
 
 The translation is mechanical. The index template tests `nums[mid]` against a target; the value template tests `feasible(mid)` against the budget. The input array is used by the check, not by the search. In Koko, `mid` is a speed, and every pile is divided by it; `mid` never indexes `piles`.
-
-```python
-# Array search: mid is an index.
-if nums[mid] < target:
-    left = mid + 1
-else:
-    right = mid - 1
-
-# Answer search: mid is a value.
-if feasible(mid):
-    right = mid - 1
-else:
-    left = mid + 1
-```
 
 The distinction makes the technique reusable. The candidate domain can be days, capacity, distance, or time. It only needs an order and a monotonic predicate. The predicate is the oracle that replaces the array lookup, and the cost becomes the check cost times the logarithm of the range.
 
