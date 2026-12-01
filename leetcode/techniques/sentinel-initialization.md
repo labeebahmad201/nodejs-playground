@@ -6,7 +6,9 @@ Part of the [`techniques/`](./) collection.
 
 ## The rule
 
-A running minimum keeps a `best` variable and replaces it whenever a smaller candidate appears. The initial value has to be larger than every candidate, so the first candidate can replace it. A running maximum is the mirror: the initial value has to be smaller than every candidate.
+A sentinel is a placeholder value that marks the state before any real candidate has been seen. It is not data from the input; it is a starting value chosen so the first candidate can replace it. Sentinel initialization is the choice of that starting value.
+
+A running minimum keeps a `best` variable and replaces it whenever a smaller candidate appears. Its sentinel has to be larger than every candidate, so the first real candidate can replace it. A running maximum is the mirror: its sentinel has to be smaller than every candidate.
 
 The standard sentinels are `float("inf")` for a minimum and `float("-inf")` for a maximum. A known bound from the problem works just as well and often better: it keeps the variable an integer, and it is a meaningful fallback if no candidate is found. In Koko Eating Bananas, the minimum speed starts at `max(piles)`, a speed that is known to be feasible.
 
