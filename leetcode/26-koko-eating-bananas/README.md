@@ -50,19 +50,25 @@ class Solution:
 
         left = 1
         right = maxPileSize
+        # Start at a known feasible speed so a smaller one can replace it.
         minimumSpeed = maxPileSize
 
+        # <= so the last remaining speed is tested instead of skipped.
         while left <= right:
+            # mid is a speed, not an index.
             mid = (left + right) // 2
 
             timeElapsed = 0
             for pileSize in piles:
+                # A partial hour still costs a full hour.
                 timeElapsed += math.ceil(pileSize / mid)
 
             if timeElapsed <= h:
+                # Record the speed, not timeElapsed, and look for a smaller one.
                 minimumSpeed = min(minimumSpeed, mid)
                 right = mid - 1
             else:
+                # Too slow; every smaller speed is also too slow.
                 left = mid + 1
 
         return minimumSpeed
