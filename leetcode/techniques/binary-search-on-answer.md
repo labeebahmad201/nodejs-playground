@@ -10,6 +10,30 @@ A problem asks for the minimum or maximum integer `k` that satisfies a condition
 
 The pattern applies when the answer is a threshold and the check is a simulation or a greedy pass. The binary search runs over the answer range; the input is only used by the check. That distinction is the whole idea.
 
+## The range is implicit
+
+A conventional binary search searches an array. The bounds are indices, the midpoint is an index, and the comparison reads `nums[mid]`. The array is the search space, and its sorted order is what makes the search valid.
+
+An answer search searches values. The bounds are candidate values, the midpoint is a candidate value, and the comparison is the feasibility check. There is no array to index. In Koko, the implicit array would be `[1, 2, ..., max(piles)]`, but building it costs `O(M)` memory and `M` can be `10^9`. The pair of bounds represents the same range in `O(1)` space, and the midpoint is computed from the bounds.
+
+The translation is mechanical. The index template tests `nums[mid]` against a target; the value template tests `feasible(mid)` against the budget. The input array is used by the check, not by the search. In Koko, `mid` is a speed, and every pile is divided by it; `mid` never indexes `piles`.
+
+```python
+# Array search: mid is an index.
+if nums[mid] < target:
+    left = mid + 1
+else:
+    right = mid - 1
+
+# Answer search: mid is a value.
+if feasible(mid):
+    right = mid - 1
+else:
+    left = mid + 1
+```
+
+The distinction makes the technique reusable. The candidate domain can be days, capacity, distance, or time. It only needs an order and a monotonic predicate. The predicate is the oracle that replaces the array lookup, and the cost becomes the check cost times the logarithm of the range.
+
 ## The monotonic predicate
 
 Koko Eating Bananas is the clean example. The check is `hours(k) = sum(ceil(pile / k))`. A larger speed never increases the hours for any pile, so `hours(k)` is non-increasing. If speed `k` finishes within the limit, every speed above `k` also finishes. If speed `k` is too slow, every speed below `k` is also too slow. The predicate is a step function: false up to some point, true after it. The answer is the first true value.
@@ -90,7 +114,7 @@ The updates `mid + 1` and `mid - 1` move past the tested candidate. Using `left 
 
 ## Cost
 
-The binary search performs `O(log(high - low + 1))` checks. Each check costs whatever the simulation costs. For a linear check, the total is `O(n log range)` time and `O(1)` extra space. For Koko, the range is `max(piles)`, so the time is `O(n log M)`.
+The binary search performs `O(log(high - low + 1))` checks. Each check costs whatever the simulation costs. For a linear check, the total is `O(n log range)` time and `O(1)` extra space. The range is implicit, so no array of candidates is built. For Koko, the range is `max(piles)`, so the time is `O(n log M)`.
 
 The brute force tries every candidate and runs the same check, which is `O(n * range)`. The binary search replaces the linear number of candidates with a logarithmic number. The logarithm is base 2: a range of `10^9` needs about 30 checks.
 
@@ -134,4 +158,4 @@ Swapping the minimum and maximum branches returns the last feasible candidate on
 
 ## To remember
 
-Define the candidate range, prove the predicate is monotonic, write the check, and binary search with inclusive bounds. Record the best feasible candidate and move the bound past every tested `mid`. The cost is the check cost times the logarithm of the range. The answer range is sorted by value even when the input is not.
+Define the candidate range as a pair of values, prove the predicate is monotonic, write the check, and binary search with inclusive bounds. Record the best feasible candidate and move the bound past every tested `mid`. The cost is the check cost times the logarithm of the range. No array of candidates is built; the answer range is sorted by value even when the input is not.
