@@ -120,7 +120,7 @@ class Solution:
         return True
 ```
 
-The helper names the rule the problem uses. `"0" <= lower <= "9"` accepts digits, and `"a" <= lower <= "z"` accepts letters after uppercase has been folded down. `str.isalnum()` would also be correct for LeetCode's printable-ASCII input; the explicit ranges make the accepted alphabet visible and avoid pulling Unicode's much larger definition of alphanumeric into a question that only defines ASCII letters and digits. If the input could contain other scripts, `isalnum()` plus a deliberate case-folding rule would be the better predicate.
+The helper names the rule the problem uses. `"0" <= lower <= "9"` accepts digits, and `"a" <= lower <= "z"` accepts letters after uppercase has been folded down. `str.isalnum()` would also be correct for LeetCode's printable-ASCII input; the explicit ranges make the accepted alphabet visible and avoid pulling Unicode's much larger definition of alphanumeric into a question that only defines ASCII letters and digits. If the input could contain other scripts, `isalnum()` plus a deliberate case-folding rule would be the better predicate. The range comparison itself is written out in [`techniques/character-ranges.md`](../techniques/character-ranges.md).
 
 The two calls to `.lower()` inside the comparison look small, but they are load-bearing. A case-sensitive comparison would reject `"Aa"`, and a helper that checks the raw character against lowercase ranges without folding it first would treat an uppercase letter as punctuation and skip it. In the second case the answer can even become `True` for the wrong reason: with `"Ab"`, skipping the uppercase `A` leaves `b` as the only relevant character, and the function reports a palindrome even though `"ab"` is not one.
 
