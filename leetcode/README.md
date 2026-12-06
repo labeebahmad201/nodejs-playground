@@ -27,15 +27,16 @@ The DSA track is deliberately separate from the topic notes: this is timed pract
 | 17 | 155 | [Min Stack](https://leetcode.com/problems/min-stack/) | Derived state + history | [01-min-stack/](./01-min-stack) ↻ |
 | 18 | 206 | [Reverse Linked List](https://leetcode.com/problems/reverse-linked-list/) | In-place pointer rewiring | [06-reverse-linked-list/](./06-reverse-linked-list) |
 | 19 | 217 | [Contains Duplicate](https://leetcode.com/problems/contains-duplicate/) | Sort neighbours or remember with a set | [21-contains-duplicate/](./21-contains-duplicate) |
-| 20 | 238 | [Product of Array Except Self](https://leetcode.com/problems/product-of-array-except-self/) | Prefix and suffix products | [25-product-of-array-except-self/](./25-product-of-array-except-self) |
-| 21 | 242 | [Valid Anagram](https://leetcode.com/problems/valid-anagram/) | One signed frequency map | [23-valid-anagram/](./23-valid-anagram) |
-| 22 | 347 | [Top K Frequent Elements](https://leetcode.com/problems/top-k-frequent-elements/) | Min-heap bounded to k by frequency | [24-top-k-frequent-elements/](./24-top-k-frequent-elements) ↻ |
-| 23 | 380 | [Insert Delete GetRandom O(1)](https://leetcode.com/problems/insert-delete-getrandom-o1/) | List + index map | [08-insert-delete-getrandom-o1/](./08-insert-delete-getrandom-o1) |
-| 24 | 704 | [Binary Search](https://leetcode.com/problems/binary-search/) | Halve the search space | [04-binary-search/](./04-binary-search) |
-| 25 | 739 | [Daily Temperatures](https://leetcode.com/problems/daily-temperatures/) | Monotonic decreasing stack | [15-daily-temperatures/](./15-daily-temperatures) ↻↻ |
-| 26 | 853 | [Car Fleet](https://leetcode.com/problems/car-fleet/) | Sort by position, compare arrival times | [19-car-fleet/](./19-car-fleet) ↻↻ |
-| 27 | 875 | [Koko Eating Bananas](https://leetcode.com/problems/koko-eating-bananas/) | Binary search the answer | [26-koko-eating-bananas/](./26-koko-eating-bananas) |
-| 28 | 901 | [Online Stock Span](https://leetcode.com/problems/online-stock-span/) | Stack of absorbed spans | [16-online-stock-span/](./16-online-stock-span) ↻↻ |
+| 20 | 226 | [Invert Binary Tree](https://leetcode.com/problems/invert-binary-tree/) | DFS: swap children, then recurse | [29-invert-binary-tree/](./29-invert-binary-tree) |
+| 21 | 238 | [Product of Array Except Self](https://leetcode.com/problems/product-of-array-except-self/) | Prefix and suffix products | [25-product-of-array-except-self/](./25-product-of-array-except-self) |
+| 22 | 242 | [Valid Anagram](https://leetcode.com/problems/valid-anagram/) | One signed frequency map | [23-valid-anagram/](./23-valid-anagram) |
+| 23 | 347 | [Top K Frequent Elements](https://leetcode.com/problems/top-k-frequent-elements/) | Min-heap bounded to k by frequency | [24-top-k-frequent-elements/](./24-top-k-frequent-elements) ↻ |
+| 24 | 380 | [Insert Delete GetRandom O(1)](https://leetcode.com/problems/insert-delete-getrandom-o1/) | List + index map | [08-insert-delete-getrandom-o1/](./08-insert-delete-getrandom-o1) |
+| 25 | 704 | [Binary Search](https://leetcode.com/problems/binary-search/) | Halve the search space | [04-binary-search/](./04-binary-search) |
+| 26 | 739 | [Daily Temperatures](https://leetcode.com/problems/daily-temperatures/) | Monotonic decreasing stack | [15-daily-temperatures/](./15-daily-temperatures) ↻↻ |
+| 27 | 853 | [Car Fleet](https://leetcode.com/problems/car-fleet/) | Sort by position, compare arrival times | [19-car-fleet/](./19-car-fleet) ↻↻ |
+| 28 | 875 | [Koko Eating Bananas](https://leetcode.com/problems/koko-eating-bananas/) | Binary search the answer | [26-koko-eating-bananas/](./26-koko-eating-bananas) |
+| 29 | 901 | [Online Stock Span](https://leetcode.com/problems/online-stock-span/) | Stack of absorbed spans | [16-online-stock-span/](./16-online-stock-span) ↻↻ |
 
 The `Id` column numbers the rows in order, so its last value is how many problems are written up so far; the `#` column is the LeetCode problem number.
 
