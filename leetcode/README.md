@@ -26,21 +26,22 @@ The DSA track is deliberately separate from the topic notes: this is timed pract
 | 16 | 150 | [Evaluate Reverse Polish Notation](https://leetcode.com/problems/evaluate-reverse-polish-notation/) | Stack evaluation | [03-evaluate-rpn/](./03-evaluate-rpn) |
 | 17 | 153 | [Find Minimum in Rotated Sorted Array](https://leetcode.com/problems/find-minimum-in-rotated-sorted-array/) | Compare mid to the right end | [11-find-minimum-in-rotated-sorted-array/](./11-find-minimum-in-rotated-sorted-array) ↻↻↻ |
 | 18 | 155 | [Min Stack](https://leetcode.com/problems/min-stack/) | Derived state + history | [01-min-stack/](./01-min-stack) ↻ |
-| 19 | 206 | [Reverse Linked List](https://leetcode.com/problems/reverse-linked-list/) | In-place pointer rewiring | [06-reverse-linked-list/](./06-reverse-linked-list) |
-| 20 | 217 | [Contains Duplicate](https://leetcode.com/problems/contains-duplicate/) | Sort neighbours or remember with a set | [21-contains-duplicate/](./21-contains-duplicate) |
-| 21 | 226 | [Invert Binary Tree](https://leetcode.com/problems/invert-binary-tree/) | DFS: swap children, then recurse | [29-invert-binary-tree/](./29-invert-binary-tree) |
-| 22 | 238 | [Product of Array Except Self](https://leetcode.com/problems/product-of-array-except-self/) | Prefix and suffix products | [25-product-of-array-except-self/](./25-product-of-array-except-self) |
-| 23 | 242 | [Valid Anagram](https://leetcode.com/problems/valid-anagram/) | One signed frequency map | [23-valid-anagram/](./23-valid-anagram) |
-| 24 | 347 | [Top K Frequent Elements](https://leetcode.com/problems/top-k-frequent-elements/) | Min-heap bounded to k by frequency | [24-top-k-frequent-elements/](./24-top-k-frequent-elements) ↻ |
-| 25 | 380 | [Insert Delete GetRandom O(1)](https://leetcode.com/problems/insert-delete-getrandom-o1/) | List + index map | [08-insert-delete-getrandom-o1/](./08-insert-delete-getrandom-o1) |
-| 26 | 424 | [Longest Repeating Character Replacement](https://leetcode.com/problems/longest-repeating-character-replacement/) | Keep the majority, replace the rest | [32-longest-repeating-character-replacement/](./32-longest-repeating-character-replacement) |
-| 27 | 543 | [Diameter of Binary Tree](https://leetcode.com/problems/diameter-of-binary-tree/) | Postorder: height up, diameter at each node | [30-diameter-of-binary-tree/](./30-diameter-of-binary-tree) |
-| 28 | 567 | [Permutation in String](https://leetcode.com/problems/permutation-in-string/) | Fixed-size anagram window | [33-permutation-in-string/](./33-permutation-in-string) |
-| 29 | 704 | [Binary Search](https://leetcode.com/problems/binary-search/) | Halve the search space | [04-binary-search/](./04-binary-search) |
-| 30 | 739 | [Daily Temperatures](https://leetcode.com/problems/daily-temperatures/) | Monotonic decreasing stack | [15-daily-temperatures/](./15-daily-temperatures) ↻↻ |
-| 31 | 853 | [Car Fleet](https://leetcode.com/problems/car-fleet/) | Sort by position, compare arrival times | [19-car-fleet/](./19-car-fleet) ↻↻ |
-| 32 | 875 | [Koko Eating Bananas](https://leetcode.com/problems/koko-eating-bananas/) | Binary search the answer | [26-koko-eating-bananas/](./26-koko-eating-bananas) |
-| 33 | 901 | [Online Stock Span](https://leetcode.com/problems/online-stock-span/) | Stack of absorbed spans | [16-online-stock-span/](./16-online-stock-span) ↻↻ |
+| 19 | 167 | [Two Sum II - Input Array Is Sorted](https://leetcode.com/problems/two-sum-ii-input-array-is-sorted/) | Binary search the complement to the right | [34-two-sum-ii-input-array-is-sorted/](./34-two-sum-ii-input-array-is-sorted) |
+| 20 | 206 | [Reverse Linked List](https://leetcode.com/problems/reverse-linked-list/) | In-place pointer rewiring | [06-reverse-linked-list/](./06-reverse-linked-list) |
+| 21 | 217 | [Contains Duplicate](https://leetcode.com/problems/contains-duplicate/) | Sort neighbours or remember with a set | [21-contains-duplicate/](./21-contains-duplicate) |
+| 22 | 226 | [Invert Binary Tree](https://leetcode.com/problems/invert-binary-tree/) | DFS: swap children, then recurse | [29-invert-binary-tree/](./29-invert-binary-tree) |
+| 23 | 238 | [Product of Array Except Self](https://leetcode.com/problems/product-of-array-except-self/) | Prefix and suffix products | [25-product-of-array-except-self/](./25-product-of-array-except-self) |
+| 24 | 242 | [Valid Anagram](https://leetcode.com/problems/valid-anagram/) | One signed frequency map | [23-valid-anagram/](./23-valid-anagram) |
+| 25 | 347 | [Top K Frequent Elements](https://leetcode.com/problems/top-k-frequent-elements/) | Min-heap bounded to k by frequency | [24-top-k-frequent-elements/](./24-top-k-frequent-elements) ↻ |
+| 26 | 380 | [Insert Delete GetRandom O(1)](https://leetcode.com/problems/insert-delete-getrandom-o1/) | List + index map | [08-insert-delete-getrandom-o1/](./08-insert-delete-getrandom-o1) |
+| 27 | 424 | [Longest Repeating Character Replacement](https://leetcode.com/problems/longest-repeating-character-replacement/) | Keep the majority, replace the rest | [32-longest-repeating-character-replacement/](./32-longest-repeating-character-replacement) |
+| 28 | 543 | [Diameter of Binary Tree](https://leetcode.com/problems/diameter-of-binary-tree/) | Postorder: height up, diameter at each node | [30-diameter-of-binary-tree/](./30-diameter-of-binary-tree) |
+| 29 | 567 | [Permutation in String](https://leetcode.com/problems/permutation-in-string/) | Fixed-size anagram window | [33-permutation-in-string/](./33-permutation-in-string) |
+| 30 | 704 | [Binary Search](https://leetcode.com/problems/binary-search/) | Halve the search space | [04-binary-search/](./04-binary-search) |
+| 31 | 739 | [Daily Temperatures](https://leetcode.com/problems/daily-temperatures/) | Monotonic decreasing stack | [15-daily-temperatures/](./15-daily-temperatures) ↻↻ |
+| 32 | 853 | [Car Fleet](https://leetcode.com/problems/car-fleet/) | Sort by position, compare arrival times | [19-car-fleet/](./19-car-fleet) ↻↻ |
+| 33 | 875 | [Koko Eating Bananas](https://leetcode.com/problems/koko-eating-bananas/) | Binary search the answer | [26-koko-eating-bananas/](./26-koko-eating-bananas) |
+| 34 | 901 | [Online Stock Span](https://leetcode.com/problems/online-stock-span/) | Stack of absorbed spans | [16-online-stock-span/](./16-online-stock-span) ↻↻ |
 
 The `Id` column numbers the rows in order, so its last value is how many problems are written up so far; the `#` column is the LeetCode problem number.
 
