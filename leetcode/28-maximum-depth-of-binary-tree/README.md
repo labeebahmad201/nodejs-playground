@@ -183,7 +183,7 @@ The only auxiliary space is the call stack, which is `O(h)` for tree height `h`.
 
 This is the **bottom-up tree recursion** pattern: solve the left and right subtrees, combine their answers at the current node, and return one value to the parent. The shape stays the same for many tree problems; the combine step changes.
 
-For the diameter of a tree, the recursive call still returns a height, but the answer can pass through any node, so a separate maximum tracks `leftHeight + rightHeight` at every node. For a balanced-tree check, the return value carries both a height and a flag. For a subtree-sum problem, the combine step is addition instead of `max`.
+For the [diameter of a tree](../30-diameter-of-binary-tree/), the recursive call still returns a height, but the answer can pass through any node, so a separate maximum tracks `leftHeight + rightHeight` at every node. For a balanced-tree check, the return value carries both a height and a flag. For a subtree-sum problem, the combine step is addition instead of `max`.
 
 There is one nearby trap worth naming. Do not replace `max` with `min` to solve **minimum depth**. For a node with one child, the missing side returns `0`, and `1 + min(0, childHeight)` stops at `1` instead of continuing to a leaf. Minimum depth needs a special case for the one-child shape; maximum depth does not, because the missing side can never be the longer path.
 
