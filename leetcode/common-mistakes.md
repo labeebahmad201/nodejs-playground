@@ -12,7 +12,8 @@
 - [Forgetting to pass the heap to `heappop`](#forgetting-to-pass-the-heap-to-heappop)
 - [Reading a heap top at the wrong index](#reading-a-heap-top-at-the-wrong-index)
 - [Forgetting the sign when simulating a max-heap](#forgetting-the-sign-when-simulating-a-max-heap)
-- [Using a while loop for a one-step rebalance](#using-a-while-loop-for-a-one-step-rebalance)
+- [Using a max-heap to keep the largest k elements](#using-a-max-heap-to-keep-the-largest-k-elements)
+- [Using a while loop for a one-step change](#using-a-while-loop-for-a-one-step-change)
 - [Sorting everything when you only need the minimum](#sorting-everything-when-you-only-need-the-minimum)
   - [When to use what](#when-to-use-what)
   - [Static vs evolving data](#static-vs-evolving-data)
@@ -129,16 +130,27 @@ largest = -heapq.heappop(max_heap)
 
 Every value that leaves the heap must have the sign undone. Pushing `-num` but reading `max_heap[0]` without the minus returns the negated value, so comparisons and returned medians have the wrong sign.
 
-## Using a while loop for a one-step rebalance
+## Using a max-heap to keep the largest k elements
 
-When each operation changes the total size by one, the invariant can be off by at most one, so a single correction is enough:
+When keeping the `k` largest values, use a **min-heap**. The heap can only discard its root cheaply, so the root should be the value you are willing to remove. Ask what should be evicted:
+
+- **`k` largest values:** evict the smallest kept value, so use a min-heap.
+- **`k` smallest values:** evict the largest kept value, so use a max-heap.
+
+A max-heap for the `k` largest puts the largest value at the root. When the size limit forces a pop, it removes that value, even though the result still needs it. The `k`th largest is the smallest of the kept values, not the largest. Choose the heap direction from the eviction rule, not from the word "largest." See [keeping only the best k](./techniques/bounded-heap.md).
+
+## Using a while loop for a one-step change
+
+When each operation changes the total size by one, the correction is also one step. A single `if` is enough:
 
 ```python
 if len(left) < len(right):
     heapq.heappush(left, -heapq.heappop(right))
 ```
 
-A `while` loop is not automatically wrong, but it suggests the imbalance can grow arbitrarily. In this pattern it cannot: one insertion changes the count by one, and one move restores the size bound. Prefer `if` and state the bound in the invariant.
+The same applies to a bounded heap: one push grows the heap by one, so `if len(heap) > k: heapq.heappop(heap)` removes the excess in one pop.
+
+A `while` loop is not automatically wrong, but it suggests the imbalance can grow arbitrarily. In these patterns it cannot: one insertion changes the count by one, and one move restores the bound. Prefer `if` and state the bound in the invariant.
 
 ## Sorting everything when you only need the minimum
 
