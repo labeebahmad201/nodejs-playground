@@ -88,14 +88,14 @@ queue = deque([(start_r, start_c)])
 visited.add((start_r, start_c))
 
 while queue:
-    r, c = queue.popleft()
+    r, c = queue.popleft()  # current row and column
 
     for dr, dc in directions:
-        nr, nc = r + dr, c + dc
+        nr, nc = r + dr, c + dc  # neighbor row and column
 
         if (
-            0 <= nr < rows
-            and 0 <= nc < cols
+            nr in range(rows)
+            and nc in range(cols)
             and grid[nr][nc] == "1"
             and (nr, nc) not in visited
         ):
@@ -123,18 +123,18 @@ A neighbor can be outside the grid. In Python, negative indexes are valid, so ch
 
 ```python
 # Wrong: with nr = -1, this reads the last row.
-if grid[nr][nc] == "1" and 0 <= nr < rows and 0 <= nc < cols:
+if grid[nr][nc] == "1" and nr in range(rows) and nc in range(cols):
     ...
 ```
 
-The comparisons must come first:
+The bounds must come first:
 
 ```python
-if 0 <= nr < rows and 0 <= nc < cols and grid[nr][nc] == "1":
+if nr in range(rows) and nc in range(cols) and grid[nr][nc] == "1":
     ...
 ```
 
-Python short-circuits left to right, so `grid[nr][nc]` is evaluated only after both bounds are known to be valid. The same idea works with `nr in range(rows) and nc in range(cols)`, which is compact and readable.
+Python short-circuits left to right, so `grid[nr][nc]` is evaluated only after both coordinates are known to be inside the grid. `nr in range(rows)` reads as "`nr` is a valid row index," which makes the condition easier to scan than a pair of inequalities.
 
 ## Trace of Example 2
 
@@ -184,14 +184,14 @@ class Solution:
             visited.add((start_r, start_c))
 
             while queue:
-                r, c = queue.popleft()
+                r, c = queue.popleft()  # current row and column
 
                 for dr, dc in directions:
-                    nr, nc = r + dr, c + dc
+                    nr, nc = r + dr, c + dc  # neighbor row and column
 
                     if (
-                        0 <= nr < rows
-                        and 0 <= nc < cols
+                        nr in range(rows)
+                        and nc in range(cols)
                         and grid[nr][nc] == "1"
                         and (nr, nc) not in visited
                     ):
@@ -230,7 +230,7 @@ Instead of keeping a separate visited set, mutate the grid. When a land cell is 
 grid[start_r][start_c] = "0"
 
 # Inside the neighbor loop:
-if 0 <= nr < rows and 0 <= nc < cols and grid[nr][nc] == "1":
+if nr in range(rows) and nc in range(cols) and grid[nr][nc] == "1":
     grid[nr][nc] = "0"
     queue.append((nr, nc))
 ```

@@ -76,18 +76,18 @@ A 2D neighbor can be outside the grid, and Python's negative indexes make the wr
 
 ```python
 # Wrong: with nr = -1, this reads the last row.
-if grid[nr][nc] == "1" and 0 <= nr < rows and 0 <= nc < cols:
+if grid[nr][nc] == "1" and nr in range(rows) and nc in range(cols):
     ...
 ```
 
 The bounds must be checked first so `grid[nr][nc]` is never evaluated for an invalid coordinate:
 
 ```python
-if 0 <= nr < rows and 0 <= nc < cols and grid[nr][nc] == "1":
+if nr in range(rows) and nc in range(cols) and grid[nr][nc] == "1":
     ...
 ```
 
-Python short-circuits left to right. `nr in range(rows) and nc in range(cols)` is an equivalent compact form.
+Python short-circuits left to right. `nr in range(rows)` reads as "`nr` is a valid row index," which is easier to scan than a pair of inequalities.
 
 ## Marking a BFS cell visited when popping
 
@@ -98,13 +98,13 @@ queue = deque([(start_r, start_c)])
 visited.add((start_r, start_c))
 
 while queue:
-    r, c = queue.popleft()
+    r, c = queue.popleft()  # current row and column
 
     for dr, dc in directions:
-        nr, nc = r + dr, c + dc
+        nr, nc = r + dr, c + dc  # neighbor row and column
         if (
-            0 <= nr < rows
-            and 0 <= nc < cols
+            nr in range(rows)
+            and nc in range(cols)
             and grid[nr][nc] == "1"
             and (nr, nc) not in visited
         ):
