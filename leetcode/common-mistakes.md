@@ -5,6 +5,9 @@
 - [Forgetting the stack check when popping](#forgetting-the-stack-check-when-popping)
 - [Forgetting the left-bound check when incrementing left](#forgetting-the-left-bound-check-when-incrementing-left)
 - [Forgetting the right-bound check when decrementing right](#forgetting-the-right-bound-check-when-decrementing-right)
+- [Misspelling deque or popleft](#misspelling-deque-or-popleft)
+- [Checking a grid neighbor before its bounds](#checking-a-grid-neighbor-before-its-bounds)
+- [Marking a BFS cell visited when popping](#marking-a-bfs-cell-visited-when-popping)
 - [Comparing each new value with every previous value](#comparing-each-new-value-with-every-previous-value)
 - [Iterating the array when only unique values matter](#iterating-the-array-when-only-unique-values-matter)
 - [Assuming the input is sorted](#assuming-the-input-is-sorted)
@@ -52,6 +55,64 @@ while right >= 0 and nums[right] < target:
 ```
 
 The bound must come first so it short-circuits before indexing. In Python, `nums[-1]` does not raise `IndexError`; it silently reads the last element, which can produce a wrong answer instead of stopping at the edge.
+
+## Misspelling deque or popleft
+
+The double-ended queue is `deque` (d-e-q-u-e), and removing from its front is `popleft()` with a lowercase `l`:
+
+```python
+from collections import deque
+
+queue = deque()
+queue.append((r, c))
+r, c = queue.popleft()
+```
+
+Typos such as `dequ` (missing the final `e`) or `popLeft` (capital `L`) raise `NameError` or `AttributeError`. A list with `pop(0)` is also the wrong queue: it shifts every remaining element and costs `O(n)` per removal. `deque.popleft()` is `O(1)`.
+
+## Checking a grid neighbor before its bounds
+
+A 2D neighbor can be outside the grid, and Python's negative indexes make the wrong order silently read the opposite edge:
+
+```python
+# Wrong: with nr = -1, this reads the last row.
+if grid[nr][nc] == "1" and 0 <= nr < rows and 0 <= nc < cols:
+    ...
+```
+
+The bounds must be checked first so `grid[nr][nc]` is never evaluated for an invalid coordinate:
+
+```python
+if 0 <= nr < rows and 0 <= nc < cols and grid[nr][nc] == "1":
+    ...
+```
+
+Python short-circuits left to right. `nr in range(rows) and nc in range(cols)` is an equivalent compact form.
+
+## Marking a BFS cell visited when popping
+
+Mark a cell visited when it is **enqueued**, not when it is popped. If two neighbors discover the same cell before either pop happens, both will enqueue it. The start cell has the same rule: mark it before the BFS loop starts.
+
+```python
+queue = deque([(start_r, start_c)])
+visited.add((start_r, start_c))
+
+while queue:
+    r, c = queue.popleft()
+
+    for dr, dc in directions:
+        nr, nc = r + dr, c + dc
+        if (
+            0 <= nr < rows
+            and 0 <= nc < cols
+            and grid[nr][nc] == "1"
+            and (nr, nc) not in visited
+        ):
+            visited.add((nr, nc))   # mark before enqueueing
+            queue.append((nr, nc))
+```
+
+Marking on pop can still terminate, because the duplicate is skipped once the first copy is marked, but it wastes work and can hide the start-cell bug. Enqueue and mark in the same step.
 
 ## Comparing each new value with every previous value
 
