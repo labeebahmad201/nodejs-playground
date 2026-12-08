@@ -21,28 +21,29 @@ The DSA track is deliberately separate from the topic notes: this is timed pract
 | 11 | 100 | [Same Tree](https://leetcode.com/problems/same-tree/) | Compare shape and values together | [35-same-tree/](./35-same-tree) |
 | 12 | 104 | [Maximum Depth of Binary Tree](https://leetcode.com/problems/maximum-depth-of-binary-tree/) | Postorder: children first, max + 1 | [28-maximum-depth-of-binary-tree/](./28-maximum-depth-of-binary-tree) |
 | 13 | 125 | [Valid Palindrome](https://leetcode.com/problems/valid-palindrome/) | Two pointers from both ends | [27-valid-palindrome/](./27-valid-palindrome) |
-| 14 | 138 | [Copy List with Random Pointer](https://leetcode.com/problems/copy-list-with-random-pointer/) | Two passes + identity map | [13-copy-list-with-random-pointer/](./13-copy-list-with-random-pointer) ↻ |
-| 15 | 141 | [Linked List Cycle](https://leetcode.com/problems/linked-list-cycle/) | Fast/slow pointers | [05-linked-list-cycle/](./05-linked-list-cycle) |
-| 16 | 143 | [Reorder List](https://leetcode.com/problems/reorder-list/) | Index the nodes, then merge from both ends | [17-reorder-list/](./17-reorder-list) ↻↻ |
-| 17 | 150 | [Evaluate Reverse Polish Notation](https://leetcode.com/problems/evaluate-reverse-polish-notation/) | Stack evaluation | [03-evaluate-rpn/](./03-evaluate-rpn) |
-| 18 | 153 | [Find Minimum in Rotated Sorted Array](https://leetcode.com/problems/find-minimum-in-rotated-sorted-array/) | Compare mid to the right end | [11-find-minimum-in-rotated-sorted-array/](./11-find-minimum-in-rotated-sorted-array) ↻↻↻ |
-| 19 | 155 | [Min Stack](https://leetcode.com/problems/min-stack/) | Derived state + history | [01-min-stack/](./01-min-stack) ↻ |
-| 20 | 167 | [Two Sum II - Input Array Is Sorted](https://leetcode.com/problems/two-sum-ii-input-array-is-sorted/) | Binary search the complement to the right | [34-two-sum-ii-input-array-is-sorted/](./34-two-sum-ii-input-array-is-sorted) |
-| 21 | 206 | [Reverse Linked List](https://leetcode.com/problems/reverse-linked-list/) | In-place pointer rewiring | [06-reverse-linked-list/](./06-reverse-linked-list) |
-| 22 | 217 | [Contains Duplicate](https://leetcode.com/problems/contains-duplicate/) | Sort neighbours or remember with a set | [21-contains-duplicate/](./21-contains-duplicate) |
-| 23 | 226 | [Invert Binary Tree](https://leetcode.com/problems/invert-binary-tree/) | DFS: swap children, then recurse | [29-invert-binary-tree/](./29-invert-binary-tree) |
-| 24 | 238 | [Product of Array Except Self](https://leetcode.com/problems/product-of-array-except-self/) | Prefix and suffix products | [25-product-of-array-except-self/](./25-product-of-array-except-self) |
-| 25 | 242 | [Valid Anagram](https://leetcode.com/problems/valid-anagram/) | One signed frequency map | [23-valid-anagram/](./23-valid-anagram) |
-| 26 | 347 | [Top K Frequent Elements](https://leetcode.com/problems/top-k-frequent-elements/) | Min-heap bounded to k by frequency | [24-top-k-frequent-elements/](./24-top-k-frequent-elements) ↻ |
-| 27 | 380 | [Insert Delete GetRandom O(1)](https://leetcode.com/problems/insert-delete-getrandom-o1/) | List + index map | [08-insert-delete-getrandom-o1/](./08-insert-delete-getrandom-o1) |
-| 28 | 424 | [Longest Repeating Character Replacement](https://leetcode.com/problems/longest-repeating-character-replacement/) | Keep the majority, replace the rest | [32-longest-repeating-character-replacement/](./32-longest-repeating-character-replacement) |
-| 29 | 543 | [Diameter of Binary Tree](https://leetcode.com/problems/diameter-of-binary-tree/) | Postorder: height up, diameter at each node | [30-diameter-of-binary-tree/](./30-diameter-of-binary-tree) |
-| 30 | 567 | [Permutation in String](https://leetcode.com/problems/permutation-in-string/) | Fixed-size anagram window | [33-permutation-in-string/](./33-permutation-in-string) |
-| 31 | 704 | [Binary Search](https://leetcode.com/problems/binary-search/) | Halve the search space | [04-binary-search/](./04-binary-search) |
-| 32 | 739 | [Daily Temperatures](https://leetcode.com/problems/daily-temperatures/) | Monotonic decreasing stack | [15-daily-temperatures/](./15-daily-temperatures) ↻↻ |
-| 33 | 853 | [Car Fleet](https://leetcode.com/problems/car-fleet/) | Sort by position, compare arrival times | [19-car-fleet/](./19-car-fleet) ↻↻ |
-| 34 | 875 | [Koko Eating Bananas](https://leetcode.com/problems/koko-eating-bananas/) | Binary search the answer | [26-koko-eating-bananas/](./26-koko-eating-bananas) |
-| 35 | 901 | [Online Stock Span](https://leetcode.com/problems/online-stock-span/) | Stack of absorbed spans | [16-online-stock-span/](./16-online-stock-span) ↻↻ |
+| 14 | 128 | [Longest Consecutive Sequence](https://leetcode.com/problems/longest-consecutive-sequence/) | Set + start only at missing predecessors | [36-longest-consecutive-sequence/](./36-longest-consecutive-sequence) |
+| 15 | 138 | [Copy List with Random Pointer](https://leetcode.com/problems/copy-list-with-random-pointer/) | Two passes + identity map | [13-copy-list-with-random-pointer/](./13-copy-list-with-random-pointer) ↻ |
+| 16 | 141 | [Linked List Cycle](https://leetcode.com/problems/linked-list-cycle/) | Fast/slow pointers | [05-linked-list-cycle/](./05-linked-list-cycle) |
+| 17 | 143 | [Reorder List](https://leetcode.com/problems/reorder-list/) | Index the nodes, then merge from both ends | [17-reorder-list/](./17-reorder-list) ↻↻ |
+| 18 | 150 | [Evaluate Reverse Polish Notation](https://leetcode.com/problems/evaluate-reverse-polish-notation/) | Stack evaluation | [03-evaluate-rpn/](./03-evaluate-rpn) |
+| 19 | 153 | [Find Minimum in Rotated Sorted Array](https://leetcode.com/problems/find-minimum-in-rotated-sorted-array/) | Compare mid to the right end | [11-find-minimum-in-rotated-sorted-array/](./11-find-minimum-in-rotated-sorted-array) ↻↻↻ |
+| 20 | 155 | [Min Stack](https://leetcode.com/problems/min-stack/) | Derived state + history | [01-min-stack/](./01-min-stack) ↻ |
+| 21 | 167 | [Two Sum II - Input Array Is Sorted](https://leetcode.com/problems/two-sum-ii-input-array-is-sorted/) | Binary search the complement to the right | [34-two-sum-ii-input-array-is-sorted/](./34-two-sum-ii-input-array-is-sorted) |
+| 22 | 206 | [Reverse Linked List](https://leetcode.com/problems/reverse-linked-list/) | In-place pointer rewiring | [06-reverse-linked-list/](./06-reverse-linked-list) |
+| 23 | 217 | [Contains Duplicate](https://leetcode.com/problems/contains-duplicate/) | Sort neighbours or remember with a set | [21-contains-duplicate/](./21-contains-duplicate) |
+| 24 | 226 | [Invert Binary Tree](https://leetcode.com/problems/invert-binary-tree/) | DFS: swap children, then recurse | [29-invert-binary-tree/](./29-invert-binary-tree) |
+| 25 | 238 | [Product of Array Except Self](https://leetcode.com/problems/product-of-array-except-self/) | Prefix and suffix products | [25-product-of-array-except-self/](./25-product-of-array-except-self) |
+| 26 | 242 | [Valid Anagram](https://leetcode.com/problems/valid-anagram/) | One signed frequency map | [23-valid-anagram/](./23-valid-anagram) |
+| 27 | 347 | [Top K Frequent Elements](https://leetcode.com/problems/top-k-frequent-elements/) | Min-heap bounded to k by frequency | [24-top-k-frequent-elements/](./24-top-k-frequent-elements) ↻ |
+| 28 | 380 | [Insert Delete GetRandom O(1)](https://leetcode.com/problems/insert-delete-getrandom-o1/) | List + index map | [08-insert-delete-getrandom-o1/](./08-insert-delete-getrandom-o1) |
+| 29 | 424 | [Longest Repeating Character Replacement](https://leetcode.com/problems/longest-repeating-character-replacement/) | Keep the majority, replace the rest | [32-longest-repeating-character-replacement/](./32-longest-repeating-character-replacement) |
+| 30 | 543 | [Diameter of Binary Tree](https://leetcode.com/problems/diameter-of-binary-tree/) | Postorder: height up, diameter at each node | [30-diameter-of-binary-tree/](./30-diameter-of-binary-tree) |
+| 31 | 567 | [Permutation in String](https://leetcode.com/problems/permutation-in-string/) | Fixed-size anagram window | [33-permutation-in-string/](./33-permutation-in-string) |
+| 32 | 704 | [Binary Search](https://leetcode.com/problems/binary-search/) | Halve the search space | [04-binary-search/](./04-binary-search) |
+| 33 | 739 | [Daily Temperatures](https://leetcode.com/problems/daily-temperatures/) | Monotonic decreasing stack | [15-daily-temperatures/](./15-daily-temperatures) ↻↻ |
+| 34 | 853 | [Car Fleet](https://leetcode.com/problems/car-fleet/) | Sort by position, compare arrival times | [19-car-fleet/](./19-car-fleet) ↻↻ |
+| 35 | 875 | [Koko Eating Bananas](https://leetcode.com/problems/koko-eating-bananas/) | Binary search the answer | [26-koko-eating-bananas/](./26-koko-eating-bananas) |
+| 36 | 901 | [Online Stock Span](https://leetcode.com/problems/online-stock-span/) | Stack of absorbed spans | [16-online-stock-span/](./16-online-stock-span) ↻↻ |
 
 The `Id` column numbers the rows in order, so its last value is how many problems are written up so far; the `#` column is the LeetCode problem number.
 
