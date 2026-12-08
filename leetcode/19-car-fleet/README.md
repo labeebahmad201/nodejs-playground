@@ -51,7 +51,7 @@ The comparison is always against the fleet directly ahead, not against the previ
 
 A fleet's arrival time is the time of its frontmost car, because every member behind it has a time no larger and therefore arrives at the target no later, then waits for the front car. So the front car's time is both the fleet's time and the largest time inside the fleet.
 
-Fleets are ordered by increasing time as you move back from the target. The first fleet is the earliest arrival, and each new fleet is created by a car whose solo time is larger than every time ahead of it, which makes it the new maximum. A car with a time no larger than that maximum catches the fleet immediately ahead; a car with a larger time catches nothing, because every fleet ahead arrives earlier and is already gone. So a single running maximum is sufficient, and the grouping version with an inner skip loop is the same rule written with an explicit cursor.
+Fleets are ordered by increasing time as you move back from the target. The first fleet is the earliest arrival, and each new fleet is created by a car whose solo time is larger than every time ahead of it, which makes it the new maximum. A car with a time no larger than that maximum catches the fleet immediately ahead; a car with a larger time catches nothing, because every fleet ahead arrives earlier and is already gone. So a single running maximum is sufficient, and the grouping version with an inner skip loop is the same rule written with an explicit cursor. That shape is documented generally in [anchor and skip](../techniques/anchor-and-skip.md).
 
 ## The algorithm
 
