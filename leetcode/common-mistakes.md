@@ -8,6 +8,7 @@
 - [Comparing each new value with every previous value](#comparing-each-new-value-with-every-previous-value)
 - [Iterating the array when only unique values matter](#iterating-the-array-when-only-unique-values-matter)
 - [Assuming the input is sorted](#assuming-the-input-is-sorted)
+- [Comparing speed instead of arrival time](#comparing-speed-instead-of-arrival-time)
 - [Forgetting a tie-breaker when storing objects in a heap](#forgetting-a-tie-breaker-when-storing-objects-in-a-heap)
 - [Forgetting to pass the heap to `heappop`](#forgetting-to-pass-the-heap-to-heappop)
 - [Reading a heap top at the wrong index](#reading-a-heap-top-at-the-wrong-index)
@@ -83,6 +84,23 @@ Set order is arbitrary. If the problem needs the original order, a set is the wr
 ## Assuming the input is sorted
 
 An array of numbers is not sorted just because it is an array. Unless the statement explicitly says so, the middle element is not the median, the first element is not the minimum, and the last is not the maximum. Order-dependent logic needs an explicit guarantee or a sorting step, and that sorting cost is `O(n log n)`; it is not free. Check the wording and constraints before relying on position.
+
+## Comparing speed instead of arrival time
+
+A faster car behind does not automatically catch a slower car ahead; the gap matters. Compare solo arrival times, not raw speeds:
+
+```python
+time = (target - position) / speed
+```
+
+For target `12`:
+
+```text
+position 10, speed 2   -> 1.0 hour
+position 0,  speed 10  -> 1.2 hours
+```
+
+The second car is much faster but arrives later because it starts farther away. The ordering that matters is the arrival time.
 
 ## Forgetting a tie-breaker when storing objects in a heap
 
