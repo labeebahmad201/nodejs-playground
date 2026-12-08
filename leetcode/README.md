@@ -50,6 +50,8 @@ The `Id` column numbers the rows in order, so its last value is how many problem
 
 `↻` in the Notes column marks a problem I want to re-solve later. `↻↻↻` marks one that needs repeated revision — more marks, more often.
 
+Recurring mistakes that span problems are collected in the [common mistakes key](./common-mistakes.md).
+
 ## Techniques
 
 Some mechanisms are bigger than the problem that first needed them. Those live in [`techniques/`](./techniques), worked out once and linked from the solutions that depend on them.

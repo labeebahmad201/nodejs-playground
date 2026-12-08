@@ -1,0 +1,212 @@
+# Common Mistakes
+
+## Contents
+
+- [Forgetting the stack check when popping](#forgetting-the-stack-check-when-popping)
+- [Forgetting the left-bound check when incrementing left](#forgetting-the-left-bound-check-when-incrementing-left)
+- [Forgetting the right-bound check when decrementing right](#forgetting-the-right-bound-check-when-decrementing-right)
+- [Comparing each new value with every previous value](#comparing-each-new-value-with-every-previous-value)
+- [Iterating the array when only unique values matter](#iterating-the-array-when-only-unique-values-matter)
+- [Assuming the input is sorted](#assuming-the-input-is-sorted)
+- [Forgetting a tie-breaker when storing objects in a heap](#forgetting-a-tie-breaker-when-storing-objects-in-a-heap)
+- [Forgetting to pass the heap to `heappop`](#forgetting-to-pass-the-heap-to-heappop)
+- [Reading a heap top at the wrong index](#reading-a-heap-top-at-the-wrong-index)
+- [Forgetting the sign when simulating a max-heap](#forgetting-the-sign-when-simulating-a-max-heap)
+- [Using a while loop for a one-step rebalance](#using-a-while-loop-for-a-one-step-rebalance)
+- [Sorting everything when you only need the minimum](#sorting-everything-when-you-only-need-the-minimum)
+  - [When to use what](#when-to-use-what)
+  - [Static vs evolving data](#static-vs-evolving-data)
+- [Forgetting to cut the old link when appending a node](#forgetting-to-cut-the-old-link-when-appending-a-node)
+- [Appending to `dummy` instead of `tail`](#appending-to-dummy-instead-of-tail)
+
+## Forgetting the stack check when popping
+
+Before popping, guard the loop with `stack and`:
+
+```python
+while stack and stack[-1] < current:
+    stack.pop()
+```
+
+Without the `stack` check, `stack[-1]` can raise `IndexError` once the stack is empty. Python's `and` short-circuits, so the top is only read while the stack is non-empty.
+
+## Forgetting the left-bound check when incrementing left
+
+If the loop reads `nums[left]`, guard the move with the bound:
+
+```python
+while left < n and nums[left] < target:
+    left += 1
+```
+
+The bound must come first so it short-circuits before `nums[left]` is evaluated. Without it, `left` can reach `n` and the next access raises `IndexError`.
+
+## Forgetting the right-bound check when decrementing right
+
+When the loop reads `nums[right]` while moving `right` left, keep the bound first:
+
+```python
+while right >= 0 and nums[right] < target:
+    right -= 1
+```
+
+The bound must come first so it short-circuits before indexing. In Python, `nums[-1]` does not raise `IndexError`; it silently reads the last element, which can produce a wrong answer instead of stopping at the edge.
+
+## Comparing each new value with every previous value
+
+When scanning to track a maximum or minimum, the running value already summarizes every element seen so far. A new value only has to compete with that value:
+
+```python
+maximum = nums[0]
+
+for num in nums[1:]:
+    if num > maximum:
+        maximum = num
+```
+
+The new candidate only needs a chance to unseat the current maximum; it does not need to be compared with every previous value. Comparing against all earlier elements is unnecessary and turns an `O(n)` scan into `O(n^2)`. For a minimum, flip the comparison.
+
+## Iterating the array when only unique values matter
+
+If duplicates do not matter, use a set and iterate over that:
+
+```python
+for num in set(nums):
+    ...
+```
+
+`set(nums)` removes duplicates, so each distinct value is processed once. Iterating the original array processes duplicate values repeatedly, which can turn a linear task into repeated work or even `O(n^2)`. Building the set costs `O(n)`, and iterating it costs `O(u)` for `u` distinct values.
+
+Set order is arbitrary. If the problem needs the original order, a set is the wrong tool; deduplicate in a way that preserves order or use an index-based structure instead. This is the pattern used in [Longest Consecutive Sequence](./36-longest-consecutive-sequence/).
+
+## Assuming the input is sorted
+
+An array of numbers is not sorted just because it is an array. Unless the statement explicitly says so, the middle element is not the median, the first element is not the minimum, and the last is not the maximum. Order-dependent logic needs an explicit guarantee or a sorting step, and that sorting cost is `O(n log n)`; it is not free. Check the wording and constraints before relying on position.
+
+## Forgetting a tie-breaker when storing objects in a heap
+
+A heap compares tuples element by element. If two priorities tie, it compares the next field, which may be an object with no ordering:
+
+```python
+counter = 0
+
+heapq.heappush(heap, (priority, counter, item))
+counter += 1
+```
+
+The counter is unique even when priorities repeat, so the heap never compares `item`. An index works if it is unique; a simple counter is the general fallback. Add the tie-breaker before the payload, or the push can raise `TypeError`. See [heap tuples](./techniques/heap-tuples.md).
+
+## Forgetting to pass the heap to `heappop`
+
+`heappop` reads and mutates the heap passed as its argument:
+
+```python
+smallest = heapq.heappop(heap)
+```
+
+Calling `heapq.heappop()` without the heap raises `TypeError`. There is no global heap state; use the same heap object for `heappush` and `heappop`.
+
+## Reading a heap top at the wrong index
+
+A heap is not a stack. Its root is at index `0`, so peek there:
+
+```python
+smallest = heap[0]              # min-heap root
+largest = -max_heap[0]          # negated max-heap root
+```
+
+`heap[-1]` is the last slot in the underlying list, not the top. It can be any leaf and is usually neither the minimum nor the maximum. `heapq.heappop(heap)` removes the root, not the last element. The `-1` habit comes from stacks, where `stack[-1]` is the top.
+
+## Forgetting the sign when simulating a max-heap
+
+Python provides only a min-heap. Store each value negated so the largest value becomes the smallest stored value:
+
+```python
+heapq.heappush(max_heap, -num)
+largest = -max_heap[0]
+largest = -heapq.heappop(max_heap)
+```
+
+Every value that leaves the heap must have the sign undone. Pushing `-num` but reading `max_heap[0]` without the minus returns the negated value, so comparisons and returned medians have the wrong sign.
+
+## Using a while loop for a one-step rebalance
+
+When each operation changes the total size by one, the invariant can be off by at most one, so a single correction is enough:
+
+```python
+if len(left) < len(right):
+    heapq.heappush(left, -heapq.heappop(right))
+```
+
+A `while` loop is not automatically wrong, but it suggests the imbalance can grow arbitrarily. In this pattern it cannot: one insertion changes the count by one, and one move restores the size bound. Prefer `if` and state the bound in the invariant.
+
+## Sorting everything when you only need the minimum
+
+A full sort is `O(n log n)` because it orders every element, but one minimum only needs a scan:
+
+```python
+smallest = min(nums)  # O(n) time, O(1) space
+```
+
+Extracting the minimum `n` times by scanning the remaining array is `O(n^2)`: `n + (n - 1) + ... + 1`. A heap avoids that. `heapq.heapify(nums)` is `O(n)`, and each `heappop` is `O(log n)`, so all `n` pops are `O(n log n)`. Sorting is also `O(n log n)`; a heap of all `n` values is not asymptotically faster for the full order. The heap earns its keep when the data changes between queries, or when you keep only `k` items.
+
+### When to use what
+
+`k` is not a free tuning knob. It is set by the problem: the number of results, the rank, or the window size.
+
+- If the problem needs **all `n` minima**, then `k = n`. A bounded heap cannot drop below `n` without losing results.
+- If the problem needs only the **first `k` minima**, and `k << n`, a size-`k` heap is the useful bound.
+- As `k` approaches `n`, `O(n log k)` approaches `O(n log n)`, so a full sort is usually simpler.
+- If `k = 1`, just scan for the minimum; a heap is unnecessary.
+
+To keep the `k` smallest values, use a **max-heap** of size `k`; its root is the largest kept value and the one to evict. To keep the `k` largest, use a **min-heap** of size `k`. If the `k` results must be sorted, add `O(k log k)` to sort them.
+
+### Static vs evolving data
+
+- **Static, one minimum:** scan once, `O(n)` time and `O(1)` space. Do not sort or build a heap.
+- **Static, all `n` minima in order:** sort or heapify plus `n` pops, both `O(n log n)`. Here `k = n`; a bounded heap cannot drop below `n`.
+- **Append-only, only the minimum:** keep a running `minimum`; `O(1)` per insertion. A heap is unnecessary.
+- **Insert and pop-min:** a heap gives `O(log n)` per operation.
+- **Sliding-window minimum:** a monotonic deque gives `O(1)` amortized per update.
+- **Arbitrary deletions or rank queries:** a heap alone may not be enough; use lazy deletion, an indexed heap, or a balanced tree.
+
+Re-sorting after every insertion is `O(n log n)` per update. Sorting is a batch solution; a heap is an online solution. The right choice depends on the operation mix, not just the final size.
+
+One more nuance: `k log k` is the cost of sorting `k` items, not the cost of scanning `n` items.
+
+## Forgetting to cut the old link when appending a node
+
+When moving a node into a new list, save its next pointer and then reset or replace it:
+
+```python
+next_node = node.next
+tail.next = node
+node.next = None
+tail = node
+node = next_node
+```
+
+Without breaking or replacing the old link, the appended node still drags its previous tail along. That can splice two lists together, duplicate nodes, or create a cycle.
+
+## Appending to `dummy` instead of `tail`
+
+`dummy` is a fixed starting handle whose `next` points to the first real node; it is not the append point. Do not assign `dummy.next` inside the loop:
+
+```python
+dummy.next = ListNode(value)  # wrong: replaces the previous node
+```
+
+Use a separate `tail` and advance it after every append:
+
+```python
+dummy = ListNode()
+tail = dummy
+
+for value in values:
+    tail.next = ListNode(value)
+    tail = tail.next
+
+return dummy.next
+```
+
+Without `tail = tail.next`, `tail` stays at `dummy`, so each append replaces `dummy.next` and only the last node survives.
