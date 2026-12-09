@@ -94,7 +94,7 @@ If `node.next` or `node.prev` is overwritten before the other side is saved, the
 For insertion, the caller has already identified the two boundary nodes: the node that will become the new node's predecessor, and the node that will become its successor. The new node needs both of its outgoing pointers set, and each boundary needs one incoming pointer updated:
 
 ```python
-def insert(self, node: Node, prev: Node, nextNode: Node) -> None:
+def _insert(self, node: Node, prev: Node, nextNode: Node) -> None:
     node.next = nextNode
     node.prev = prev
 
@@ -114,11 +114,11 @@ That is the four-pointer rule: two pointers leave the new node, and two pointers
 There is one order-sensitive detail in an LRU cache. When a node is moved to the most-recently-used end, remove it from its current position **before** reading `self.mru.prev`:
 
 ```python
-self.remove(node)
+self._remove(node)
 
 oldPrev = self.mru.prev
 nextNode = self.mru
-self.insert(node, oldPrev, nextNode)
+self._insert(node, oldPrev, nextNode)
 ```
 
 If the node being moved was already the most-recently-used entry, then `self.mru.prev` was that node itself. Saving that value before the removal and then inserting the node before it would make the node its own predecessor and corrupt the links. Removing first makes `self.mru.prev` the new most-recently-used neighbor, which is the correct insertion point.
@@ -234,17 +234,17 @@ class LRUCache:
             node = self.hashMap[key]
 
             # Remove first. If this node was the MRU, mru.prev was this node.
-            self.remove(node)
+            self._remove(node)
 
             oldPrev = self.mru.prev
             nextNode = self.mru
-            self.insert(node, oldPrev, nextNode)
+            self._insert(node, oldPrev, nextNode)
 
             return self.hashMap[key].val
 
         return -1
 
-    def remove(self, node: Node) -> None:
+    def _remove(self, node: Node) -> None:
         # Save both neighbors before changing either pointer.
         nextNode = node.next
         prev = node.prev
@@ -253,7 +253,7 @@ class LRUCache:
         nextNode.prev = prev
         prev.next = nextNode
 
-    def insert(self, node: Node, prev: Node, nextNode: Node) -> None:
+    def _insert(self, node: Node, prev: Node, nextNode: Node) -> None:
         # Two pointers leave the new node.
         node.next = nextNode
         node.prev = prev
@@ -266,7 +266,7 @@ class LRUCache:
         node = self.hashMap.get(key, None)
         if node:
             node.val = value  # Update the value if the key already exists.
-            self.remove(node)
+            self._remove(node)
         else:
             # The node is new, so add it to the map as well as the list.
             node = Node(key, value)
@@ -274,14 +274,29 @@ class LRUCache:
 
         nextNode = self.mru
         oldPrev = self.mru.prev
-        self.insert(node, oldPrev, nextNode)
+        self._insert(node, oldPrev, nextNode)
 
         if len(self.hashMap) > self.capacity:
             # The least recently used real node is lru.next.
             node = self.lru.next
-            self.remove(node)
+            self._remove(node)
             del self.hashMap[node.key]
 ```
+
+## Private helpers in Python
+
+Python has no `private` keyword and no access modifier that the runtime enforces. The convention is a single leading underscore: `_insert` and `_remove` say "these are internal helpers, not part of the public API." The judge only calls `get` and `put`; the underscore tells a human reader that the other two methods are implementation details.
+
+You can still call them from outside the class. The underscore is a contract, not a lock:
+
+```python
+cache = LRUCache(2)
+cache._insert(node, prev, next_node)  # works, but breaks the intended boundary
+```
+
+A double leading underscore is the other option. It triggers **name mangling**: inside `class LRUCache`, `__insert` becomes `_LRUCache__insert`. Calls like `self.__insert(...)` still resolve correctly, but the method is not actually private; it can be reached through its mangled name. Name mangling is useful for avoiding accidental name collisions with subclasses, not for security.
+
+For these helpers, the single underscore is the right choice. They are ordinary internal methods, and `_insert` / `_remove` keep the public surface to `get` and `put` without making subclassing awkward.
 
 ## A Python detail
 

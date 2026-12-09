@@ -308,8 +308,8 @@ The same rule applies to insertion: identify the two boundary nodes (`prev` and 
 In an LRU cache, a `get` hit is a use. The node must be unlinked from its current position and reinserted at the most-recently-used end:
 
 ```python
-self.remove(node)
-self.insert(node, self.mru.prev, self.mru)
+self._remove(node)
+self._insert(node, self.mru.prev, self.mru)
 ```
 
 If `get` only returns the value, eviction becomes insertion-order FIFO. The same applies to `put` when the key already exists: update the value and move the node, because an update is also a use.
@@ -320,7 +320,7 @@ Eviction has two halves: unlink the node from the list, and remove its key from 
 
 ```python
 node = self.lru.next
-self.remove(node)
+self._remove(node)
 del self.hashMap[node.key]
 ```
 
