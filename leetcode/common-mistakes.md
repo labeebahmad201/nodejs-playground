@@ -26,6 +26,7 @@
 - [Forgetting that `get` refreshes recency](#forgetting-that-get-refreshes-recency)
 - [Forgetting to delete an evicted key from the map](#forgetting-to-delete-an-evicted-key-from-the-map)
 - [Using the wrong inequality in a monotonic stack](#using-the-wrong-inequality-in-a-monotonic-stack)
+- [Resetting the best profit when a cheaper buy appears](#resetting-the-best-profit-when-a-cheaper-buy-appears)
 
 ## Forgetting the stack check when popping
 
@@ -339,3 +340,14 @@ while stack and stack[-1] >= x:
 If the loop tests only `>`, an equal value stays on top and is returned as a “smaller” answer even though it is not smaller. Use `>` only when the problem allows smaller-or-equal.
 
 The direction flips for the other variants: previous greater pops while `top <= x` to leave a strictly greater value, and next smaller scans right to left with the same `top >= x` rule. Decide whether equality counts before writing the loop.
+
+## Resetting the best profit when a cheaper buy appears
+
+A lower price is a better buy reference for future days, but it does not erase a profit that was already possible before it. Keep the running maximum separate from the current buy price:
+
+```python
+maximum = max(maximum, sell_price - buy_price)
+buy_price = lower_price
+```
+
+If the maximum is reset when moving to the lower price, `[2, 6, 1]` returns `0` instead of `4`. The lower price has no future sale, but `6 - 2` is still a valid transaction. The new buy only changes which future profits are worth considering; it does not invalidate the profits already recorded.
