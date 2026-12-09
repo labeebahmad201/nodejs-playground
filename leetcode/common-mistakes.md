@@ -148,6 +148,21 @@ for num in set(nums):
 
 `set(nums)` removes duplicates, so each distinct value is processed once. Iterating the original array processes duplicate values repeatedly, which can turn a linear task into repeated work or even `O(n^2)`. Building the set costs `O(n)`, and iterating it costs `O(u)` for `u` distinct values.
 
+When the task also needs the count for each value, the frequency map already holds the distinct keys. Iterate the map's items instead of iterating `nums` again:
+
+```python
+from collections import defaultdict
+
+freqMap = defaultdict(int)
+for num in nums:
+    freqMap[num] += 1
+
+for num, freq in freqMap.items():
+    ...
+```
+
+The first loop can visit duplicates because it is building the counts. The second loop should not: the map has one entry per distinct value, so each key is processed once. Iterating `nums` a second time processes repeated values repeatedly. In [Top K Frequent Elements](./24-top-k-frequent-elements/), that pushes `(freq, num)` once per occurrence; duplicate copies fill the size-`k` heap and can crowd out other valid values.
+
 Set order is arbitrary. If the problem needs the original order, a set is the wrong tool; deduplicate in a way that preserves order or use an index-based structure instead. This is the pattern used in [Longest Consecutive Sequence](./36-longest-consecutive-sequence/).
 
 ## Assuming the input is sorted
@@ -425,7 +440,7 @@ for key, value in freq.items():
 
 `.items()` yields a `(key, value)` tuple for each entry, and direct unpacking is enough. `for [key, value] in freq.items():` also runs, but the brackets are unnecessary and imply a list-of-lists shape that `.items()` does not have. The real failure is dropping `.items()`: `for key, value in freq:` tries to unpack each key as a pair and usually raises `TypeError`.
 
-In [Top K Frequent Elements](./24-top-k-frequent-elements/), iterating `nums` instead of `freqMap.items()` is worse than a syntax problem: it visits one entry per occurrence, so duplicate entries fill the bounded heap and crowd out other values. Loop over the map's items once per distinct value.
+In [Top K Frequent Elements](./24-top-k-frequent-elements/), the array contains duplicates, so iterating `nums` for the second pass would push the same value multiple times. Iterate the map's items instead; see [iterating the array when only unique values matter](#iterating-the-array-when-only-unique-values-matter).
 
 ## Assuming iterating a heap returns sorted order
 
