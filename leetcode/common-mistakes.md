@@ -25,6 +25,7 @@
 - [Updating linked-list pointers before saving the neighbors](#updating-linked-list-pointers-before-saving-the-neighbors)
 - [Forgetting that `get` refreshes recency](#forgetting-that-get-refreshes-recency)
 - [Forgetting to delete an evicted key from the map](#forgetting-to-delete-an-evicted-key-from-the-map)
+- [Using the wrong inequality in a monotonic stack](#using-the-wrong-inequality-in-a-monotonic-stack)
 
 ## Forgetting the stack check when popping
 
@@ -325,3 +326,16 @@ del self.hashMap[node.key]
 ```
 
 Unlinking alone leaves the map pointing at a node that is no longer in the cache, so a later `get` can return an evicted value. The key must be stored on the node for this deletion to be possible.
+
+## Using the wrong inequality in a monotonic stack
+
+The comparison in the `while` loop is the problem statement, not an implementation detail. For a strictly previous smaller element, pop equal values as well:
+
+```python
+while stack and stack[-1] >= x:
+    stack.pop()
+```
+
+If the loop tests only `>`, an equal value stays on top and is returned as a “smaller” answer even though it is not smaller. Use `>` only when the problem allows smaller-or-equal.
+
+The direction flips for the other variants: previous greater pops while `top <= x` to leave a strictly greater value, and next smaller scans right to left with the same `top >= x` rule. Decide whether equality counts before writing the loop.
