@@ -29,6 +29,8 @@
 - [Assuming the candidate interval ends after the current one](#assuming-the-candidate-interval-ends-after-the-current-one)
 - [Skipping duplicates only at the fixed index in 3Sum](#skipping-duplicates-only-at-the-fixed-index-in-3sum)
 - [Resetting the best profit when a cheaper buy appears](#resetting-the-best-profit-when-a-cheaper-buy-appears)
+- [Forgetting `.items()` when looping over a dictionary](#forgetting-items-when-looping-over-a-dictionary)
+- [Assuming iterating a heap returns sorted order](#assuming-iterating-a-heap-returns-sorted-order)
 
 ## Forgetting the stack check when popping
 
@@ -146,6 +148,21 @@ for num in set(nums):
 
 `set(nums)` removes duplicates, so each distinct value is processed once. Iterating the original array processes duplicate values repeatedly, which can turn a linear task into repeated work or even `O(n^2)`. Building the set costs `O(n)`, and iterating it costs `O(u)` for `u` distinct values.
 
+When the task also needs the count for each value, the frequency map already holds the distinct keys. Iterate the map's items instead of iterating `nums` again:
+
+```python
+from collections import defaultdict
+
+freqMap = defaultdict(int)
+for num in nums:
+    freqMap[num] += 1
+
+for num, freq in freqMap.items():
+    ...
+```
+
+The first loop can visit duplicates because it is building the counts. The second loop should not: the map has one entry per distinct value, so each key is processed once. Iterating `nums` a second time processes repeated values repeatedly. In [Top K Frequent Elements](./24-top-k-frequent-elements/), that pushes `(freq, num)` once per occurrence; duplicate copies fill the size-`k` heap and can crowd out other valid values.
+
 Set order is arbitrary. If the problem needs the original order, a set is the wrong tool; deduplicate in a way that preserves order or use an index-based structure instead. This is the pattern used in [Longest Consecutive Sequence](./36-longest-consecutive-sequence/).
 
 ## Assuming the input is sorted
@@ -229,6 +246,8 @@ smallest = min(nums)  # O(n) time, O(1) space
 ```
 
 Extracting the minimum `n` times by scanning the remaining array is `O(n^2)`: `n + (n - 1) + ... + 1`. A heap avoids that. `heapq.heapify(nums)` is `O(n)`, and each `heappop` is `O(log n)`, so all `n` pops are `O(n log n)`. Sorting is also `O(n log n)`; a heap of all `n` values is not asymptotically faster for the full order. The heap earns its keep when the data changes between queries, or when you keep only `k` items.
+
+Sorting every distinct frequency to take the top `k` is the same waste: the full order includes the `d - k` values that cannot appear in the answer. A size-`k` heap keeps only the candidates.
 
 ### When to use what
 
@@ -402,3 +421,37 @@ buy_price = lower_price
 ```
 
 If the maximum is reset when moving to the lower price, `[2, 6, 1]` returns `0` instead of `4`. The lower price has no future sale, but `6 - 2` is still a valid transaction. The new buy only changes which future profits are worth considering; it does not invalidate the profits already recorded.
+
+## Forgetting `.items()` when looping over a dictionary
+
+A plain `for` over a dictionary yields keys, not key-value pairs:
+
+```python
+for key in freq:
+    value = freq[key]
+```
+
+To visit both, use `.items()`:
+
+```python
+for key, value in freq.items():
+    ...
+```
+
+`.items()` yields a `(key, value)` tuple for each entry, and direct unpacking is enough. `for [key, value] in freq.items():` also runs, but the brackets are unnecessary and imply a list-of-lists shape that `.items()` does not have. The real failure is dropping `.items()`: `for key, value in freq:` tries to unpack each key as a pair and usually raises `TypeError`.
+
+In [Top K Frequent Elements](./24-top-k-frequent-elements/), the array contains duplicates, so iterating `nums` for the second pass would push the same value multiple times. Iterate the map's items instead; see [iterating the array when only unique values matter](#iterating-the-array-when-only-unique-values-matter).
+
+## Assuming iterating a heap returns sorted order
+
+`heapq` maintains the heap invariant, not a sorted list. Only `heap[0]` is guaranteed to be the smallest in a min-heap; the remaining slots are in arbitrary heap order:
+
+```python
+heap = []
+for item in [(3, "a"), (1, "b"), (2, "c")]:
+    heapq.heappush(heap, item)
+
+print(heap)  # [(1, 'b'), (3, 'a'), (2, 'c')]
+```
+
+Iterating this heap yields `b, a, c`, not priority order. If any order is acceptable, as in [Top K Frequent Elements](./24-top-k-frequent-elements/), direct iteration is fine and avoids pops. If sorted output is required, pop every entry (`O(k log k)`), sort the small result, or use `heapq.nlargest`/`nsmallest`. Popping a min-heap yields ascending priority, so reverse the drained list for descending order. Do not return the internal list when the interface promises sorted output.

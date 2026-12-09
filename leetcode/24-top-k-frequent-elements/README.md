@@ -6,9 +6,24 @@ Part of the [`leetcode/`](../) section.
 
 > **Revisit later.** ↻
 
+## The full-sort baseline
+
+The straightforward version counts the frequencies, sorts every distinct value by count, and takes the first k:
+
+```python
+from collections import Counter
+
+def topKFrequent(nums, k):
+    counts = Counter(nums)
+    pairs = sorted(counts.items(), key=lambda item: item[1], reverse=True)
+    return [num for num, _ in pairs[:k]]
+```
+
+Counting costs `O(n)`. Sorting the `d` distinct values costs `O(d log d)`, so the total is `O(n + d log d)` with `O(d)` space. The sort finds the top k, but it also orders the `d - k` values that cannot appear in the answer. That extra ordering is the waste when k is small. If k is close to d, the saving from a partial selection is small and the sort is simpler.
+
 ## The solution
 
-Count how often each value occurs. Then scan the distinct values and keep the k with the highest counts in a min-heap. For each value, push `(count, value)` and pop the root whenever the heap grows past k. The heap ends with the answer.
+Count how often each value occurs. Instead of sorting every distinct count, scan the map once and keep only the k most frequent values in a min-heap. For each distinct value, push `(count, value)` and pop the root whenever the heap grows past k. The heap ends with the answer.
 
 ```python
 from collections import defaultdict
@@ -30,6 +45,19 @@ class Solution:
 ```
 
 `defaultdict` needs its import. LeetCode's editor does not add the `collections` import, so a file that starts with `import heapq` alone raises `NameError: name 'defaultdict' is not defined` on the first increment.
+
+## Reading the frequency map
+
+`freqMap.items()` yields one `(num, freq)` pair per distinct value:
+
+```python
+for num, freq in freqMap.items():
+    ...
+```
+
+Direct tuple unpacking is enough. `for [num, freq] in freqMap.items():` also runs, but the brackets are unnecessary and misleading: `.items()` yields tuples, and Python unpacks them without a list wrapper.
+
+Dropping `.items()` is the real bug. `for num in freqMap:` visits keys only, while `for num, freq in freqMap:` tries to unpack each key as a pair and usually raises `TypeError`. Iterating `nums` is also wrong for this loop: it visits one entry per occurrence, so repeated values push duplicate `(freq, num)` entries. Read the map's items once per distinct value. See [forgetting `.items()` when looping over a dictionary](../common-mistakes.md#forgetting-items-when-looping-over-a-dictionary).
 
 ## Why a min-heap
 
@@ -74,13 +102,25 @@ return [2, 1]
 
 The third push adds the least frequent value. The pop removes it immediately, so the heap stays the same. The loop needed no special check for this case; the root comparison handled it.
 
+## Reading the heap
+
+The return line reads the heap's internal list directly:
+
+```python
+return [num for _, num in minHeap]
+```
+
+This is not a sorted walk. `heapq` guarantees only the heap invariant: index 0 is the minimum, and every parent is no larger than its children. The rest of the list is in arbitrary heap order. A valid heap can look like `[(1, 3), (3, 1), (2, 2)]`; iterating it yields `3, 1, 2`, not frequency order.
+
+Direct iteration is correct here because the problem accepts the k values in any order, and it avoids k pops. If the output must be ordered, drain the heap with `heappop` or sort the small result. Draining yields ascending frequency, so reverse the drained list for descending order; `heapq.nlargest` is the sorted alternative. Treating the internal list as sorted is [a common mistake](../common-mistakes.md#assuming-iterating-a-heap-returns-sorted-order).
+
 ## Cost
 
 Let n be the length of `nums`, d the number of distinct values, and k the requested count. Counting is `O(n)`. The heap loop runs d times, once per distinct value. Each push costs `O(log k)`, and each pop costs `O(log k)`, so the loop is `O(d log k)`. The total is `O(n + d log k)`. The map uses `O(d)` space, and the heap uses `O(k)`.
 
 The heap height is `log k` because the heap never holds more than k+1 entries. The loop performs d pushes, not n. For a million numbers with ten distinct values and k = 3, the counting loop performs a million increments and the heap loop performs ten pushes. `O(n log k)` is a valid upper bound, but it suggests a heap operation for every input element.
 
-Sorting the distinct values takes `O(d log d)`. The heap replaces the `log d` factor with `log k`. If k is close to d, the heap saves little and sorting is simpler. If k is much smaller than d, the heap saves a lot.
+Sorting the distinct values takes `O(d log d)` and orders the `d - k` values that are discarded. The heap replaces the `log d` factor with `log k`. If k is close to d, the heap saves little and sorting is simpler. If k is much smaller than d, the heap saves a lot.
 
 ## Alternatives
 
@@ -128,12 +168,12 @@ Putting the value first, `(num, freq)`, orders the heap by value. The k entries 
 
 Returning the heap's tuples gives the judge `(freq, value)` pairs where it expects integers.
 
-The hand-written heap is in heap order, so the k results are unsorted. The problem accepts any order. If sorted output were required, sort the k entries at the end or use `heapq.nlargest`.
+Treating `minHeap` iteration as sorted order is wrong. The list is only heap-ordered, not sorted; the result is valid only because this problem accepts any order. See [Reading the heap](#reading-the-heap).
 
 The first version pushed bare `nums[i]` values before the counts existed. A heap of bare numbers orders by value and cannot answer a question about frequency.
 
 ## To remember
 
-Count the values first. Then keep k candidates in a min-heap keyed by frequency: push each pair, and pop when the size exceeds k. Read the distinct keys from `freqMap.items()`, and import `defaultdict`.
+Count the values first. Instead of sorting every frequency, keep k candidates in a min-heap keyed by frequency: push each pair, and pop when the size exceeds k. Read the distinct keys from `freqMap.items()`; direct unpacking is enough. The heap is not sorted, so the result order is arbitrary. Import `defaultdict`.
 
 The mechanism is written out once in [`techniques/bounded-heap.md`](../techniques/bounded-heap.md), together with the k-closest-points, kth-largest, and streaming variants.
