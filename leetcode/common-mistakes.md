@@ -26,6 +26,7 @@
 - [Forgetting that `get` refreshes recency](#forgetting-that-get-refreshes-recency)
 - [Forgetting to delete an evicted key from the map](#forgetting-to-delete-an-evicted-key-from-the-map)
 - [Using the wrong inequality in a monotonic stack](#using-the-wrong-inequality-in-a-monotonic-stack)
+- [Skipping duplicates only at the fixed index in 3Sum](#skipping-duplicates-only-at-the-fixed-index-in-3sum)
 
 ## Forgetting the stack check when popping
 
@@ -339,3 +340,28 @@ while stack and stack[-1] >= x:
 If the loop tests only `>`, an equal value stays on top and is returned as a “smaller” answer even though it is not smaller. Use `>` only when the problem allows smaller-or-equal.
 
 The direction flips for the other variants: previous greater pops while `top <= x` to leave a strictly greater value, and next smaller scans right to left with the same `top >= x` rule. Decide whether equality counts before writing the loop.
+
+## Skipping duplicates only at the fixed index in 3Sum
+
+Sorting makes equal values adjacent, but duplicate triplets can come from two places. The fixed value can repeat, and the left/right values inside the pair window can repeat after a match.
+
+Skip a repeated fixed value:
+
+```python
+if i > 0 and nums[i] == nums[i - 1]:
+    continue
+```
+
+After a match, move both pointers off the matched values and skip equal runs inside the window:
+
+```python
+left += 1
+right -= 1
+
+while left < right and nums[left] == nums[left - 1]:
+    left += 1
+while left < right and nums[right] == nums[right + 1]:
+    right -= 1
+```
+
+`[-4, -1, -1, 0, 1, 2]` needs the first skip: the second `-1` would search for the same target and find `[-1, 0, 1]` again. `[-2, 0, 0, 0, 2, 2]` needs the second: after recording `[-2, 0, 2]`, moving one step lands on another `0` and `2`. The outer skip handles duplicate starting values; the inner skip handles duplicate pair values.
