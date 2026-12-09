@@ -27,6 +27,7 @@
 - [Forgetting to delete an evicted key from the map](#forgetting-to-delete-an-evicted-key-from-the-map)
 - [Using the wrong inequality in a monotonic stack](#using-the-wrong-inequality-in-a-monotonic-stack)
 - [Assuming the candidate interval ends after the current one](#assuming-the-candidate-interval-ends-after-the-current-one)
+- [Resetting the best profit when a cheaper buy appears](#resetting-the-best-profit-when-a-cheaper-buy-appears)
 
 ## Forgetting the stack check when popping
 
@@ -364,3 +365,14 @@ current_end = max(current_end, candidate_end)
 ```
 
 For `[[1, 4], [2, 3]]`, the answer stays `[1, 4]`. The candidate extends the current interval only when it reaches past the current end; otherwise the current end already covers it.
+
+## Resetting the best profit when a cheaper buy appears
+
+A lower price is a better buy reference for future days, but it does not erase a profit that was already possible before it. Keep the running maximum separate from the current buy price:
+
+```python
+maximum = max(maximum, sell_price - buy_price)
+buy_price = lower_price
+```
+
+If the maximum is reset when moving to the lower price, `[2, 6, 1]` returns `0` instead of `4`. The lower price has no future sale, but `6 - 2` is still a valid transaction. The new buy only changes which future profits are worth considering; it does not invalidate the profits already recorded.
