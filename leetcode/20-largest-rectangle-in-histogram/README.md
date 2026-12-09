@@ -187,8 +187,14 @@ That is `O(n²)` time. The extra space is `O(1)` because the algorithm only stor
 
 The constraint allows up to `100,000` bars. At that size, the brute force would check roughly five billion ranges, which is far too many for a timed submission. The repeated endings are not a small constant-factor problem; they are the reason the brute force does not scale.
 
-## What the brute force reveals
+## The optimization insight
 
-The brute force is correct but wasteful. It treats every start independently, even though adjacent starts share almost all of their possible endings. The diagram makes the waste visible: the right side of the histogram is traversed again and again.
+The repeated-work diagram is showing something more specific than “the brute force is slow.” It shows that the repeated unit is the endpoint visit. Start `0` walks endpoints `0` through `5`; start `1` walks `1` through `5`; start `2` walks `2` through `5`. The bars are not being copied, but the same right-side positions are being reconsidered for every start.
 
-A better solution has to stop enumerating every pair `(start, end)`. It needs a way to decide when a bar can no longer extend to the right, and to reuse the spans that overlapping ranges already established. That is the next step.
+If every endpoint were visited only once, that visit would have to do the work of several starts. In other words, instead of asking “for this start, what are all the ends?”, the optimized algorithm can ask “for this end, which starts can be resolved now?” A single endpoint can be the right edge for more than one rectangle, so resolving it once can finish several candidate starts at the same time.
+
+That inversion is the optimization. It is not just a smaller constant factor or a faster inner loop; it changes the unit of work from “one start at a time” to “one endpoint resolving many starts.” The brute force makes the overlapping starts visible, and the repeated-work diagram is what makes the inversion obvious.
+
+This is also why the brute force baseline matters. Without it, the optimized code looks like a clever trick with a stack. With it, the stack has a job: keep the unresolved starts alive until a right edge is known, then resolve all of them together. The data structure is a consequence of the repeated work, not a replacement for understanding it.
+
+The identification came from paying attention to the brute force, not from guessing a data structure. The diagram recorded every start-end pair and made the overlap impossible to miss. The next step is to turn that overlap into an algorithm where each endpoint can close multiple starts.
