@@ -26,6 +26,7 @@
 - [Forgetting that `get` refreshes recency](#forgetting-that-get-refreshes-recency)
 - [Forgetting to delete an evicted key from the map](#forgetting-to-delete-an-evicted-key-from-the-map)
 - [Using the wrong inequality in a monotonic stack](#using-the-wrong-inequality-in-a-monotonic-stack)
+- [Assuming the candidate interval ends after the current one](#assuming-the-candidate-interval-ends-after-the-current-one)
 
 ## Forgetting the stack check when popping
 
@@ -339,3 +340,27 @@ while stack and stack[-1] >= x:
 If the loop tests only `>`, an equal value stays on top and is returned as a “smaller” answer even though it is not smaller. Use `>` only when the problem allows smaller-or-equal.
 
 The direction flips for the other variants: previous greater pops while `top <= x` to leave a strictly greater value, and next smaller scans right to left with the same `top >= x` rule. Decide whether equality counts before writing the loop.
+
+## Assuming the candidate interval ends after the current one
+
+Sorting by start guarantees that the next interval starts later, not that it ends later. The next interval can sit entirely inside the current one:
+
+```text
+current:   [1, 4]
+candidate:    [2, 3]
+```
+
+Overwriting the current end with the candidate's end shrinks the merged interval:
+
+```python
+# Wrong: [1, 4] becomes [1, 3]
+current_end = candidate_end
+```
+
+Take the larger end instead:
+
+```python
+current_end = max(current_end, candidate_end)
+```
+
+For `[[1, 4], [2, 3]]`, the answer stays `[1, 4]`. The candidate extends the current interval only when it reaches past the current end; otherwise the current end already covers it.
