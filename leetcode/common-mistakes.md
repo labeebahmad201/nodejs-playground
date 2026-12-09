@@ -22,6 +22,9 @@
   - [Static vs evolving data](#static-vs-evolving-data)
 - [Forgetting to cut the old link when appending a node](#forgetting-to-cut-the-old-link-when-appending-a-node)
 - [Appending to `dummy` instead of `tail`](#appending-to-dummy-instead-of-tail)
+- [Updating linked-list pointers before saving the neighbors](#updating-linked-list-pointers-before-saving-the-neighbors)
+- [Forgetting that `get` refreshes recency](#forgetting-that-get-refreshes-recency)
+- [Forgetting to delete an evicted key from the map](#forgetting-to-delete-an-evicted-key-from-the-map)
 
 ## Forgetting the stack check when popping
 
@@ -283,3 +286,42 @@ return dummy.next
 ```
 
 Without `tail = tail.next`, `tail` stays at `dummy`, so each append replaces `dummy.next` and only the last node survives.
+
+## Updating linked-list pointers before saving the neighbors
+
+When removing a node, its `prev` and `next` are the only references to the two sides of the cut. Save both before changing either side:
+
+```python
+next_node = node.next
+prev = node.prev
+
+next_node.prev = prev
+prev.next = next_node
+```
+
+If `node.next` is overwritten first, the old successor may be lost, and there is no way to reconnect the right side. Saving both neighbors also makes the two assignments independent of their order.
+
+The same rule applies to insertion: identify the two boundary nodes (`prev` and `next_node`) and save them before changing their pointers. In an LRU cache, remove a node before reading `mru.prev`; if the node was already the MRU, `mru.prev` was the node itself, and inserting before that saved value would make the node its own neighbor.
+
+## Forgetting that `get` refreshes recency
+
+In an LRU cache, a `get` hit is a use. The node must be unlinked from its current position and reinserted at the most-recently-used end:
+
+```python
+self._remove(node)
+self._insert(node, self.mru.prev, self.mru)
+```
+
+If `get` only returns the value, eviction becomes insertion-order FIFO. The same applies to `put` when the key already exists: update the value and move the node, because an update is also a use.
+
+## Forgetting to delete an evicted key from the map
+
+Eviction has two halves: unlink the node from the list, and remove its key from the hash map:
+
+```python
+node = self.lru.next
+self._remove(node)
+del self.hashMap[node.key]
+```
+
+Unlinking alone leaves the map pointing at a node that is no longer in the cache, so a later `get` can return an evicted value. The key must be stored on the node for this deletion to be possible.
