@@ -11,6 +11,7 @@
 - [Marking a BFS cell visited when popping](#marking-a-bfs-cell-visited-when-popping)
 - [Running a multi-source BFS one source at a time](#running-a-multi-source-bfs-one-source-at-a-time)
 - [Forgetting the recursion stack when measuring DFS space](#forgetting-the-recursion-stack-when-measuring-dfs-space)
+- [Mixing up preorder, inorder, and postorder](#mixing-up-preorder-inorder-and-postorder)
 - [Comparing each new value with every previous value](#comparing-each-new-value-with-every-previous-value)
 - [Iterating the array when only unique values matter](#iterating-the-array-when-only-unique-values-matter)
 - [Assuming the input is sorted](#assuming-the-input-is-sorted)
@@ -199,6 +200,63 @@ For a tree of height `h`, the recursion stack is `O(h)`:
 The same accounting applies to an iterative DFS with an explicit stack: the stack holds the current path or frontier, not a constant number of items. A BFS queue is also not constant; it holds a level, and the widest level can be `O(n)`.
 
 Do not summarize DFS as "`O(n)` time and `O(1)` space." The constant-space claim only counts scalar variables and ignores the call stack. In [Maximum Depth of Binary Tree](./28-maximum-depth-of-binary-tree/), the recursion depth is the tree height, so the cost is `O(n)` time and `O(h)` space. A skewed tree can also exceed Python's default recursion limit, which is a practical reason to use an iterative DFS or raise the limit.
+
+## Mixing up preorder, inorder, and postorder
+
+The traversal name describes **when the current node is handled** relative to its two child subtrees:
+
+- **Preorder:** node, left, right. Handle the node before descending.
+- **Inorder:** left, node, right. Handle the node between the two child traversals.
+- **Postorder:** left, right, node. Handle the node after both children return.
+
+```python
+def preorder(node):
+    if node is None:
+        return
+    visit(node)
+    preorder(node.left)
+    preorder(node.right)
+
+
+def inorder(node):
+    if node is None:
+        return
+    inorder(node.left)
+    visit(node)
+    inorder(node.right)
+
+
+def postorder(node):
+    if node is None:
+        return
+    postorder(node.left)
+    postorder(node.right)
+    visit(node)
+```
+
+For this tree:
+
+```text
+    1
+   / \
+  2   3
+```
+
+```text
+preorder:  1, 2, 3
+inorder:   2, 1, 3
+postorder: 2, 3, 1
+```
+
+`visit(node)` is whatever the problem needs: append the value, update an answer, or combine the child results. The traversal order is the same; only the work done at the node changes.
+
+In [Maximum Depth of Binary Tree](./28-maximum-depth-of-binary-tree/), a node cannot return its height until both children have returned theirs, so the combine step is postorder:
+
+```python
+return 1 + max(depth(left), depth(right))
+```
+
+The `1` is handled after the child calls. "Inorder" is the familiar sorted order only for a binary search tree. On an arbitrary binary tree it still means left, node, right; it does not guarantee sorted values.
 
 ## Comparing each new value with every previous value
 
