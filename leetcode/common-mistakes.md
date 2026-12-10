@@ -35,6 +35,7 @@
 - [Forgetting `.items()` when looping over a dictionary](#forgetting-items-when-looping-over-a-dictionary)
 - [Assuming iterating a heap returns sorted order](#assuming-iterating-a-heap-returns-sorted-order)
 - [Using a separate right-product array when the output can hold it](#using-a-separate-right-product-array-when-the-output-can-hold-it)
+- [Forgetting `self` when calling a class helper](#forgetting-self-when-calling-a-class-helper)
 
 ## Forgetting the stack check when popping
 
@@ -566,3 +567,24 @@ for i in range(n):
 ```
 
 At the start of the forward pass, `answer[i]` is the right product and `prefix` is the left product. `answer[i] *= prefix` overwrites the right product with the final answer. The old suffix value is consumed before it is overwritten. The mirror trick stores prefix products first and sweeps backward with the suffix. See [Product of Array Except Self](./25-product-of-array-except-self/).
+
+## Forgetting `self` when calling a class helper
+
+A function defined inside a class is a method on the class, not a name in the surrounding method's local scope. Calling it by its bare name looks natural because the definition is nearby, but Python looks for a local variable or a global function and raises `NameError`:
+
+```python
+class Solution:
+    def isEqualsMap(self, a, b):
+        return a == b
+
+    def checkInclusion(self, s1, s2):
+        if isEqualsMap(s1, s2):       # wrong: NameError
+            return True
+        if self.isEqualsMap(s1, s2):  # correct: call through the instance
+            return True
+        return False
+```
+
+`self.isEqualsMap(...)` finds the method on the instance's class and passes `self` automatically. Use the same `self.` prefix for instance attributes and other helper methods. Even if the helper does not read `self`, it is still a class attribute; the bare name is not in scope. A `@staticmethod` still needs an owner: `self.helper(...)` or `Solution.helper(...)`.
+
+In [Permutation in String](./33-permutation-in-string/), the helper `isEqualsMap` compares two frequency maps, so the calls inside `checkInclusion` must be `self.isEqualsMap(s1Map, windowFreq)`.
