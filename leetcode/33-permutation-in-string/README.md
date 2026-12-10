@@ -167,12 +167,14 @@ class Solution:
 
         # Slide the window one character at a time.
         while right < len(s2):
-            windowFreq[s2[right]] += 1   # add the new right character
-            windowFreq[s2[left]] -= 1    # remove the old left character
+            outgoing = s2[left]
+            incoming = s2[right]
+            windowFreq[incoming] += 1   # add the new right character
+            windowFreq[outgoing] -= 1   # remove the old left character
 
             # A zero-count key would make the maps look different by length.
-            if windowFreq[s2[left]] == 0:
-                del windowFreq[s2[left]]
+            if windowFreq[outgoing] == 0:
+                del windowFreq[outgoing]
 
             if equalsHM(s1Map, windowFreq):
                 return True
@@ -183,7 +185,7 @@ class Solution:
         return False
 ```
 
-`defaultdict(int)` makes a missing character start at `0`, so incrementing a new character needs no special case.
+`outgoing` and `incoming` name the two sides of the slide. Capturing `outgoing` before touching the map keeps the decrement and the zero check tied to the same character, rather than repeating `s2[left]` three times. `defaultdict(int)` makes a missing character start at `0`, so incrementing a new character needs no special case.
 
 After the initial fill, `right` is the next character to add and `left` is the character about to leave. Each slide keeps the window size exactly `len(s1)`:
 
@@ -216,12 +218,13 @@ The counts that matter are equal, but the lengths are `2` and `3`, so the compar
 The deletion must happen after decrementing:
 
 ```python
-windowFreq[s2[left]] -= 1
-if windowFreq[s2[left]] == 0:
-    del windowFreq[s2[left]]
+outgoing = s2[left]
+windowFreq[outgoing] -= 1
+if windowFreq[outgoing] == 0:
+    del windowFreq[outgoing]
 ```
 
-If you delete before decrementing, a character that still has copies in the window would disappear from the map.
+Saving `outgoing` first is not strictly required because `left` does not move until after the deletion, but it makes the decrement and the zero check visibly refer to the same character. If you delete before decrementing, a character that still has copies in the window would disappear from the map.
 
 ## The `defaultdict` detail
 
