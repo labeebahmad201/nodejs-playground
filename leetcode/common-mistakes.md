@@ -37,6 +37,8 @@
 - [Assuming iterating a heap returns sorted order](#assuming-iterating-a-heap-returns-sorted-order)
 - [Using a separate right-product array when the output can hold it](#using-a-separate-right-product-array-when-the-output-can-hold-it)
 - [Forgetting `self` when calling a class helper](#forgetting-self-when-calling-a-class-helper)
+- [Testing every candidate in a monotonic search space](#testing-every-candidate-in-a-monotonic-search-space)
+- [Using floor division when you need to round up](#using-floor-division-when-you-need-to-round-up)
 
 ## Forgetting the stack check when popping
 
@@ -646,3 +648,44 @@ class Solution:
 `self.isEqualsMap(...)` finds the method on the instance's class and passes `self` automatically. Use the same `self.` prefix for instance attributes and other helper methods. Even if the helper does not read `self`, it is still a class attribute; the bare name is not in scope. A `@staticmethod` still needs an owner: `self.helper(...)` or `Solution.helper(...)`.
 
 In [Permutation in String](./33-permutation-in-string/), the helper `isEqualsMap` compares two frequency maps, so the calls inside `checkInclusion` must be `self.isEqualsMap(s1Map, windowFreq)`.
+
+## Testing every candidate in a monotonic search space
+
+Once you identify the candidate range and a feasibility check, it is tempting to try every value:
+
+```python
+for k in range(low, high + 1):
+    if feasible(k):
+        return k
+```
+
+That is a linear scan. If the range has `R` values, it can take `R` checks. When `feasible` is monotonic, the range is ordered: for a minimum, false values come first and true values come last. Binary search uses that boundary and throws away one side after each check. Starting with `R` candidates, about `R/2` remain after the first check, about `R/4` after the second, and about `R/2^t` after `t` checks. The boundary is found in `O(log R)` checks.
+
+For [Koko Eating Bananas](./26-koko-eating-bananas/), the range is `[1, max(piles)]`, which can have `10^9` values. A linear scan can run a billion feasibility checks; binary search needs about 30. Each check still scans all `n` piles, so the total is `O(n log R)` rather than `O(n R)`.
+
+The halving is only valid when the predicate has the one-way property. If `feasible(mid)` is true for a minimum, the answer is at `mid` or to its left, so the larger half is discarded. If it is false, every smaller value is also false, so the smaller half is discarded. Without monotonicity, discarding half could throw away the answer.
+
+See [binary search on the answer](./techniques/binary-search-on-answer.md) for the template and the ship-packages and split-array variants.
+
+## Using floor division when you need to round up
+
+`//` rounds down, and `round` is not a ceiling. When the problem says "round up," use `math.ceil`:
+
+```python
+import math
+
+math.ceil(2.5)    # 3
+math.ceil(5 / 2)  # 3
+
+5 // 2            # 2  wrong when the answer must round up
+round(2.5)        # 2  banker's rounding, not a ceiling
+int(2.5)          # 2  truncates toward zero
+```
+
+For positive integers, the same ceiling without floats is:
+
+```python
+(pile + speed - 1) // speed
+```
+
+In [Koko Eating Bananas](./26-koko-eating-bananas/), each pile takes `math.ceil(pile / speed)` hours because a partial hour still costs a full hour. `pile // speed` undercounts and can accept a speed that is too slow. `round` is not a substitute either: `round(2.5)` is `2` in Python, and it rounds to the nearest value rather than always up.

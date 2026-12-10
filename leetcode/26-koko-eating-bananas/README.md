@@ -164,6 +164,10 @@ The feasibility predicate is monotonic for the same reason: once it becomes true
 
 Because the feasible speeds form a suffix, binary search can find the first one. Each test discards one side of the range: a feasible `mid` discards the larger speeds, and an infeasible `mid` discards the smaller speeds. The answer is the first feasible speed.
 
+The alternative is to walk the candidate range `[1, max(piles)]` linearly: test speed 1, then 2, then 3, and so on until the first feasible speed. If the range contains `R` values, that is up to `R` feasibility checks. Binary search uses the same check but removes about half of the remaining candidates after each probe. Starting with `R` candidates, about `R/2` remain after the first check, `R/4` after the second, and `R/2^t` after `t` checks, so the boundary is found in `O(log R)` checks. For `max(piles) = 10^9`, that is about 30 checks instead of up to a billion. In the trace below, `[1, 11]` becomes `[1, 5]`, then `[4, 5]`, then stops.
+
+The halving is safe only because the predicate is monotonic. A feasible `mid` means the answer is at `mid` or to its left, so the larger half cannot contain a smaller feasible speed. An infeasible `mid` means every smaller speed is also infeasible, so the smaller half cannot contain the answer. Each probe eliminates one side; the feasibility check itself still runs over all piles.
+
 The loop uses `left <= right` so the final meeting point is tested. With `left < right`, the loop can stop with `left == right` before testing that value. For `piles = [7]` and `h = 7`, the correct answer is 1. The strict loop tests 4 and 2, then stops at `left == right == 1` without testing 1, and returns 2. The inclusive loop tests 1 and returns it.
 
 ## A trace
@@ -218,7 +222,7 @@ Initializing `minimumSpeed = 0` makes every `min(0, mid)` return 0, so the funct
 
 Using `< h` instead of `<= h` rejects a speed that uses exactly the available hours. For the same input, speed 4 takes exactly 8 hours, so the strict comparison rejects it and the function returns 6.
 
-Using floor division, `pileSize // mid`, undercounts the partial hour. For `[3, 6, 7, 11]` and `h = 8`, speed 3 appears to take `1 + 2 + 2 + 3 = 8` hours and is accepted, so the function returns 3, while the true time at speed 3 is 10 hours. The answer is 4. Rounding with `math.floor` or `round` has the same effect.
+Using floor division, `pileSize // mid`, undercounts the partial hour. For `[3, 6, 7, 11]` and `h = 8`, speed 3 appears to take `1 + 2 + 2 + 3 = 8` hours and is accepted, so the function returns 3, while the true time at speed 3 is 10 hours. The answer is 4. Rounding with `math.floor` or `round` has the same effect. See [using floor division when you need to round up](../common-mistakes.md#using-floor-division-when-you-need-to-round-up).
 
 Using the global ceiling `ceil(sum(piles) / mid)` instead of the sum of per-pile ceilings lets the remainder from one pile carry into the next. For `[30, 11, 23, 4, 20]` and `h = 5`, speed 18 looks like 5 hours globally but takes 8 hours across the piles, so the function returns 18 instead of 30.
 
@@ -234,6 +238,6 @@ Using `left = mid` or `right = mid` in the update can leave the bounds unchanged
 
 ## To remember
 
-The answer is a speed. The feasible speeds form a suffix of `[1, max(piles)]` because a faster speed never takes more hours. Binary-search that range, simulate `sum(ceil(pile / k))` at each candidate, record the smallest feasible speed, and keep the bounds inclusive. The search runs on the speed values directly: `left`, `right`, and `mid` are speeds, and no array of speeds is built. The cost is `O(n log M)` time and `O(1)` space. The ceiling is per pile, and a partial hour is a full hour.
+The answer is a speed. The feasible speeds form a suffix of `[1, max(piles)]` because a faster speed never takes more hours. Binary-search that range, simulate `sum(ceil(pile / k))` at each candidate, record the smallest feasible speed, and keep the bounds inclusive. Each probe discards one side of the candidate range, so the number of checks is logarithmic in the range size. The search runs on the speed values directly: `left`, `right`, and `mid` are speeds, and no array of speeds is built. The cost is `O(n log M)` time and `O(1)` space. The ceiling is per pile, and a partial hour is a full hour.
 
 The mechanism is written out once in [`techniques/binary-search-on-answer.md`](../techniques/binary-search-on-answer.md), together with the ship-packages and split-array variants. The initialization rule is in [`techniques/sentinel-initialization.md`](../techniques/sentinel-initialization.md).
