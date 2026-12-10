@@ -222,7 +222,7 @@ Initializing `minimumSpeed = 0` makes every `min(0, mid)` return 0, so the funct
 
 Using `< h` instead of `<= h` rejects a speed that uses exactly the available hours. For the same input, speed 4 takes exactly 8 hours, so the strict comparison rejects it and the function returns 6.
 
-Using floor division, `pileSize // mid`, undercounts the partial hour. For `[3, 6, 7, 11]` and `h = 8`, speed 3 appears to take `1 + 2 + 2 + 3 = 8` hours and is accepted, so the function returns 3, while the true time at speed 3 is 10 hours. The answer is 4. Rounding with `math.floor` or `round` has the same effect.
+Using floor division, `pileSize // mid`, undercounts the partial hour. For `[3, 6, 7, 11]` and `h = 8`, speed 3 appears to take `1 + 2 + 2 + 3 = 8` hours and is accepted, so the function returns 3, while the true time at speed 3 is 10 hours. The answer is 4. Rounding with `math.floor` or `round` has the same effect. See [using floor division when you need to round up](../common-mistakes.md#using-floor-division-when-you-need-to-round-up).
 
 Using the global ceiling `ceil(sum(piles) / mid)` instead of the sum of per-pile ceilings lets the remainder from one pile carry into the next. For `[30, 11, 23, 4, 20]` and `h = 5`, speed 18 looks like 5 hours globally but takes 8 hours across the piles, so the function returns 18 instead of 30.
 

@@ -38,6 +38,7 @@
 - [Using a separate right-product array when the output can hold it](#using-a-separate-right-product-array-when-the-output-can-hold-it)
 - [Forgetting `self` when calling a class helper](#forgetting-self-when-calling-a-class-helper)
 - [Testing every candidate in a monotonic search space](#testing-every-candidate-in-a-monotonic-search-space)
+- [Using floor division when you need to round up](#using-floor-division-when-you-need-to-round-up)
 
 ## Forgetting the stack check when popping
 
@@ -665,3 +666,26 @@ For [Koko Eating Bananas](./26-koko-eating-bananas/), the range is `[1, max(pile
 The halving is only valid when the predicate has the one-way property. If `feasible(mid)` is true for a minimum, the answer is at `mid` or to its left, so the larger half is discarded. If it is false, every smaller value is also false, so the smaller half is discarded. Without monotonicity, discarding half could throw away the answer.
 
 See [binary search on the answer](./techniques/binary-search-on-answer.md) for the template and the ship-packages and split-array variants.
+
+## Using floor division when you need to round up
+
+`//` rounds down, and `round` is not a ceiling. When the problem says "round up," use `math.ceil`:
+
+```python
+import math
+
+math.ceil(2.5)    # 3
+math.ceil(5 / 2)  # 3
+
+5 // 2            # 2  wrong when the answer must round up
+round(2.5)        # 2  banker's rounding, not a ceiling
+int(2.5)          # 2  truncates toward zero
+```
+
+For positive integers, the same ceiling without floats is:
+
+```python
+(pile + speed - 1) // speed
+```
+
+In [Koko Eating Bananas](./26-koko-eating-bananas/), each pile takes `math.ceil(pile / speed)` hours because a partial hour still costs a full hour. `pile // speed` undercounts and can accept a speed that is too slow. `round` is not a substitute either: `round(2.5)` is `2` in Python, and it rounds to the nearest value rather than always up.
