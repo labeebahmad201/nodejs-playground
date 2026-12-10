@@ -5,6 +5,7 @@
 - [Forgetting the stack check when popping](#forgetting-the-stack-check-when-popping)
 - [Forgetting the left-bound check when incrementing left](#forgetting-the-left-bound-check-when-incrementing-left)
 - [Forgetting the right-bound check when decrementing right](#forgetting-the-right-bound-check-when-decrementing-right)
+- [Comparing before skipping ignored characters](#comparing-before-skipping-ignored-characters)
 - [Misspelling deque or popleft](#misspelling-deque-or-popleft)
 - [Checking a grid neighbor before its bounds](#checking-a-grid-neighbor-before-its-bounds)
 - [Marking a BFS cell visited when popping](#marking-a-bfs-cell-visited-when-popping)
@@ -55,6 +56,15 @@ while left < n and nums[left] < target:
 
 The bound must come first so it short-circuits before `nums[left]` is evaluated. Without it, `left` can reach `n` and the next access raises `IndexError`.
 
+The same rule applies when the pointer is skipping characters that do not count. In a palindrome, the skip reads `s[left]` before advancing:
+
+```python
+while left < n and not s[left].isalnum():
+    left += 1
+```
+
+Without `left < n`, a string made entirely of punctuation pushes `left` to `n`, and the next check of `s[left]` raises `IndexError`. Bounding the skip by the other pointer (`left < right`) is tighter: it stops as soon as there is no pair left.
+
 ## Forgetting the right-bound check when decrementing right
 
 When the loop reads `nums[right]` while moving `right` left, keep the bound first:
@@ -65,6 +75,38 @@ while right >= 0 and nums[right] < target:
 ```
 
 The bound must come first so it short-circuits before indexing. In Python, `nums[-1]` does not raise `IndexError`; it silently reads the last element, which can produce a wrong answer instead of stopping at the edge.
+
+The same rule applies when the right pointer skips ignored characters:
+
+```python
+while right >= 0 and not s[right].isalnum():
+    right -= 1
+```
+
+Without `right >= 0`, Python wraps past index `0`: `s[-1]` reads the last character again, so an all-punctuation string can keep moving below zero, read the wrong side, or eventually raise `IndexError`. Bounding the skip by `left < right` stops when the window closes.
+
+## Comparing before skipping ignored characters
+
+When the problem says to ignore some characters, move each pointer to the next character that counts before comparing. Comparing raw characters first treats punctuation, spaces, and other ignored input as meaningful.
+
+```python
+# Wrong: compare first, skip later.
+if s[left].lower() != s[right].lower():
+    return False
+
+# Right: skip to relevant characters first, then compare.
+while left < n and not s[left].isalnum():
+    left += 1
+while right >= 0 and not s[right].isalnum():
+    right -= 1
+
+if left < n and right >= 0 and s[left].lower() != s[right].lower():
+    return False
+```
+
+In [Valid Palindrome](./27-valid-palindrome/), `"a, a"` becomes `"aa"` after cleanup and is a palindrome. If the outer `a`s are compared first, the next iteration compares the comma with the space and returns `False`. The skip has to happen before every comparison, not after a mismatch.
+
+After the skips, the pointers can meet or cross. Stop before comparing when `left >= right`; if you instead bound the skips by the string ends, keep the `left < n` and `right >= 0` guards before indexing. Bounding each skip by the opposite pointer is the tighter version. See [forgetting the left-bound check](#forgetting-the-left-bound-check-when-incrementing-left) and [forgetting the right-bound check](#forgetting-the-right-bound-check-when-decrementing-right).
 
 ## Misspelling deque or popleft
 
