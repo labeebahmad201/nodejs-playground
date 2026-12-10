@@ -88,7 +88,7 @@ dfs(node):
 
 The call stack holds the frames that are waiting for their children. When a leaf returns `1`, its parent resumes with that value, compares it with the other child, and returns its own result. The height is carried upward one level at a time.
 
-This is depth-first search, not breadth-first search. BFS would visit the tree level by level and count the levels; the postorder version computes the same number from the bottom up.
+This is depth-first search, not breadth-first search. BFS would visit the tree level by level and count the levels; the postorder version computes the same number from the bottom up. See [mixing up preorder, inorder, and postorder](../common-mistakes.md#mixing-up-preorder-inorder-and-postorder) for the three orders side by side.
 
 ## The code
 
