@@ -1,6 +1,6 @@
 # Product of Array Except Self
 
-*The product of everything except `i` is the product of everything to its left times the product of everything to its right. Two running products compute both halves without division, and the zeros take care of themselves.*
+*The product of everything except `i` is the product of everything to its left times the product of everything to its right. Two running products compute both halves without division, the zeros take care of themselves, and the output array can hold one half so no second product array is needed.*
 
 Part of the [`leetcode/`](../) section.
 
@@ -52,30 +52,50 @@ The naive version computes each answer independently, multiplying `n - 1` values
 
 ## The O(1) extra-space version
 
-The suffix array is `O(n)` extra. The follow-up asks for `O(1)` extra space, with the output array not counted. The output can hold the left products, so the suffix array is unnecessary:
+The suffix array is `O(n)` extra. The follow-up asks for `O(1)` extra space, with the output array not counted. The trick is to let the output array play the role of one of the two product arrays: store one side's products in it, then overwrite each slot with the final answer. The output is not just the destination; it is the scratch space that replaces a second allocation.
+
+The suffix-first version is the direct reuse of `suffixProduct`. Compute the right products into `answer`, then sweep forward with `prefix` and overwrite each slot:
 
 ```python
 class Solution:
     def productExceptSelf(self, nums: list[int]) -> list[int]:
         n = len(nums)
-        result = [1] * n
-
-        prefix = 1
-        for i in range(n):
-            result[i] = prefix
-            prefix *= nums[i]
+        answer = [0] * n
 
         suffix = 1
         for i in range(n - 1, -1, -1):
-            result[i] *= suffix
+            answer[i] = suffix
             suffix *= nums[i]
 
-        return result
+        prefix = 1
+        for i in range(n):
+            answer[i] *= prefix
+            prefix *= nums[i]
+
+        return answer
 ```
 
-The first pass writes `left[i]` into `result[i]` and then extends the prefix. The second pass walks backward with the right product and multiplies it into the value already stored. After the second pass, `result[i]` is `left[i] * right[i]`. The only extra variables are `prefix` and `suffix`, so the extra space is `O(1)`.
+The first pass writes `right[i]` into `answer[i]` and then extends the suffix. At the start of the second pass, `answer[i]` still holds the product of everything to the right, and `prefix` holds the product of everything to the left. `answer[i] *= prefix` writes `left[i] * right[i]` over the old suffix. The suffix value is consumed before it is overwritten, so no separate right-product array is needed.
 
-This is the version to submit when the follow-up matters. The suffix-array version is the clearer first derivation because the array names the right half directly and the running product names the left half; the output version is the same idea with the left array folded into the result.
+The same trick works in the mirror direction: store the left products in the output first, then sweep backward with the right product:
+
+```python
+result = [1] * n
+
+prefix = 1
+for i in range(n):
+    result[i] = prefix
+    prefix *= nums[i]
+
+suffix = 1
+for i in range(n - 1, -1, -1):
+    result[i] *= suffix
+    suffix *= nums[i]
+```
+
+Either side can be the one stored in the output, while the other side stays in a scalar. The suffix-first version is the direct reuse of the array from the two-array solution. The prefix-first version is the same idea with the passes reversed.
+
+This is the version to submit when the follow-up matters. The suffix-array version is the clearer first derivation because the array names the right half directly and the running product names the left half; the output version is the same idea with one half folded into the output and then overwritten.
 
 ## Zeros
 
@@ -105,9 +125,9 @@ Python integers are arbitrary precision, so the products cannot overflow. In a f
 
 Division is the first idea: multiply everything, then divide by `nums[i]`. It is `O(n)` and short, but the problem forbids division, and the zero case breaks it. The total product is zero as soon as any element is zero, so `total // nums[i]` raises `ZeroDivisionError` at the zero's index. A guard that returns the total for zero is also wrong: for `[0, 1, 2]` the total is zero, so the guard returns `[0, 0, 0]` instead of `[2, 0, 0]`. Counting the zeros and handling the one-zero case separately makes division correct, but the code is longer than the scan and still uses the forbidden operator.
 
-Two full arrays, `left` and `right`, are the direct statement of the derivation: fill `left` forward, fill `right` backward, multiply them. That is `O(n)` time and `O(n)` extra space for two arrays. The suffix-array version drops one array by carrying the left product in a scalar; the output version drops the other by storing the left products in the result.
+Two full arrays, `left` and `right`, are the direct statement of the derivation: fill `left` forward, fill `right` backward, multiply them. That is `O(n)` time and `O(n)` extra space for two arrays. The suffix-array version drops one array by carrying the left product in a scalar; the output version drops the other by storing one side's products in the result.
 
-A single array of prefix products plus a backward pass is the output version above. It is the best space bound and the version to remember.
+A single array that holds one side's products plus a pass for the other side is the output version above. The suffix-first version computes right products into the output and sweeps forward; the prefix-first version computes left products into the output and sweeps backward. Both use `O(1)` extra space beyond the output and are the version to remember.
 
 ## Edge cases
 
@@ -135,12 +155,14 @@ Using division raises `ZeroDivisionError` on any zero, and a zero guard that ret
 
 Returning the suffix array instead of the result gives the right products for the wrong indices: `[24, 12, 4, 1]` for `[1, 2, 3, 4]`.
 
-Aliasing the result to the suffix array, `result = suffixProduct`, happens to work in the forward loop above because each index is read before it is written and no later index reads it again. It is still fragile: the suffix array is destroyed by the write, and a later change to the loop order can read a result where it expects a suffix. Keep the two roles in separate lists, or fold the suffix into a scalar in the output-only version.
+Reusing the suffix array as the output is safe only because of the read-before-write order: `answer[i]` is read for its right product and immediately overwritten, and the forward pass never visits `i` again. It becomes a bug if the passes are reordered, if a slot is overwritten before its old value is read, or if two names for the same list are treated as independent arrays after one role has been destroyed. The array changes roles deliberately; make that invariant explicit.
+
+Using a separate `rightProduct` array and then allocating a second `answer` array is correct, but it misses the follow-up's `O(1)` space bound. The forward pass reads `rightProduct[i]` once and immediately overwrites `answer[i]`, so the output can hold the right products and be overwritten in place. See [using a separate right-product array](../common-mistakes.md#using-a-separate-right-product-array-when-the-output-can-hold-it).
 
 The arrays here are one-dimensional lists of integers, so `[0] * n` is safe: each slot is rebound when it is assigned, and the shared `0` is immutable. A two-dimensional table is the trap: `[[0] * n] * n` repeats the same inner list, so `grid[0][0] = 1` changes every row. The fix is `[[0] * n for _ in range(n)]`. The rule is written out in [`list-aliasing`](../techniques/list-aliasing.md).
 
 ## To remember
 
-The answer at index `i` is the product of the left side times the product of the right side. Build the right products backward, then sweep forward with a running left product, capturing the running product before multiplying in the current value. The empty product is `1`, which makes the boundaries and the zeros work without special cases. The output array can hold the left products, which brings the extra space to `O(1)`. Division is the tempting shortcut; zeros and the problem statement rule it out.
+The answer at index `i` is the product of the left side times the product of the right side. Build the right products backward, then sweep forward with a running left product, capturing the running product before multiplying in the current value. The empty product is `1`, which makes the boundaries and the zeros work without special cases. The output array can hold one side's products and then be overwritten with the other side, which brings the extra space to `O(1)`. Division is the tempting shortcut; zeros and the problem statement rule it out.
 
 The mechanism is written out once in [`techniques/prefix-suffix-products.md`](../techniques/prefix-suffix-products.md), together with the prefix-sum, running-count, and running-minimum variants. The list-initialization rule is in [`techniques/list-aliasing.md`](../techniques/list-aliasing.md).

@@ -33,6 +33,7 @@
 - [Resetting the best profit when a cheaper buy appears](#resetting-the-best-profit-when-a-cheaper-buy-appears)
 - [Forgetting `.items()` when looping over a dictionary](#forgetting-items-when-looping-over-a-dictionary)
 - [Assuming iterating a heap returns sorted order](#assuming-iterating-a-heap-returns-sorted-order)
+- [Using a separate right-product array when the output can hold it](#using-a-separate-right-product-array-when-the-output-can-hold-it)
 
 ## Forgetting the stack check when popping
 
@@ -516,3 +517,38 @@ print(heap)  # [(1, 'b'), (3, 'a'), (2, 'c')]
 ```
 
 Iterating this heap yields `b, a, c`, not priority order. If any order is acceptable, as in [Top K Frequent Elements](./24-top-k-frequent-elements/), direct iteration is fine and avoids pops. If sorted output is required, pop every entry (`O(k log k)`), sort the small result, or use `heapq.nlargest`/`nsmallest`. Popping a min-heap yields ascending priority, so reverse the drained list for descending order. Do not return the internal list when the interface promises sorted output.
+
+## Using a separate right-product array when the output can hold it
+
+The prefix/suffix product solution can compute right products backward and left products forward. A common version allocates `rightProduct`, then allocates a separate `answer` and fills it forward:
+
+```python
+rightProduct = [0] * n
+suffix = 1
+for i in range(n - 1, -1, -1):
+    rightProduct[i] = suffix
+    suffix *= nums[i]
+
+answer = [0] * n
+prefix = 1
+for i in range(n):
+    answer[i] = prefix * rightProduct[i]
+    prefix *= nums[i]
+```
+
+This is correct, but it uses `O(n)` extra space for `rightProduct` when the follow-up asks for `O(1)` extra space beyond the output. The forward pass reads `rightProduct[i]` only once, immediately before it writes the final answer at the same index. So the output array can be the right-product array:
+
+```python
+answer = [0] * n
+suffix = 1
+for i in range(n - 1, -1, -1):
+    answer[i] = suffix
+    suffix *= nums[i]
+
+prefix = 1
+for i in range(n):
+    answer[i] *= prefix
+    prefix *= nums[i]
+```
+
+At the start of the forward pass, `answer[i]` is the right product and `prefix` is the left product. `answer[i] *= prefix` overwrites the right product with the final answer. The old suffix value is consumed before it is overwritten. The mirror trick stores prefix products first and sweeps backward with the suffix. See [Product of Array Except Self](./25-product-of-array-except-self/).
