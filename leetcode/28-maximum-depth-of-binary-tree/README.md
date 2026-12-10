@@ -201,6 +201,8 @@ Writing a special case that handles leaves but forgets the one-child shape creat
 
 Treating the input array as a normal list of node values is the other common confusion. The example arrays are level-order serializations with `null` placeholders; the function itself receives the constructed `TreeNode` root.
 
+Reporting recursive DFS as `O(1)` space ignores the call stack. The stack holds the current root-to-leaf path, so the space is `O(h)`: `O(log n)` for a balanced tree and `O(n)` for a skewed one. See [forgetting the recursion stack when measuring DFS space](../common-mistakes.md#forgetting-the-recursion-stack-when-measuring-dfs-space).
+
 ## To remember
 
 The height of a subtree is `1 + max(left height, right height)`, and an empty subtree is `0`. Compute the children first, then combine at the node. The `+1` is the current node, so the root is already counted when its frame returns. The `max` absorbs missing children, which is why leaves and one-child nodes need no special branches. Time is `O(n)`, and stack space is `O(h)`.

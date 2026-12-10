@@ -10,6 +10,7 @@
 - [Checking a grid neighbor before its bounds](#checking-a-grid-neighbor-before-its-bounds)
 - [Marking a BFS cell visited when popping](#marking-a-bfs-cell-visited-when-popping)
 - [Running a multi-source BFS one source at a time](#running-a-multi-source-bfs-one-source-at-a-time)
+- [Forgetting the recursion stack when measuring DFS space](#forgetting-the-recursion-stack-when-measuring-dfs-space)
 - [Comparing each new value with every previous value](#comparing-each-new-value-with-every-previous-value)
 - [Iterating the array when only unique values matter](#iterating-the-array-when-only-unique-values-matter)
 - [Assuming the input is sorted](#assuming-the-input-is-sorted)
@@ -184,6 +185,19 @@ for r in range(rows):
 Then process normal BFS layers. Running separate searches and taking the minimum distance per cell is also correct, but it costs `O(s * mn)` for `s` sources; multi-source BFS does the same work in one pass.
 
 In [Rotting Oranges](./44-rotting-oranges/), every initially rotten orange is a source and one layer is one minute. A related trap is advancing the clock inside the node loop; snapshot the layer with `for _ in range(len(queue))` and increment once after the whole layer produces a next one.
+
+## Forgetting the recursion stack when measuring DFS space
+
+A depth-first traversal visits every node once, so its time is `O(n)`. Its auxiliary space is not `O(1)`: a recursive DFS keeps one call frame for each node on the current root-to-leaf path. While the search is exploring one branch, the ancestors are still in memory waiting for their recursive calls to return.
+
+For a tree of height `h`, the recursion stack is `O(h)`:
+
+- A balanced tree has `h = O(log n)`, so the stack is `O(log n)`.
+- A skewed tree has `h = n`, so the stack is `O(n)`.
+
+The same accounting applies to an iterative DFS with an explicit stack: the stack holds the current path or frontier, not a constant number of items. A BFS queue is also not constant; it holds a level, and the widest level can be `O(n)`.
+
+Do not summarize DFS as "`O(n)` time and `O(1)` space." The constant-space claim only counts scalar variables and ignores the call stack. In [Maximum Depth of Binary Tree](./28-maximum-depth-of-binary-tree/), the recursion depth is the tree height, so the cost is `O(n)` time and `O(h)` space. A skewed tree can also exceed Python's default recursion limit, which is a practical reason to use an iterative DFS or raise the limit.
 
 ## Comparing each new value with every previous value
 
