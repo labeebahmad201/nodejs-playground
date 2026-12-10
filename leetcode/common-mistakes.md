@@ -8,6 +8,7 @@
 - [Misspelling deque or popleft](#misspelling-deque-or-popleft)
 - [Checking a grid neighbor before its bounds](#checking-a-grid-neighbor-before-its-bounds)
 - [Marking a BFS cell visited when popping](#marking-a-bfs-cell-visited-when-popping)
+- [Running a multi-source BFS one source at a time](#running-a-multi-source-bfs-one-source-at-a-time)
 - [Comparing each new value with every previous value](#comparing-each-new-value-with-every-previous-value)
 - [Iterating the array when only unique values matter](#iterating-the-array-when-only-unique-values-matter)
 - [Assuming the input is sorted](#assuming-the-input-is-sorted)
@@ -122,6 +123,24 @@ while queue:
 ```
 
 Marking on pop can still terminate, because the duplicate is skipped once the first copy is marked, but it wastes work and can hide the start-cell bug. Enqueue and mark in the same step.
+
+## Running a multi-source BFS one source at a time
+
+When several nodes are sources at time `0`, all of them belong in the queue before the first pop. Running a complete BFS from one source and then starting the next source in the same visited state is not equivalent: a cell first reached by the first source may have a longer distance than it does from the second, but it is already marked visited, so it is never relaxed. The result can depend on source order and can report a time that is too large.
+
+The fix is initialization, not a different traversal:
+
+```python
+queue = deque()
+for r in range(rows):
+    for c in range(cols):
+        if grid[r][c] == 2:
+            queue.append((r, c))
+```
+
+Then process normal BFS layers. Running separate searches and taking the minimum distance per cell is also correct, but it costs `O(s * mn)` for `s` sources; multi-source BFS does the same work in one pass.
+
+In [Rotting Oranges](./44-rotting-oranges/), every initially rotten orange is a source and one layer is one minute. A related trap is advancing the clock inside the node loop; snapshot the layer with `for _ in range(len(queue))` and increment once after the whole layer produces a next one.
 
 ## Comparing each new value with every previous value
 
