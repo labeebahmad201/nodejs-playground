@@ -53,6 +53,7 @@ The DSA track is deliberately separate from the topic notes: this is timed pract
 | 41 | 853 | [Car Fleet](https://leetcode.com/problems/car-fleet/) | Sort by position, compare arrival times | [19-car-fleet/](./19-car-fleet) ↻↻ |
 | 42 | 875 | [Koko Eating Bananas](https://leetcode.com/problems/koko-eating-bananas/) | Binary search the answer | [26-koko-eating-bananas/](./26-koko-eating-bananas) |
 | 43 | 901 | [Online Stock Span](https://leetcode.com/problems/online-stock-span/) | Stack of absorbed spans | [16-online-stock-span/](./16-online-stock-span) ↻↻ |
+| 44 | 994 | [Rotting Oranges](https://leetcode.com/problems/rotting-oranges/) | Multi-source BFS; one layer per minute | [44-rotting-oranges/](./44-rotting-oranges) |
 
 The `Id` column numbers the rows in order, so its last value is how many problems are written up so far; the `#` column is the LeetCode problem number.
 
