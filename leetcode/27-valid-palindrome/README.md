@@ -167,9 +167,9 @@ Early mismatches are free: `"ab"`, `"race a car"`, and `"a..b"` all return `Fals
 
 Forgetting to move `left` and `right` after a successful comparison leaves the loop at the same pair forever. The pointers must move inward after every checked pair.
 
-Comparing before skipping punctuation treats `" "` and `","` as meaningful characters, so a string that is a palindrome after cleanup is reported as a mismatch. The skip has to happen before the comparison, not after it.
+Comparing before skipping punctuation treats ignored characters as meaningful. For `"a, a"`, the normalized string is `"aa"`, but comparing raw characters after the outer `a`s match compares the comma with the space and returns `False`. The skip has to happen before the comparison, not after it. See [comparing before skipping ignored characters](../common-mistakes.md#comparing-before-skipping-ignored-characters).
 
-Skipping with only a string-end bound can walk off the string when every remaining character is punctuation. Bound each skip by the opposite pointer, or check the bounds before comparing.
+Skipping with only a string-end bound can walk off the string when every remaining character is punctuation. Bound each skip by the opposite pointer, or check `left < n` and `right >= 0` before comparing. See [forgetting the left-bound check](../common-mistakes.md#forgetting-the-left-bound-check-when-incrementing-left) and [forgetting the right-bound check](../common-mistakes.md#forgetting-the-right-bound-check-when-decrementing-right).
 
 Forgetting to lowercase one side, or using a helper that only recognizes lowercase letters, makes case differences look like mismatches or makes uppercase letters disappear from the comparison. Both the predicate and the comparison have to agree on case.
 

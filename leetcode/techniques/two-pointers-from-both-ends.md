@@ -112,9 +112,9 @@ A mismatch at the first pair returns immediately, so the best case is `O(1)`. A 
 
 Moving only one pointer after a successful comparison makes the window slide instead of shrink, and the same element is compared against a changing partner. Forgetting to move either pointer at all creates an infinite loop.
 
-Comparing before skipping treats ignored characters as part of the sequence. For a palindrome, `" "` then becomes a mismatch with a letter even though the cleaned string is fine.
+Comparing before skipping treats ignored characters as part of the sequence. For `"a, a"`, the normalized string is `"aa"`, but comparing the raw comma and space returns a mismatch. See [comparing before skipping ignored characters](../common-mistakes.md#comparing-before-skipping-ignored-characters).
 
-Skipping without a bound walks off the sequence when the remaining characters are all ignored. Bounding each skip by the other pointer is the shortest fix.
+Skipping without a bound walks off the sequence when the remaining characters are all ignored. A skip guarded by `left < n` or `right >= 0` also needs the comparison guard; bounding each skip by the other pointer is the shortest fix. See [forgetting the left-bound check](../common-mistakes.md#forgetting-the-left-bound-check-when-incrementing-left) and [forgetting the right-bound check](../common-mistakes.md#forgetting-the-right-bound-check-when-decrementing-right).
 
 Comparing after the pointers have crossed can read a character that belongs to the wrong half of the sequence, or index outside it. The strict `left < right` loop condition and the `left >= right` break after skipping are there to prevent both.
 
