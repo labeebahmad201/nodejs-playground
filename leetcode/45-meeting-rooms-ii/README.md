@@ -1,6 +1,6 @@
 # Meeting Rooms II: Sweep the Timeline, Free the Room First
 
-*The answer is the peak number of meetings active at the same time. Plot the intervals on a timeline, turn each start into `+1` and each end into `-1`, and sweep the endpoints in order. When an end and a start share a time, process the end first: the room is free at that endpoint, so the next meeting can reuse it.*
+*The answer is the peak number of meetings active at the same time. Once the intervals are plotted, the simulation becomes a walk through the endpoints in increasing order: at each step, take the next minimum endpoint. A start adds a room; an end frees one. When an end and a start share a time, process the end first: the room is free at that endpoint, so the next meeting can reuse it.*
 
 Part of the [`leetcode/`](../) section.
 
@@ -67,6 +67,35 @@ time   event             active   peak
 
 The peak is `2`. That peak is the answer.
 
+## The main observation: take the next minimum endpoint
+
+The plot shows that the room count changes only at endpoints. Between two consecutive endpoints, no meeting starts or ends, so the count is constant. To simulate the whole day, we only need to visit the endpoints in increasing order.
+
+At each step, the next thing that can change the count is the **minimum** endpoint that has not been processed yet:
+
+- If the next minimum is a start, a meeting begins: `rooms += 1`.
+- If the next minimum is an end, a meeting finishes: `rooms -= 1`.
+
+That is the whole simulation. The input order is irrelevant. The meetings do not need to be matched to rooms, and an ending does not need to be paired with its own starting interval. We only need the next smallest value among all remaining starts and ends.
+
+For Example 1, the next-minimum sequence is:
+
+```text
+remaining starts: 0, 5, 15
+remaining ends:   10, 20, 40
+
+next minimum: 0  (start)  -> rooms 1
+              5  (start)  -> rooms 2
+              10 (end)    -> rooms 1
+              15 (start)  -> rooms 2
+              20 (end)    -> rooms 1
+              40 (end)    -> rooms 0
+```
+
+The maximum count in that walk is `2`.
+
+So the observation that starts the solution is not "sort the intervals" by itself. It is: **the next event is always the next minimum endpoint.** Sorting is just how we make that minimum cheap to find. The only ambiguity is a tie between an end and a start at the same time, which is handled next.
+
 ## Why the peak is the answer
 
 At any instant, suppose `k` meetings are active. Those `k` meetings all need different rooms, so at least `k` rooms are required. That is the lower bound.
@@ -81,7 +110,7 @@ That is why the problem reduces to counting the maximum overlap, not to tracking
 
 ## The endpoint that decides the tie
 
-The statement says `(0, 8)` and `(8, 10)` do not conflict. The first meeting's room is free at exactly `8`, so the second meeting can use it immediately. The interval is effectively half-open: it includes the start and excludes the end.
+The one ambiguity in "take the next minimum" is a tie. The statement says `(0, 8)` and `(8, 10)` do not conflict. The first meeting's room is free at exactly `8`, so the second meeting can use it immediately. The interval is effectively half-open: it includes the start and excludes the end.
 
 That makes the equal-time case important. Consider:
 
@@ -112,7 +141,7 @@ This is the single most important ordering rule in the problem: **at the same ti
 
 ## Two sorted streams
 
-A natural way to sweep is to build one list of events:
+The main observation tells us what the implementation needs: repeatedly take the smaller of the next start and the next end. One way is to build a single list of events:
 
 ```python
 events = []
@@ -252,6 +281,8 @@ Total time is `O(n log n)`, dominated by the sorts. Extra space is `O(n)`.
 ## Mistakes worth naming
 
 **Processing a start before an end at the same time.** The room is free at the end time, so the end must win the tie. For `(0, 10)` and `(10, 20)`, the wrong order reports `2` rooms instead of `1`. See the [common mistakes key](../common-mistakes.md#processing-a-meeting-start-before-an-end-at-the-same-time).
+
+**Sweeping in interval-input order.** The input order is not the timeline order. After plotting, the next event is the next minimum endpoint among all starts and ends. Sort both streams before sweeping; otherwise the room count changes at the wrong times.
 
 **Returning `rooms` instead of `peak`.** By the end, the active count has fallen, often back to `0`. The answer is the maximum count seen during the sweep, not the count at the end.
 

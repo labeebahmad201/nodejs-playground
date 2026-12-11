@@ -42,7 +42,7 @@ The DSA track is deliberately separate from the topic notes: this is timed pract
 | 30 | 226 | [Invert Binary Tree](https://leetcode.com/problems/invert-binary-tree/) | DFS: swap children, then recurse | [29-invert-binary-tree/](./29-invert-binary-tree) |
 | 31 | 238 | [Product of Array Except Self](https://leetcode.com/problems/product-of-array-except-self/) | Prefix and suffix products | [25-product-of-array-except-self/](./25-product-of-array-except-self) |
 | 32 | 242 | [Valid Anagram](https://leetcode.com/problems/valid-anagram/) | One signed frequency map | [23-valid-anagram/](./23-valid-anagram) |
-| 33 | 253 | [Meeting Rooms II](https://neetcode.io/problems/meeting-schedule-ii) | Sweep sorted starts and ends; free the room before starting at the same time | [45-meeting-rooms-ii/](./45-meeting-rooms-ii) |
+| 33 | 253 | [Meeting Rooms II](https://neetcode.io/problems/meeting-schedule-ii) | Take the next minimum endpoint; free the room before starting at the same time | [45-meeting-rooms-ii/](./45-meeting-rooms-ii) |
 | 34 | 295 | [Find Median from Data Stream](https://leetcode.com/problems/find-median-from-data-stream/) | Two heaps: lower-half max-heap, upper-half min-heap | [37-find-median-from-data-stream/](./37-find-median-from-data-stream) |
 | 35 | 347 | [Top K Frequent Elements](https://leetcode.com/problems/top-k-frequent-elements/) | Min-heap bounded to k by frequency | [24-top-k-frequent-elements/](./24-top-k-frequent-elements) ↻ |
 | 36 | 380 | [Insert Delete GetRandom O(1)](https://leetcode.com/problems/insert-delete-getrandom-o1/) | List + index map | [08-insert-delete-getrandom-o1/](./08-insert-delete-getrandom-o1) |

@@ -561,7 +561,7 @@ For `[[1, 4], [2, 3]]`, the answer stays `[1, 4]`. The candidate extends the cur
 
 ## Processing a meeting start before an end at the same time
 
-When meetings may touch at an endpoint, an end at time `t` and a start at time `t` do not overlap: the room is free at `t`. If the sweep processes the start first, it temporarily counts both meetings and can report one room too many.
+When meetings may touch at an endpoint, an end at time `t` and a start at time `t` do not overlap: the room is free at `t`. The sweep is taking the next minimum endpoint, and when an end and a start tie for that minimum, the end must come first. If the sweep processes the start first, it temporarily counts both meetings and can report one room too many.
 
 With separate sorted `starts` and `ends` arrays, the comparison must be `<=`:
 
