@@ -10,6 +10,8 @@
 - [Checking a grid neighbor before its bounds](#checking-a-grid-neighbor-before-its-bounds)
 - [Marking a BFS cell visited when popping](#marking-a-bfs-cell-visited-when-popping)
 - [Running a multi-source BFS one source at a time](#running-a-multi-source-bfs-one-source-at-a-time)
+- [Appending BFS nodes instead of their values](#appending-bfs-nodes-instead-of-their-values)
+- [Forgetting to append the current BFS level](#forgetting-to-append-the-current-bfs-level)
 - [Forgetting the recursion stack when measuring DFS space](#forgetting-the-recursion-stack-when-measuring-dfs-space)
 - [Mixing up preorder, inorder, and postorder](#mixing-up-preorder-inorder-and-postorder)
 - [Comparing each new value with every previous value](#comparing-each-new-value-with-every-previous-value)
@@ -190,6 +192,38 @@ for r in range(rows):
 Then process normal BFS layers. Running separate searches and taking the minimum distance per cell is also correct, but it costs `O(s * mn)` for `s` sources; multi-source BFS does the same work in one pass.
 
 In [Rotting Oranges](./44-rotting-oranges/), every initially rotten orange is a source and one layer is one minute. A related trap is advancing the clock inside the node loop; snapshot the layer with `for _ in range(len(queue))` and increment once after the whole layer produces a next one.
+
+## Appending BFS nodes instead of their values
+
+A BFS queue holds nodes, but the answer usually holds values. Appending the node itself runs without error and still produces the wrong output:
+
+```python
+node = queue.popleft()
+level.append(node)      # wrong: a TreeNode, not an int
+level.append(node.val)  # correct: the value
+```
+
+In a level-order traversal, the return type is `list[list[int]]`, so each inner list must contain integers. A list of `TreeNode` objects does not satisfy that contract, and printing it shows objects such as `<TreeNode object at 0x...>` instead of the values.
+
+## Forgetting to append the current BFS level
+
+Building `level` is only half of a level-order traversal. If `level` is filled but never appended to the answer, each iteration overwrites it and the function returns an empty list:
+
+```python
+while queue:
+    level = []
+    for _ in range(len(queue)):   # snapshot one level
+        node = queue.popleft()
+        level.append(node.val)
+        if node.left:
+            queue.append(node.left)
+        if node.right:
+            queue.append(node.right)
+
+    answer.append(level)           # attach the finished level
+```
+
+The `len(queue)` snapshot must be taken before the inner loop enqueues children; otherwise the loop mixes the next level into the current one. After the inner loop, the level is complete, so append it to the outer answer exactly once. This is the same layer boundary used in [Rotting Oranges](./44-rotting-oranges/).
 
 ## Forgetting the recursion stack when measuring DFS space
 
