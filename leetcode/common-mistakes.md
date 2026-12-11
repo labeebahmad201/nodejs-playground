@@ -33,6 +33,7 @@
 - [Forgetting to delete an evicted key from the map](#forgetting-to-delete-an-evicted-key-from-the-map)
 - [Using the wrong inequality in a monotonic stack](#using-the-wrong-inequality-in-a-monotonic-stack)
 - [Assuming the candidate interval ends after the current one](#assuming-the-candidate-interval-ends-after-the-current-one)
+- [Processing a meeting start before an end at the same time](#processing-a-meeting-start-before-an-end-at-the-same-time)
 - [Skipping duplicates only at the fixed index in 3Sum](#skipping-duplicates-only-at-the-fixed-index-in-3sum)
 - [Resetting the best profit when a cheaper buy appears](#resetting-the-best-profit-when-a-cheaper-buy-appears)
 - [Forgetting `.items()` when looping over a dictionary](#forgetting-items-when-looping-over-a-dictionary)
@@ -557,6 +558,23 @@ current_end = max(current_end, candidate_end)
 ```
 
 For `[[1, 4], [2, 3]]`, the answer stays `[1, 4]`. The candidate extends the current interval only when it reaches past the current end; otherwise the current end already covers it.
+
+## Processing a meeting start before an end at the same time
+
+When meetings may touch at an endpoint, an end at time `t` and a start at time `t` do not overlap: the room is free at `t`. If the sweep processes the start first, it temporarily counts both meetings and can report one room too many.
+
+With separate sorted `starts` and `ends` arrays, the comparison must be `<=`:
+
+```python
+if ends[e] <= starts[s]:
+    rooms -= 1   # free the room first
+    e += 1
+else:
+    rooms += 1   # a room is still occupied
+    s += 1
+```
+
+Using `<` makes the start win the tie. For `(0, 10)` and `(10, 20)`, the wrong order produces a peak of `2` instead of `1`. If events are combined into one array, sort by time and put the end event before the start event at the same time. In [Meeting Rooms II](./45-meeting-rooms-ii/), this is the difference between one room and two.
 
 ## Skipping duplicates only at the fixed index in 3Sum
 
