@@ -34,6 +34,7 @@
 - [Skipping duplicates only at the fixed index in 3Sum](#skipping-duplicates-only-at-the-fixed-index-in-3sum)
 - [Resetting the best profit when a cheaper buy appears](#resetting-the-best-profit-when-a-cheaper-buy-appears)
 - [Forgetting `.items()` when looping over a dictionary](#forgetting-items-when-looping-over-a-dictionary)
+- [Decrementing a frequency map by index instead of character](#decrementing-a-frequency-map-by-index-instead-of-character)
 - [Assuming iterating a heap returns sorted order](#assuming-iterating-a-heap-returns-sorted-order)
 - [Using a separate right-product array when the output can hold it](#using-a-separate-right-product-array-when-the-output-can-hold-it)
 - [Forgetting `self` when calling a class helper](#forgetting-self-when-calling-a-class-helper)
@@ -578,6 +579,19 @@ for key, value in freq.items():
 `.items()` yields a `(key, value)` tuple for each entry, and direct unpacking is enough. `for [key, value] in freq.items():` also runs, but the brackets are unnecessary and imply a list-of-lists shape that `.items()` does not have. The real failure is dropping `.items()`: `for key, value in freq:` tries to unpack each key as a pair and usually raises `TypeError`.
 
 In [Top K Frequent Elements](./24-top-k-frequent-elements/), the array contains duplicates, so iterating `nums` for the second pass would push the same value multiple times. Iterate the map's items instead; see [iterating the array when only unique values matter](#iterating-the-array-when-only-unique-values-matter).
+
+## Decrementing a frequency map by index instead of character
+
+In a sliding window, `left` is an index, but the frequency map is keyed by the character at that index. These are not interchangeable:
+
+```python
+freqMap[s[left]] -= 1   # correct: remove the departing character
+freqMap[left] -= 1      # wrong: looks up an integer key
+```
+
+With a plain `dict`, the wrong line usually raises `KeyError`. With `defaultdict(int)`, it silently creates an integer key with count `-1` and leaves the real character's count unchanged. The duplicate never disappears, so the window may keep shrinking or the recorded length may be wrong. In [Longest Substring Without Repeating Characters](./31-longest-substring-without-repeating-characters/), the shrink loop must decrement `freqMap[s[left]]` before advancing `left`.
+
+The same rule applies to every index-to-value map: index the map with `nums[i]`, `s[i]`, or `grid[r][c]`, not with `i`.
 
 ## Assuming iterating a heap returns sorted order
 

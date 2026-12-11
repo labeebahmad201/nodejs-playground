@@ -197,6 +197,8 @@ The frequency-map version is the one documented because it shows the window bein
 
 **Forgetting to decrement the departing character's frequency.** The map then describes a window that no longer matches `[left, right]`, and the duplicate may never appear to disappear.
 
+**Decrementing `freqMap[left]` instead of `freqMap[s[left]]`.** `left` is an index, but the map is keyed by characters. With `defaultdict`, the wrong version silently creates an integer key and leaves the real character's count unchanged. See [decrementing a frequency map by index instead of character](../common-mistakes.md#decrementing-a-frequency-map-by-index-instead-of-character).
+
 **Checking every frequency instead of the entering character.** It is not incorrect, but it is unnecessary work. Before the increment the window was valid, so only `s[right]` can have become duplicated.
 
 **Using `right - left` for the length.** The window is inclusive, so the length is `right - left + 1`. A single-character window would otherwise have length `0`.
