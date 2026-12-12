@@ -38,24 +38,25 @@ The DSA track is deliberately separate from the topic notes: this is timed pract
 | 26 | 167 | [Two Sum II - Input Array Is Sorted](https://leetcode.com/problems/two-sum-ii-input-array-is-sorted/) | Binary search the complement to the right | [34-two-sum-ii-input-array-is-sorted/](./34-two-sum-ii-input-array-is-sorted) |
 | 27 | 200 | [Number of Islands](https://leetcode.com/problems/number-of-islands/) | BFS flood fill from each unvisited land cell | [39-number-of-islands/](./39-number-of-islands) |
 | 28 | 206 | [Reverse Linked List](https://leetcode.com/problems/reverse-linked-list/) | In-place pointer rewiring | [06-reverse-linked-list/](./06-reverse-linked-list) |
-| 29 | 215 | [Kth Largest Element in an Array](https://leetcode.com/problems/kth-largest-element-in-an-array/) | Min-heap bounded to k, evict the smallest | [38-kth-largest-element-in-an-array/](./38-kth-largest-element-in-an-array) |
-| 30 | 217 | [Contains Duplicate](https://leetcode.com/problems/contains-duplicate/) | Sort neighbours or remember with a set | [21-contains-duplicate/](./21-contains-duplicate) |
-| 31 | 226 | [Invert Binary Tree](https://leetcode.com/problems/invert-binary-tree/) | DFS: swap children, then recurse | [29-invert-binary-tree/](./29-invert-binary-tree) |
-| 32 | 238 | [Product of Array Except Self](https://leetcode.com/problems/product-of-array-except-self/) | Prefix and suffix products | [25-product-of-array-except-self/](./25-product-of-array-except-self) |
-| 33 | 242 | [Valid Anagram](https://leetcode.com/problems/valid-anagram/) | One signed frequency map | [23-valid-anagram/](./23-valid-anagram) |
-| 34 | 253 | [Meeting Rooms II](https://neetcode.io/problems/meeting-schedule-ii) | Take the next minimum endpoint; free the room before starting at the same time | [45-meeting-rooms-ii/](./45-meeting-rooms-ii) |
-| 35 | 295 | [Find Median from Data Stream](https://leetcode.com/problems/find-median-from-data-stream/) | Two heaps: lower-half max-heap, upper-half min-heap | [37-find-median-from-data-stream/](./37-find-median-from-data-stream) |
-| 36 | 347 | [Top K Frequent Elements](https://leetcode.com/problems/top-k-frequent-elements/) | Min-heap bounded to k by frequency | [24-top-k-frequent-elements/](./24-top-k-frequent-elements) ↻ |
-| 37 | 380 | [Insert Delete GetRandom O(1)](https://leetcode.com/problems/insert-delete-getrandom-o1/) | List + index map | [08-insert-delete-getrandom-o1/](./08-insert-delete-getrandom-o1) |
-| 38 | 424 | [Longest Repeating Character Replacement](https://leetcode.com/problems/longest-repeating-character-replacement/) | Keep the majority, replace the rest | [32-longest-repeating-character-replacement/](./32-longest-repeating-character-replacement) |
-| 39 | 543 | [Diameter of Binary Tree](https://leetcode.com/problems/diameter-of-binary-tree/) | Postorder: height up, diameter at each node | [30-diameter-of-binary-tree/](./30-diameter-of-binary-tree) |
-| 40 | 567 | [Permutation in String](https://leetcode.com/problems/permutation-in-string/) | Fixed-size anagram window | [33-permutation-in-string/](./33-permutation-in-string) |
-| 41 | 704 | [Binary Search](https://leetcode.com/problems/binary-search/) | Halve the search space | [04-binary-search/](./04-binary-search) |
-| 42 | 739 | [Daily Temperatures](https://leetcode.com/problems/daily-temperatures/) | Monotonic decreasing stack | [15-daily-temperatures/](./15-daily-temperatures) ↻↻ |
-| 43 | 853 | [Car Fleet](https://leetcode.com/problems/car-fleet/) | Sort by position, compare arrival times | [19-car-fleet/](./19-car-fleet) ↻↻ |
-| 44 | 875 | [Koko Eating Bananas](https://leetcode.com/problems/koko-eating-bananas/) | Binary search the answer | [26-koko-eating-bananas/](./26-koko-eating-bananas) |
-| 45 | 901 | [Online Stock Span](https://leetcode.com/problems/online-stock-span/) | Stack of absorbed spans | [16-online-stock-span/](./16-online-stock-span) ↻↻ |
-| 46 | 994 | [Rotting Oranges](https://leetcode.com/problems/rotting-oranges/) | Multi-source BFS; one layer per minute | [44-rotting-oranges/](./44-rotting-oranges) |
+| 29 | 207 | [Course Schedule](https://leetcode.com/problems/course-schedule/) | Directed cycle detection with a path-local DFS and safe memoization | [47-course-schedule/](./47-course-schedule) |
+| 30 | 215 | [Kth Largest Element in an Array](https://leetcode.com/problems/kth-largest-element-in-an-array/) | Min-heap bounded to k, evict the smallest | [38-kth-largest-element-in-an-array/](./38-kth-largest-element-in-an-array) |
+| 31 | 217 | [Contains Duplicate](https://leetcode.com/problems/contains-duplicate/) | Sort neighbours or remember with a set | [21-contains-duplicate/](./21-contains-duplicate) |
+| 32 | 226 | [Invert Binary Tree](https://leetcode.com/problems/invert-binary-tree/) | DFS: swap children, then recurse | [29-invert-binary-tree/](./29-invert-binary-tree) |
+| 33 | 238 | [Product of Array Except Self](https://leetcode.com/problems/product-of-array-except-self/) | Prefix and suffix products | [25-product-of-array-except-self/](./25-product-of-array-except-self) |
+| 34 | 242 | [Valid Anagram](https://leetcode.com/problems/valid-anagram/) | One signed frequency map | [23-valid-anagram/](./23-valid-anagram) |
+| 35 | 253 | [Meeting Rooms II](https://neetcode.io/problems/meeting-schedule-ii) | Take the next minimum endpoint; free the room before starting at the same time | [45-meeting-rooms-ii/](./45-meeting-rooms-ii) |
+| 36 | 295 | [Find Median from Data Stream](https://leetcode.com/problems/find-median-from-data-stream/) | Two heaps: lower-half max-heap, upper-half min-heap | [37-find-median-from-data-stream/](./37-find-median-from-data-stream) |
+| 37 | 347 | [Top K Frequent Elements](https://leetcode.com/problems/top-k-frequent-elements/) | Min-heap bounded to k by frequency | [24-top-k-frequent-elements/](./24-top-k-frequent-elements) ↻ |
+| 38 | 380 | [Insert Delete GetRandom O(1)](https://leetcode.com/problems/insert-delete-getrandom-o1/) | List + index map | [08-insert-delete-getrandom-o1/](./08-insert-delete-getrandom-o1) |
+| 39 | 424 | [Longest Repeating Character Replacement](https://leetcode.com/problems/longest-repeating-character-replacement/) | Keep the majority, replace the rest | [32-longest-repeating-character-replacement/](./32-longest-repeating-character-replacement) |
+| 40 | 543 | [Diameter of Binary Tree](https://leetcode.com/problems/diameter-of-binary-tree/) | Postorder: height up, diameter at each node | [30-diameter-of-binary-tree/](./30-diameter-of-binary-tree) |
+| 41 | 567 | [Permutation in String](https://leetcode.com/problems/permutation-in-string/) | Fixed-size anagram window | [33-permutation-in-string/](./33-permutation-in-string) |
+| 42 | 704 | [Binary Search](https://leetcode.com/problems/binary-search/) | Halve the search space | [04-binary-search/](./04-binary-search) |
+| 43 | 739 | [Daily Temperatures](https://leetcode.com/problems/daily-temperatures/) | Monotonic decreasing stack | [15-daily-temperatures/](./15-daily-temperatures) ↻↻ |
+| 44 | 853 | [Car Fleet](https://leetcode.com/problems/car-fleet/) | Sort by position, compare arrival times | [19-car-fleet/](./19-car-fleet) ↻↻ |
+| 45 | 875 | [Koko Eating Bananas](https://leetcode.com/problems/koko-eating-bananas/) | Binary search the answer | [26-koko-eating-bananas/](./26-koko-eating-bananas) |
+| 46 | 901 | [Online Stock Span](https://leetcode.com/problems/online-stock-span/) | Stack of absorbed spans | [16-online-stock-span/](./16-online-stock-span) ↻↻ |
+| 47 | 994 | [Rotting Oranges](https://leetcode.com/problems/rotting-oranges/) | Multi-source BFS; one layer per minute | [44-rotting-oranges/](./44-rotting-oranges) |
 
 The `Id` column numbers the rows in order, so its last value is how many problems are written up so far; the `#` column is the LeetCode problem number.
 
