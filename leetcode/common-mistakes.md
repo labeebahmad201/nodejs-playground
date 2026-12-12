@@ -44,6 +44,11 @@
 - [Skipping duplicates only at the fixed index in 3Sum](#skipping-duplicates-only-at-the-fixed-index-in-3sum)
 - [Resetting the best profit when a cheaper buy appears](#resetting-the-best-profit-when-a-cheaper-buy-appears)
 - [Forgetting `.items()` when looping over a dictionary](#forgetting-items-when-looping-over-a-dictionary)
+- [Assuming a minimum-window substring has a fixed size](#assuming-a-minimum-window-substring-has-a-fixed-size)
+- [Comparing window frequencies for exact equality](#comparing-window-frequencies-for-exact-equality)
+- [Writing "A has at least B" as a map comparison](#writing-a-has-at-least-b-as-a-map-comparison)
+- [Recording the minimum outside the valid-window loop](#recording-the-minimum-outside-the-valid-window-loop)
+- [Starting the right pointer at the end of a sliding window](#starting-the-right-pointer-at-the-end-of-a-sliding-window)
 - [Decrementing a frequency map by index instead of character](#decrementing-a-frequency-map-by-index-instead-of-character)
 - [Assuming iterating a heap returns sorted order](#assuming-iterating-a-heap-returns-sorted-order)
 - [Using a separate right-product array when the output can hold it](#using-a-separate-right-product-array-when-the-output-can-hold-it)
@@ -799,6 +804,119 @@ for key, value in freq.items():
 `.items()` yields a `(key, value)` tuple for each entry, and direct unpacking is enough. `for [key, value] in freq.items():` also runs, but the brackets are unnecessary and imply a list-of-lists shape that `.items()` does not have. The real failure is dropping `.items()`: `for key, value in freq:` tries to unpack each key as a pair and usually raises `TypeError`.
 
 In [Top K Frequent Elements](./24-top-k-frequent-elements/), the array contains duplicates, so iterating `nums` for the second pass would push the same value multiple times. Iterate the map's items instead; see [iterating the array when only unique values matter](#iterating-the-array-when-only-unique-values-matter).
+
+## Assuming a minimum-window substring has a fixed size
+
+A fixed window of `len(t)` only finds exact anagrams of `t`. But a valid window is allowed to contain extra characters, so the shortest valid window can be longer than `len(t)`.
+
+```text
+s = "ADOBECODEBANC"
+t = "ABC"
+
+first valid window: "ADOBEC"   length 6
+shortest window:    "BANC"     length 4
+```
+
+Both windows contain `A`, `B`, and `C`. `"ADOBEC"` also contains `D`, `O`, and `E`; `"BANC"` contains `N`. A scan of only length-3 windows finds neither, because there is no length-3 permutation of `"ABC"` in `s`.
+
+Grow `right` until the window satisfies every required count, then shrink `left` while it still does. That variable-size window is the one in [Minimum Window Substring](./51-minimum-window-substring/). Contrast it with [Permutation in String](./33-permutation-in-string/), where the window is fixed because every permutation of `s1` has exactly `len(s1)` characters.
+
+## Comparing window frequencies for exact equality
+
+`windowMap == tMap` asks for exactly the same characters with exactly the same counts. The problem asks for at least the counts in `t`; extra characters are allowed.
+
+```text
+tMap      = {A: 1, B: 1, C: 1}
+windowMap = {A: 1, B: 1, C: 1, D: 1, E: 1, O: 1}   # "ADOBEC"
+```
+
+This window is valid, but the maps are not equal.
+
+The right test is one-directional:
+
+```python
+for key in tMap:
+    if windowMap[key] < tMap[key]:
+        return False
+return True
+```
+
+Extra keys and extra copies are fine. Duplicates still work: `t = "aa"` needs `windowMap["a"] >= 2`, which a set or a key-count comparison cannot express.
+
+See [writing "A has at least B" as a map comparison](#writing-a-has-at-least-b-as-a-map-comparison) and [Minimum Window Substring](./51-minimum-window-substring/).
+
+## Writing "A has at least B" as a map comparison
+
+The condition is not "the maps are equal" and not "A contains every key of B". It is "for every key in B, A's count is at least B's count".
+
+The early-return version:
+
+```python
+def aMapHasAtLeastB(a, b):
+    for key in b:
+        if not (a[key] >= b[key]):
+            return False
+    return True
+```
+
+Read the negated line in two steps:
+
+```text
+a[key] >= b[key]          A has at least B's count
+not (a[key] >= b[key])    A has fewer than B's count
+```
+
+Returning `False` on the second line is the early exit. The same line can be written `if a[key] < b[key]:`, which is clearer. Either is correct; the direction of the comparison is what matters.
+
+Iterate over `b`, not `a`. Extra keys in `a` are allowed; a window can contain characters that `t` does not. If you iterate over `a`, you would incorrectly require every window character to appear in `t`.
+
+With `defaultdict(int)`, reading a missing key returns `0`, so a required character that is absent from the window fails without a separate `key in a` check. A plain `dict` would raise `KeyError`.
+
+In [Minimum Window Substring](./51-minimum-window-substring/), the call is `aMapHasAtLeastB(windowMap, tMap)`.
+
+## Recording the minimum outside the valid-window loop
+
+The minimum check belongs inside the `while` that confirms the window is valid, before the left character is removed:
+
+```python
+while aMapHasAtLeastB(windowMap, tMap):
+    if right - left + 1 < minimum:
+        minimum = right - left + 1
+        start = left
+        end = right
+
+    windowMap[s[left]] -= 1
+    left += 1
+```
+
+If the check is outside the loop, the window may already be invalid. If it becomes part of the loop condition, the loop stops too early.
+
+The second point is the subtle one. A valid window that is not a new minimum can still shrink into one that is. In `s = "ADOBECODEBANC"`, `t = "ABC"`, the window `"ODEBANC"` has length 7, which does not beat the current minimum of 6, but shrinking it reaches `"BANC"` of length 4:
+
+```text
+"ODEBANC"  length 7
+"DEBANC"   length 6
+"EBANC"    length 5
+"BANC"     length 4
+"ANC"      invalid
+```
+
+So the loop condition is only validity. Record when smaller, then keep shrinking. Do not use `while valid and length < minimum`.
+
+See [Minimum Window Substring](./51-minimum-window-substring/).
+
+## Starting the right pointer at the end of a sliding window
+
+For a left-to-right sliding window, `right` starts at `0` and expands forward. Starting at `len(s) - 1` makes the outer `while right < n` run once: it adds only the last character and then exits.
+
+```python
+right = len(s) - 1   # wrong: one iteration, only suffixes ending at the last index
+right = 0            # correct: expand across the string
+```
+
+In `s = "ADOBECODEBANC"`, `t = "ABC"`, starting at index `12` adds only `'C'`, never sees the required `A` and `B`, and returns `""`.
+
+See [Minimum Window Substring](./51-minimum-window-substring/).
 
 ## Decrementing a frequency map by index instead of character
 
