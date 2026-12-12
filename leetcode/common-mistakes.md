@@ -315,16 +315,16 @@ Course `0` needs `1` and `2`; both of them need `3`. There is no cycle. A single
 The set must represent the **current recursion path**, not every node ever seen:
 
 ```python
-visiting.add(course)
+visited.add(course)
 
 for prerequisite in graph[course]:
     if dfs(prerequisite):
         return True
 
-visiting.remove(course)
+visited.remove(course)
 ```
 
-Add a node when entering it and remove it when backtracking. Reaching a node still in `visiting` is a cycle. Reaching a node that is already fully processed and safe is just a shared dependency, so skip it instead of reporting a cycle. In [Course Schedule](./47-course-schedule/), forgetting the `remove` turns a valid diamond into a false positive.
+Add a node when entering it and remove it when backtracking. Reaching a node still in `visited` is a cycle. Reaching a node that is already fully processed and safe is just a shared dependency, so skip it instead of reporting a cycle. In [Course Schedule](./47-course-schedule/), forgetting the `remove` turns a valid diamond into a false positive.
 
 ## Re-exploring courses that are already known to be finishable
 

@@ -93,23 +93,23 @@ Course `2` is a prerequisite for two different courses. That is allowed. It is n
 
 The set cannot mean "every node ever seen." It has to mean "nodes on the current DFS path." A node seen on a different, already-finished path is not a cycle.
 
-## Three states: unvisited, visiting, safe
+## Three states: unvisited, on the current path, safe
 
 Directed cycle detection needs three states:
 
 ```text
 unvisited  -> not explored yet
-visiting   -> on the current DFS path
+on path    -> on the current DFS path
 safe       -> fully explored, no cycle, dependencies resolved
 ```
 
-A cycle exists when DFS follows an edge back to a **visiting** node. That is a back edge to the current recursion stack.
+A cycle exists when DFS follows an edge back to a node on the current path. That is a back edge to the current recursion stack.
 
 An edge to a **safe** node is not a cycle. It is a shared dependency that has already been resolved. Skipping it is the memoization step.
 
 The submitted solution uses:
 
-- `visited` as the `visiting` set.
+- `visited` as the on-path set.
 - Clearing `courseGraph[course]` as the `safe` marker.
 
 The second part is the optimization that avoids repeated work.
@@ -124,31 +124,30 @@ class Solution:
     def canFinish(self, numCourses: int, prerequisites: list[list[int]]) -> bool:
         courseGraph = defaultdict(list)
 
-        for course, prerequisite in prerequisites:
-            courseGraph[course].append(prerequisite)
+        for course, dep in prerequisites:
+            courseGraph[course].append(dep)
 
-        visiting = set()
-
-        def dfs(course: int) -> bool:
+        def dfs(course: int, visited: set[int]) -> bool:
             # Reaching a node on the current path is a back edge.
-            if course in visiting:
+            if course in visited:
                 return True
 
-            visiting.add(course)
+            visited.add(course)
 
-            for prerequisite in courseGraph[course]:
-                if dfs(prerequisite):
+            for courseDep in courseGraph[course]:
+                if dfs(courseDep, visited):
                     return True
 
             # Every dependency finished without a cycle, so this course
             # is safe. Clearing its list memoizes that fact: a later
             # call sees no dependencies and returns False immediately.
             courseGraph[course] = []
-            visiting.remove(course)
+            visited.remove(course)
             return False
 
+        visited = set()
         for course in range(numCourses):
-            if dfs(course):
+            if dfs(course, visited):
                 return False
 
         return True
@@ -156,16 +155,16 @@ class Solution:
 
 The order inside `dfs` matters:
 
-1. Check `visiting` before adding the course.
+1. Check `visited` before adding the course.
 2. Add the course to the current path.
 3. Explore every prerequisite.
 4. Only after all of them return `False`, remove the course from the path and mark it safe.
 
-Removing the course is the backtracking step. The `visiting` set is not a record of everything ever explored; it is the current recursion stack.
+Removing the course is the backtracking step. The `visited` set is not a record of everything ever explored; it is the current recursion stack.
 
 The top-level loop is necessary because the graph can be disconnected. A cycle might be in a component that is not reachable from course `0`. Every course must be checked.
 
-If a cycle is found, the function returns immediately. There is no need to clean up `visiting` in that case, because the whole answer is already `false`.
+If a cycle is found, the function returns immediately. There is no need to clean up `visited` in that case, because the whole answer is already `false`.
 
 ## Why the repeated work happened
 
@@ -202,30 +201,30 @@ The first pass from `0` marks `3`, then `2`, then `1`, then `0` safe. Later top-
 Clearing the adjacency list is compact, but it destroys the graph. If another part of the program needs the original dependencies, use a separate `safe` set instead:
 
 ```python
-visiting = set()
+visited = set()
 safe = set()
 
 
 def dfs(course: int) -> bool:
-    if course in visiting:
+    if course in visited:
         return True
     if course in safe:
         return False
 
-    visiting.add(course)
+    visited.add(course)
 
     for prerequisite in courseGraph[course]:
         if dfs(prerequisite):
             return True
 
-    visiting.remove(course)
+    visited.remove(course)
     safe.add(course)
     return False
 ```
 
 This version makes the three states explicit:
 
-- `visiting` is the current path.
+- `visited` is the current path.
 - `safe` is the memo table of fully resolved courses.
 - A node in neither set is unvisited.
 
@@ -241,15 +240,15 @@ Start with:
 ```
 
 ```text
-dfs(0): visiting = {0}
-dfs(1): visiting = {0, 1}
-dfs(3): visiting = {0, 1, 3}
+dfs(0): visited = {0}
+dfs(1): visited = {0, 1}
+dfs(3): visited = {0, 1, 3}
         3 has no prerequisites
         remove 3, mark 3 safe
 back to 1
         remove 1, mark 1 safe
-dfs(2): visiting = {0, 2}
-        dfs(3): 3 is safe, not visiting -> no cycle
+dfs(2): visited = {0, 2}
+        dfs(3): 3 is safe, not on the current path -> no cycle
 back to 2
         remove 2, mark 2 safe
 back to 0
@@ -267,9 +266,9 @@ Start with:
 ```
 
 ```text
-dfs(0): visiting = {0}
-dfs(1): visiting = {0, 1}
-dfs(0): 0 is in visiting -> cycle
+dfs(0): visited = {0}
+dfs(1): visited = {0, 1}
+dfs(0): 0 is in visited -> cycle
         return True all the way up
 ```
 
@@ -281,7 +280,7 @@ Let `V = numCourses` and `E = len(prerequisites)`.
 
 - Building the adjacency list costs `O(E)`.
 - With memoization, each course is fully processed once, and each prerequisite edge is scanned once: `O(V + E)`.
-- The `visiting` set holds at most `V` courses on the current path.
+- The `visited` set holds at most `V` courses on the current path.
 - The graph holds `O(V + E)` entries.
 
 Total time is `O(V + E)`, and extra space is `O(V + E)`.
@@ -304,9 +303,9 @@ Kahn's algorithm also runs in `O(V + E)` time and `O(V + E)` space. It is iterat
 
 **Using one global visited set for the whole search.** A shared prerequisite is not a cycle. The set must contain only the nodes on the current DFS path. See the [common mistakes key](../common-mistakes.md#using-one-global-visited-set-for-directed-cycle-detection).
 
-**Forgetting to remove a node when backtracking.** If a node stays in `visiting` after its branch is finished, another branch that shares it will report a false cycle. Add before exploring, remove after all dependencies return.
+**Forgetting to remove a node when backtracking.** If a node stays in `visited` after its branch is finished, another branch that shares it will report a false cycle. Add before exploring, remove after all dependencies return.
 
-**Checking the visited set after adding the current node.** The check has to happen before `visiting.add(course)`. Otherwise every course sees itself as already visited.
+**Checking the visited set after adding the current node.** The check has to happen before `visited.add(course)`. Otherwise every course sees itself as already visited.
 
 **Not memoizing courses that are already safe.** Without a `safe` set or the `courseGraph[course] = []` trick, the same resolved subtree is explored again from every starting point. See [re-exploring courses that are already known to be finishable](../common-mistakes.md#re-exploring-courses-that-are-already-known-to-be-finishable).
 
@@ -322,4 +321,4 @@ Kahn's algorithm also runs in `O(V + E)` time and `O(V + E)` space. It is iterat
 
 ## To remember
 
-Model `[course, prerequisite]` as a directed edge from the course to its prerequisite. A directed cycle means the courses cannot all be finished. DFS needs a path-local `visiting` set: add a course when entering it, remove it when backtracking. Reaching a `visiting` node is a cycle; reaching a `safe` node is just a shared prerequisite. Memoize safe courses with a separate set or by clearing their adjacency list. With memoization, every course and edge is processed once, so the cost is `O(V + E)` time and `O(V + E)` space.
+Model `[course, prerequisite]` as a directed edge from the course to its prerequisite. A directed cycle means the courses cannot all be finished. DFS needs a path-local `visited` set: add a course when entering it, remove it when backtracking. Reaching a `visited` node is a cycle; reaching a `safe` node is just a shared prerequisite. Memoize safe courses with a separate set or by clearing their adjacency list. With memoization, every course and edge is processed once, so the cost is `O(V + E)` time and `O(V + E)` space.
