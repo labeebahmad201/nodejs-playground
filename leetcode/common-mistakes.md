@@ -18,6 +18,9 @@
 - [Re-exploring courses that are already known to be finishable](#re-exploring-courses-that-are-already-known-to-be-finishable)
 - [Initializing indegrees only for courses that appear in prerequisites](#initializing-indegrees-only-for-courses-that-appear-in-prerequisites)
 - [Returning a partial topological order when a cycle remains](#returning-a-partial-topological-order-when-a-cycle-remains)
+- [Checking only one target when descending a BST for the LCA](#checking-only-one-target-when-descending-a-bst-for-the-lca)
+- [Returning a numeric sentinel from a tree DFS](#returning-a-numeric-sentinel-from-a-tree-dfs)
+- [Applying the BST LCA shortcut to a general binary tree](#applying-the-bst-lca-shortcut-to-a-general-binary-tree)
 - [Comparing each new value with every previous value](#comparing-each-new-value-with-every-previous-value)
 - [Iterating the array when only unique values matter](#iterating-the-array-when-only-unique-values-matter)
 - [Assuming the input is sorted](#assuming-the-input-is-sorted)
@@ -397,6 +400,69 @@ return order if len(order) == numCourses else []
 ```
 
 In [Course Schedule II](./48-course-schedule-ii/), this is the only reliable cycle check after Kahn's loop.
+
+## Checking only one target when descending a BST for the LCA
+
+In a BST, the LCA is the first node where `p` and `q` are not both on the same side. Checking only one target can send the search past that node.
+
+At root `6` with `p = 2` and `q = 8`, checking only `p` says "2 is smaller, go left." But `q = 8` is on the right, so the paths split at `6`; the LCA is `6`.
+
+Check both targets before moving:
+
+```python
+if node.val < p.val and node.val < q.val:
+    node = node.right
+elif node.val > p.val and node.val > q.val:
+    node = node.left
+else:
+    return node
+```
+
+The `else` is not only the opposite-sides case. It also catches the case where one target equals the current node. Use strict `<` and `>` so equality falls through. For `p = 2`, `q = 4`, node `2` should return `2`, not move into its left subtree.
+
+In [Lowest Common Ancestor of a BST](./49-lowest-common-ancestor-of-a-binary-search-tree/), this is the entire search.
+
+## Returning a numeric sentinel from a tree DFS
+
+A tree DFS that returns a value needs some way to say "there is no node here." Returning `-1` or `0` is tempting, but those can be real node values. Even when they are outside the value range, every caller has to remember that the sentinel is not an answer.
+
+```python
+def dfs(node):
+    if not node:
+        return -1   # is this "no node" or a node with value -1?
+```
+
+Return the node itself, with `None` for absence:
+
+```python
+def dfs(node):
+    if not node:
+        return None
+    ...
+```
+
+Then the parent can check the result directly, and the helper stays in the node type instead of converting to an integer. In [Lowest Common Ancestor of a BST](./49-lowest-common-ancestor-of-a-binary-search-tree/), the DFS returns either the LCA node or `None`; it never converts a node to a number and back.
+
+## Applying the BST LCA shortcut to a general binary tree
+
+The rule "both smaller -> left, both larger -> right" depends on the BST ordering invariant. In a general binary tree, values do not tell you which subtree contains a target.
+
+For a general binary tree (LeetCode 236), use postorder search:
+
+```python
+def dfs(node):
+    if not node or node is p or node is q:
+        return node
+
+    left = dfs(node.left)
+    right = dfs(node.right)
+
+    if left and right:
+        return node
+    return left or right
+```
+
+The current node is the LCA only when both recursive calls find a target. In [Lowest Common Ancestor of a BST](./49-lowest-common-ancestor-of-a-binary-search-tree/), the ordering makes the search a single descent instead.
 
 ## Comparing each new value with every previous value
 
