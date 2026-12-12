@@ -14,6 +14,8 @@
 - [Forgetting to append the current BFS level](#forgetting-to-append-the-current-bfs-level)
 - [Forgetting the recursion stack when measuring DFS space](#forgetting-the-recursion-stack-when-measuring-dfs-space)
 - [Mixing up preorder, inorder, and postorder](#mixing-up-preorder-inorder-and-postorder)
+- [Validating a BST by comparing only parent and child](#validating-a-bst-by-comparing-only-parent-and-child)
+- [Using non-strict bounds when validating a BST](#using-non-strict-bounds-when-validating-a-bst)
 - [Using one global visited set for directed cycle detection](#using-one-global-visited-set-for-directed-cycle-detection)
 - [Re-exploring courses that are already known to be finishable](#re-exploring-courses-that-are-already-known-to-be-finishable)
 - [Initializing indegrees only for courses that appear in prerequisites](#initializing-indegrees-only-for-courses-that-appear-in-prerequisites)
@@ -302,6 +304,45 @@ return 1 + max(depth(left), depth(right))
 ```
 
 The `1` is handled after the child calls. "Inorder" is the familiar sorted order only for a binary search tree. On an arbitrary binary tree it still means left, node, right; it does not guarantee sorted values.
+
+## Validating a BST by comparing only parent and child
+
+A local parent-child check is necessary but not sufficient. A node must also satisfy constraints from higher ancestors.
+
+```text
+        10
+       /  \
+      5    15
+       \
+        12
+```
+
+At node `5`, the right child `12` is greater than `5`, so the local check passes. But `12` is in the left subtree of `10`, where every value must be less than `10`. The tree is invalid.
+
+Pass the allowed range down:
+
+```python
+valid(node.left, low, node.val)
+valid(node.right, node.val, high)
+```
+
+Every node checks `low < node.val < high`, so it inherits all ancestor bounds. In [Validate Binary Search Tree](./50-validate-binary-search-tree/), this is the difference between a local comparison and a correct validation.
+
+## Using non-strict bounds when validating a BST
+
+BST bounds are strict. Left subtree values are strictly less, and right subtree values are strictly greater. A duplicate value is invalid.
+
+```text
+    2
+   /
+  2
+```
+
+The left child of `2` must be in `(-inf, 2)`, so another `2` is invalid. With `node.val <= high` or `low <= node.val`, the duplicate would pass.
+
+Use `low < node.val < high`. The same rule applies in the in-order alternative: reject `node.val <= previous`.
+
+In [Validate Binary Search Tree](./50-validate-binary-search-tree/), strict comparisons are what reject duplicates.
 
 ## Using one global visited set for directed cycle detection
 
