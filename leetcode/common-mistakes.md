@@ -16,6 +16,8 @@
 - [Mixing up preorder, inorder, and postorder](#mixing-up-preorder-inorder-and-postorder)
 - [Using one global visited set for directed cycle detection](#using-one-global-visited-set-for-directed-cycle-detection)
 - [Re-exploring courses that are already known to be finishable](#re-exploring-courses-that-are-already-known-to-be-finishable)
+- [Initializing indegrees only for courses that appear in prerequisites](#initializing-indegrees-only-for-courses-that-appear-in-prerequisites)
+- [Returning a partial topological order when a cycle remains](#returning-a-partial-topological-order-when-a-cycle-remains)
 - [Comparing each new value with every previous value](#comparing-each-new-value-with-every-previous-value)
 - [Iterating the array when only unique values matter](#iterating-the-array-when-only-unique-values-matter)
 - [Assuming the input is sorted](#assuming-the-input-is-sorted)
@@ -349,6 +351,52 @@ return False
 ```
 
 Clearing the course's adjacency list (`graph[course] = []`) is the same memoization: a later call sees no dependencies and returns immediately. The separate `safe` set is clearer and does not mutate the graph. In [Course Schedule](./47-course-schedule/), this is the difference between repeated work and `O(V + E)`.
+
+## Initializing indegrees only for courses that appear in prerequisites
+
+Kahn's algorithm seeds the queue from every course whose indegree is `0`. If the indegree structure only contains keys that were incremented from `prerequisites`, courses with no prerequisites may be missing entirely. They are never queued, so the returned order is short and looks like a cycle.
+
+```text
+numCourses = 3
+prerequisites = [[1, 0]]
+```
+
+Course `2` has no prerequisites, but it never appears in the pairs. The correct answer includes it; a partial map that only knows about `0` and `1` drops it.
+
+Initialize all labels:
+
+```python
+indegree = [0] * numCourses
+```
+
+Then seed from the full range:
+
+```python
+queue = deque(
+    course for course in range(numCourses) if indegree[course] == 0
+)
+```
+
+In [Course Schedule II](./48-course-schedule-ii/), this is what keeps isolated courses in the order.
+
+## Returning a partial topological order when a cycle remains
+
+Kahn's queue can empty while some courses are still unprocessed. Those leftover courses are in a cycle, or depend on one. The order built so far can be non-empty, so returning it directly is wrong:
+
+```text
+0 <-> 1
+2 isolated
+```
+
+Course `2` is processed first, so `order = [2]`. The queue is then empty, but courses `0` and `1` are still stuck in a cycle. The correct answer is `[]`, not `[2]`.
+
+Check the processed count, not just whether the queue is empty:
+
+```python
+return order if len(order) == numCourses else []
+```
+
+In [Course Schedule II](./48-course-schedule-ii/), this is the only reliable cycle check after Kahn's loop.
 
 ## Comparing each new value with every previous value
 
