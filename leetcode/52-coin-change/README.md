@@ -95,6 +95,25 @@ The same remainders appear again and again. `F(2)` is reached from `F(3)`, `F(5)
 
 If there are `m` coins and the depth can reach `amount` (for example, when a `1` coin exists), the tree has up to `m^amount` paths. That is **exponential** in the amount.
 
+With `m = len(coins)` and `n = amount`, the bound is written:
+
+```text
+O(m^n)
+```
+
+The roles are:
+
+| Part | Meaning | In `O(m^n)` |
+| --- | --- | --- |
+| `m` | Number of coin denominations / choices at a node | Base |
+| `n` | Target amount / maximum recursion depth | Exponent |
+
+The base is **not** a coin's denomination. A coin with value `4` does not make the base `4`; the base is the count of choices, which is `len(coins)`. The exponent is **not** the number of coins in the answer; it is the amount, because each recursive step reduces the remaining amount by at least `1`, so the stack can be at most `n` levels deep.
+
+So `O(m^n)` reads as "`m` to the power `n`." For `m = 3` and `n = 6`, that is at most `3^6 = 729` paths. For `m = 3` and `n = 30`, it is at most `3^30`, about `2.06 * 10^14`.
+
+If there is only one denomination (`m = 1`), then `1^n = 1`; there is no branching, so the naive search is not exponential. The exponential behavior needs at least two choices per level. If the smallest coin is larger than `1`, the depth is at most `n / min(coins)`, but the same `O(m^n)` upper bound still applies.
+
 ### Exponential vs polynomial
 
 A polynomial bound has the form `amount^k` for some fixed `k`: `amount`, `amount^2`, `amount^3`, and so on. An exponential bound has the form `c^amount` for some constant `c > 1`: `2^amount`, `3^amount`, and so on.
@@ -264,7 +283,7 @@ Let `n = amount` and `m = len(coins)`.
 - Time: `O(n * m)`.
 - Space: `O(n)` for the table.
 
-The naive recursion without memoization is exponential: `O(m^n)` time in the worst case, with `O(n)` recursion depth. Memoizing the `n + 1` remainders reduces it to `O(n * m)`.
+The naive recursion without memoization is exponential: `O(m^n)` time in the worst case, with `O(n)` recursion depth. Here `m` is the base and `n` is the exponent: `len(coins)` choices per level, at most `n` levels. Memoizing the `n + 1` remainders reduces it to `O(n * m)`, where both values are multiplicative factors rather than an exponent.
 
 Strictly speaking, `O(amount * m)` is polynomial in the **numeric value** of `amount`, but `amount` is given in binary, so the table is pseudo-polynomial in the input's bit length. That is the intended complexity here because the problem bounds `amount` by `10^4`. The important comparison is against the exponential decision tree, not against a polynomial in the number of bits.
 
