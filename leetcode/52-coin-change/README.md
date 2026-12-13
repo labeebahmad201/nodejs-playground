@@ -114,6 +114,8 @@ So `O(m^n)` reads as "`m` to the power `n`." For `m = 3` and `n = 6`, that is at
 
 If there is only one denomination (`m = 1`), then `1^n = 1`; there is no branching, so the naive search is not exponential. The exponential behavior needs at least two choices per level. If the smallest coin is larger than `1`, the depth is at most `n / min(coins)`, but the same `O(m^n)` upper bound still applies.
 
+The general rule is the same for any recursion tree: if a call makes at most `b` recursive calls and the longest path has depth `d`, the tree has `O(b^d)` nodes. The branching factor `b` is the base; the depth `d` is the exponent. If the depth is `log n`, then `b^(log n)` is polynomial, not exponential. Multiply the node count by the work done at each node. See [Recursion Tree Complexity](../techniques/recursion-tree-complexity.md).
+
 ### Exponential vs polynomial
 
 A polynomial bound has the form `amount^k` for some fixed `k`: `amount`, `amount^2`, `amount^3`, and so on. An exponential bound has the form `c^amount` for some constant `c > 1`: `2^amount`, `3^amount`, and so on.
