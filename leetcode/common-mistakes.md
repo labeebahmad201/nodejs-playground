@@ -63,6 +63,10 @@
 - [Treating the recurrence's one as the coin denomination](#treating-the-recurrences-one-as-the-coin-denomination)
 - [Forgetting the zero-amount base case](#forgetting-the-zero-amount-base-case)
 - [Returning the DP sentinel when no combination works](#returning-the-dp-sentinel-when-no-combination-works)
+- [Appending cloned neighbors to the original node](#appending-cloned-neighbors-to-the-original-node)
+- [Registering a cloned graph node after its neighbors](#registering-a-cloned-graph-node-after-its-neighbors)
+- [Shallow-copying a graph node's neighbor list](#shallow-copying-a-graph-nodes-neighbor-list)
+- [Calling a graph DFS on a null node](#calling-a-graph-dfs-on-a-null-node)
 
 ## Forgetting the stack check when popping
 
@@ -1203,3 +1207,94 @@ Without the check, an impossible amount returns `amount + 1`, which is a plausib
 The sentinel check is separate from the sentinel initialization. Initializing correctly but returning the sentinel directly still gives the wrong answer.
 
 See [Coin Change](./52-coin-change/).
+
+## Appending cloned neighbors to the original node
+
+In a graph clone, the new neighbor belongs to the new node:
+
+```python
+clone = Node(node.val)
+oldToNew[node] = clone
+
+for neighbor in node.neighbors:
+    clone.neighbors.append(dfs(neighbor))    # right
+```
+
+Appending to `node.neighbors` is wrong:
+
+```python
+for neighbor in node.neighbors:
+    node.neighbors.append(dfs(neighbor))     # wrong
+```
+
+This mutates the input graph, leaves `clone.neighbors` empty, and adds cloned nodes to the original node's list. Because the loop is iterating that same list, the append can also make the loop run longer or forever. The clone is supposed to be a separate object; the original should only be read.
+
+See [Clone Graph](./53-clone-graph/).
+
+## Registering a cloned graph node after its neighbors
+
+The clone must be in the old-to-new map before the recursion explores its neighbors:
+
+```python
+clone = Node(node.val)
+oldToNew[node] = clone          # register first
+
+for neighbor in node.neighbors:
+    clone.neighbors.append(dfs(neighbor))
+```
+
+If the registration happens after the loop:
+
+```python
+clone = Node(node.val)
+
+for neighbor in node.neighbors:
+    clone.neighbors.append(dfs(neighbor))
+
+oldToNew[node] = clone          # too late
+```
+
+a cycle comes back to the current original before it is in the map. The DFS creates another clone, and then another, until it duplicates nodes or hits the recursion limit. The map must contain the shell before the recursion can return to it.
+
+See [Clone Graph](./53-clone-graph/).
+
+## Shallow-copying a graph node's neighbor list
+
+Creating a new node is not enough if its neighbor list still belongs to the original:
+
+```python
+clone = Node(node.val)
+clone.neighbors = node.neighbors          # wrong: shared list, original nodes
+clone.neighbors = node.neighbors[:]       # still wrong: original nodes
+```
+
+Both versions copy the list container, but every element is still an original node. A deep copy needs new nodes and new references:
+
+```python
+clone = Node(node.val)
+oldToNew[node] = clone
+
+for neighbor in node.neighbors:
+    clone.neighbors.append(dfs(neighbor))
+```
+
+The clone's neighbor list starts empty. `dfs(neighbor)` returns the clone of that neighbor, and only that clone is appended.
+
+See [Clone Graph](./53-clone-graph/).
+
+## Calling a graph DFS on a null node
+
+The empty graph is valid input, so the given node can be `None`:
+
+```python
+if not node:
+    return None
+
+return dfs(node)
+```
+
+Without the check, `dfs(None)` reaches `node.val` or `node.neighbors` and raises `AttributeError`. A non-node does not get a clone; it maps to no graph.
+
+The same check is needed at the top level, not inside the recursive neighbor loop. If `node` is `None`, there are no neighbors to visit.
+
+See [Clone Graph](./53-clone-graph/).
