@@ -57,6 +57,12 @@
 - [Forgetting `self` when calling a class helper](#forgetting-self-when-calling-a-class-helper)
 - [Testing every candidate in a monotonic search space](#testing-every-candidate-in-a-monotonic-search-space)
 - [Using floor division when you need to round up](#using-floor-division-when-you-need-to-round-up)
+- [Choosing the largest coin first](#choosing-the-largest-coin-first)
+- [Breaking out of the coin loop when a coin exceeds the amount](#breaking-out-of-the-coin-loop-when-a-coin-exceeds-the-amount)
+- [Initializing a minimum DP table with zeros](#initializing-a-minimum-dp-table-with-zeros)
+- [Treating the recurrence's one as the coin denomination](#treating-the-recurrences-one-as-the-coin-denomination)
+- [Forgetting the zero-amount base case](#forgetting-the-zero-amount-base-case)
+- [Returning the DP sentinel when no combination works](#returning-the-dp-sentinel-when-no-combination-works)
 
 ## Forgetting the stack check when popping
 
@@ -1082,3 +1088,118 @@ For positive integers, the same ceiling without floats is:
 ```
 
 In [Koko Eating Bananas](./26-koko-eating-bananas/), each pile takes `math.ceil(pile / speed)` hours because a partial hour still costs a full hour. `pile // speed` undercounts and can accept a speed that is too slow. `round` is not a substitute either: `round(2.5)` is `2` in Python, and it rounds to the nearest value rather than always up.
+
+## Choosing the largest coin first
+
+Greedy takes the largest coin that fits and never looks back. That is a local choice: it minimizes the remaining amount at this step, not the number of coins overall.
+
+```text
+coins = [1, 3, 4], amount = 6
+
+greedy:  4 + 1 + 1 = 3 coins
+optimal: 3 + 3     = 2 coins
+```
+
+After taking `4`, the remainder is `2`, which can only be made with two `1`s. Taking `3` leaves another `3`, which is one more coin. The largest coin made the remainder awkward.
+
+Dynamic programming tries every coin at every amount and keeps the minimum, so it can choose the smaller coin when that leads to a better remainder. Greedy is only guaranteed when the coin system is canonical; the problem does not promise that.
+
+See [Coin Change](./52-coin-change/).
+
+## Breaking out of the coin loop when a coin exceeds the amount
+
+It is tempting to write:
+
+```python
+for coin in coins:
+    if coin > i:
+        break       # only safe if coins are sorted
+    dp[i] = min(dp[i], 1 + dp[i - coin])
+```
+
+The `break` assumes that once one coin is too large, every later coin is also too large. That is true only for sorted input. The loop does not sort `coins`.
+
+For `coins = [5, 1, 2]` and `i = 3`, the first coin `5` is too large, so the break skips `1` and `2`. The amount `3` looks impossible even though `1 + 2` makes it.
+
+Use the guard instead:
+
+```python
+for coin in coins:
+    if coin <= i:
+        dp[i] = min(dp[i], 1 + dp[i - coin])
+```
+
+If you sort the coins once, the break becomes safe, but it is not necessary. The guard also prevents `dp[i - coin]` from using a negative index when `coin > i`. In Python that index can wrap around instead of raising, so an unguarded subtraction can silently read the wrong entry.
+
+See [Coin Change](./52-coin-change/).
+
+## Initializing a minimum DP table with zeros
+
+For a minimum, zero is a very good answer. A table initialized to zero will keep zero:
+
+```python
+amnt = [0] * (amount + 1)          # wrong for a minimum
+amnt[i] = min(amnt[i], 1 + amnt[i - coin])
+```
+
+`min(0, 1 + ...)` is `0`, so every slot claims that zero coins make that amount. The table also cannot distinguish "no combination found" from "a real answer of zero".
+
+Initialize with a value that is worse than every real candidate. In Coin Change, every coin is at least `1`, so any amount needs at most `amount` coins. `amount + 1` is therefore impossible and safe:
+
+```python
+impossible = amount + 1
+amnt = [impossible] * (amount + 1)
+amnt[0] = 0
+```
+
+See [sentinel initialization](./techniques/sentinel-initialization.md) and [Coin Change](./52-coin-change/).
+
+## Treating the recurrence's one as the coin denomination
+
+The recurrence is:
+
+```python
+amnt[i] = min(amnt[i], 1 + amnt[i - coin])
+```
+
+The `1` is the **count** of the coin just used. The denomination is already represented by subtracting `coin` from `i`. Writing the coin itself into the recurrence is wrong:
+
+```python
+amnt[i] = min(amnt[i], coin + amnt[i - coin])   # wrong
+```
+
+For `coin = 4` and `i = 6`, the branch should be `1 + amnt[2]`, not `4 + amnt[2]`. The `4` has already been removed from the target; adding it again counts the value of the coin instead of the number of coins.
+
+See [Coin Change](./52-coin-change/).
+
+## Forgetting the zero-amount base case
+
+The table needs a starting point:
+
+```python
+amnt = [impossible] * (amount + 1)
+amnt[0] = 0
+```
+
+Without `amnt[0] = 0`, no positive amount can be reached. For `i = coin`, the candidate is `1 + amnt[0]`, which is `1 + impossible`, so the minimum stays impossible. Every larger amount inherits the same problem, and the function returns `-1` even when a combination exists.
+
+Zero amount is the only amount that needs zero coins. It is the base case that makes every other entry buildable.
+
+See [Coin Change](./52-coin-change/).
+
+## Returning the DP sentinel when no combination works
+
+A table filled with `amount + 1` uses that value internally to mean "unreachable." The problem's required result is `-1`, not `amount + 1`.
+
+```python
+if amnt[amount] == amount + 1:
+    return -1
+
+return amnt[amount]
+```
+
+Without the check, an impossible amount returns `amount + 1`, which is a plausible integer but not a valid coin count. With `amount = 10000`, that is `10001`.
+
+The sentinel check is separate from the sentinel initialization. Initializing correctly but returning the sentinel directly still gives the wrong answer.
+
+See [Coin Change](./52-coin-change/).
