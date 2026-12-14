@@ -2,7 +2,7 @@
 
 *The area is `width × height`, and the height is limited by the shorter wall. The maximum possible width is at the two ends, so start there. After recording the current area, discard the shorter wall: every pair that uses it with a closer partner has less width and no more height, so it can never beat the current area. Move the taller wall only when the other side is shorter; ties can move either way.*
 
-Part of the [`leetcode/`](../) section. The pointer movement is a greedy form of [Two Pointers from Both Ends](../techniques/two-pointers-from-both-ends.md).
+Part of the [`leetcode/`](../) section. The pointer movement is an application of [Greedy Elimination](../techniques/greedy-elimination.md), implemented with [Two Pointers from Both Ends](../techniques/two-pointers-from-both-ends.md).
 
 ## The problem
 
@@ -97,7 +97,7 @@ else:
 
 The larger wall stays because it might pair with a better interior wall later.
 
-This is **greedy elimination**: make a local decision that discards a candidate which cannot improve the answer. It is not a guess about which wall "seems" better; the inequality below is what makes the greedy move safe.
+This is **[greedy elimination](../techniques/greedy-elimination.md)**: make a local decision that discards a candidate which cannot improve the answer. It is not a guess about which wall "seems" better; the inequality below is what makes the greedy move safe.
 
 ## Why discarding the shorter wall is safe
 

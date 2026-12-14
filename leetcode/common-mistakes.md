@@ -75,6 +75,7 @@
 - [Using the wrong width formula for container area](#using-the-wrong-width-formula-for-container-area)
 - [Stalling when the two container walls are equal](#stalling-when-the-two-container-walls-are-equal)
 - [Moving a pointer before recording the area](#moving-a-pointer-before-recording-the-area)
+- [Calling a greedy move safe without a dominance proof](#calling-a-greedy-move-safe-without-a-dominance-proof)
 
 ## Forgetting the stack check when popping
 
@@ -1484,3 +1485,23 @@ If the pointer moves first, the current pair is never measured. For `height = [5
 Record the area first, then discard the shorter wall.
 
 See [Container With Most Water](./55-container-with-most-water/).
+
+## Calling a greedy move safe without a dominance proof
+
+Greedy elimination is not "this choice looks best." It is safe only after proving that the discarded candidate cannot be part of a better answer.
+
+In [Container With Most Water](./55-container-with-most-water/), when `height[left] <= height[right]`, every closer partner `j` of `left` satisfies:
+
+```text
+area(left, j) <= (j - left) * height[left]
+              <= (right - left) * height[left]
+              = current area
+```
+
+So `left` cannot be part of a strictly better pair, and discarding it is safe. The taller `right` stays because it may pair with a better interior wall.
+
+Without a proof, the same local move can be wrong. In Coin Change, taking the largest coin first looks locally efficient, but `coins = [1, 3, 4]`, `amount = 6` gives `4 + 1 + 1` (three coins) while `3 + 3` (two coins) is optimal. There is no dominance proof for the largest coin, so the greedy choice is not elimination.
+
+Before moving a pointer, state the inequality or infeasibility argument that covers every candidate using the discarded one. If that cannot be written, the move is a guess.
+
+See [Greedy Elimination](./techniques/greedy-elimination.md), [Container With Most Water](./55-container-with-most-water/), and [Coin Change](./52-coin-change/).
