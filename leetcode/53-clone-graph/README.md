@@ -200,6 +200,12 @@ Let `V` be the number of nodes reachable from the given node and `E` the number 
 - Time: `O(V + E)`.
 - Space: `O(V)` for `oldToNew`, plus `O(V)` recursion depth in the worst case (a path-shaped graph), plus the output graph itself, which has `O(V + E)` node-and-neighbor storage.
 
+`2E` is already the total number of neighbor entries across the entire graph. It is **not** the number of neighbors per vertex, so do not multiply it by `V` again. The only multiplication that is valid is `V * average_degree`, and `average_degree = 2E / V`, so that product is just `2E`:
+
+```text
+V * (2E / V) = 2E
+```
+
 The problem's graph is connected, so `V` is the total number of nodes. If the input were disconnected, only the component reachable from `node` would be cloned, which is the correct behavior for a reference-based clone.
 
 An iterative BFS/DFS would use the same `O(V + E)` time and `O(V)` map, replacing the recursion stack with an explicit queue or stack. The map, not the traversal order, is what prevents duplicates.
