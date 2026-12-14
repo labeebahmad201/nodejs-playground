@@ -67,6 +67,10 @@
 - [Registering a cloned graph node after its neighbors](#registering-a-cloned-graph-node-after-its-neighbors)
 - [Shallow-copying a graph node's neighbor list](#shallow-copying-a-graph-nodes-neighbor-list)
 - [Calling a graph DFS on a null node](#calling-a-graph-dfs-on-a-null-node)
+- [Returning the first timestamp at or before the query](#returning-the-first-timestamp-at-or-before-the-query)
+- [Using a strict loop bound in a binary search](#using-a-strict-loop-bound-in-a-binary-search)
+- [Reversing the bounds when binary searching timestamps](#reversing-the-bounds-when-binary-searching-timestamps)
+- [Tracking a maximum in a sorted timestamp search](#tracking-a-maximum-in-a-sorted-timestamp-search)
 
 ## Forgetting the stack check when popping
 
@@ -1298,3 +1302,96 @@ Without the check, `dfs(None)` reaches `node.val` or `node.neighbors` and raises
 The same check is needed at the top level, not inside the recursive neighbor loop. If `node` is `None`, there are no neighbors to visit.
 
 See [Clone Graph](./53-clone-graph/).
+
+## Returning the first timestamp at or before the query
+
+In a timestamp lookup, `arr[mid][1] <= timestamp` means "this candidate is valid," not "this candidate is the answer."
+
+```python
+if arr[mid][1] <= timestamp:
+    return arr[mid][0]      # wrong: may be an earlier timestamp
+```
+
+For:
+
+```text
+arr = [("a", 1), ("b", 4), ("c", 9)]
+query = 9
+```
+
+The first midpoint may land on timestamp `4`, which is valid, so the early return gives `"b"`. The correct answer is `"c"` at timestamp `9`.
+
+Record the candidate and keep searching right:
+
+```python
+if arr[mid][1] <= timestamp:
+    result = arr[mid][0]
+    left = mid + 1
+```
+
+The last candidate accepted by the search is the largest timestamp `<= query`.
+
+An exact-match early return is safe when timestamps are strictly increasing and therefore unique, but it is unnecessary. If duplicate timestamps were allowed, an exact match in the middle might not be the latest value for that timestamp.
+
+See [Time Based Key-Value Store](./54-time-based-key-value-store/).
+
+## Using a strict loop bound in a binary search
+
+With the inclusive `[left, right]` template, the loop must check the one-element interval:
+
+```python
+while left <= right:       # right for this template
+    mid = (left + right) // 2
+    ...
+```
+
+Using `left < right` skips that interval. For:
+
+```text
+arr = [("only", 5)]
+query = 5
+```
+
+`left = 0` and `right = 0`. The condition `left < right` is false, so the loop never runs and the function returns `""`, even though the only entry is valid.
+
+`left < right` can be correct in other binary-search templates, but those templates need a different update rule and a post-loop check. Do not mix the two shapes. If the loop is inclusive, use `<=`.
+
+See [Time Based Key-Value Store](./54-time-based-key-value-store/).
+
+## Reversing the bounds when binary searching timestamps
+
+For a sorted timestamp list and a query:
+
+```text
+arr[mid][1] <= timestamp  -> candidate, search right for a later one
+arr[mid][1] >  timestamp  -> too new, search left for an older one
+```
+
+The pointer movement follows the side being searched:
+
+- Move `left` to `mid + 1` to search the right half.
+- Move `right` to `mid - 1` to search the left half.
+
+The mistake is to move the right pointer after a valid candidate, or the left pointer after a too-new candidate. That walks away from the answer.
+
+A simple check: if you move `left`, you are focusing on the right side. If you move `right`, you are focusing on the left side. The pointer you move names the side you are **not** keeping.
+
+See [Time Based Key-Value Store](./54-time-based-key-value-store/).
+
+## Tracking a maximum in a sorted timestamp search
+
+A timestamp binary search does not need a separate maximum tracker:
+
+```python
+if arr[mid][1] <= timestamp:
+    result = arr[mid][0]
+    left = mid + 1
+```
+
+The search already does the tracking. After a valid candidate, `left = mid + 1` moves the interval to the right. Future accepted candidates have larger indices, and the array is sorted by timestamp, so they have larger or equal timestamps.
+
+The last accepted candidate is therefore automatically the largest timestamp `<= query`. A `maximum` variable is redundant state; it cannot reject a later accepted candidate, so it does not change the result.
+
+This assumes the list is sorted. If the list were unsorted, binary search itself would be invalid, and a maximum would not rescue it.
+
+See [Time Based Key-Value Store](./54-time-based-key-value-store/).
