@@ -71,6 +71,11 @@
 - [Using a strict loop bound in a binary search](#using-a-strict-loop-bound-in-a-binary-search)
 - [Reversing the bounds when binary searching timestamps](#reversing-the-bounds-when-binary-searching-timestamps)
 - [Tracking a maximum in a sorted timestamp search](#tracking-a-maximum-in-a-sorted-timestamp-search)
+- [Moving the taller wall inward](#moving-the-taller-wall-inward)
+- [Using the wrong width formula for container area](#using-the-wrong-width-formula-for-container-area)
+- [Stalling when the two container walls are equal](#stalling-when-the-two-container-walls-are-equal)
+- [Moving a pointer before recording the area](#moving-a-pointer-before-recording-the-area)
+- [Calling a greedy move safe without a dominance proof](#calling-a-greedy-move-safe-without-a-dominance-proof)
 
 ## Forgetting the stack check when popping
 
@@ -1395,3 +1400,108 @@ The last accepted candidate is therefore automatically the largest timestamp `<=
 This assumes the list is sorted. If the list were unsorted, binary search itself would be invalid, and a maximum would not rescue it.
 
 See [Time Based Key-Value Store](./54-time-based-key-value-store/).
+
+## Moving the taller wall inward
+
+The water level is capped by the **shorter** wall. The safe greedy move is to discard the shorter wall; the taller wall may still pair with a better interior wall later.
+
+```python
+if height[left] <= height[right]:
+    left += 1       # discard the shorter/equal wall
+else:
+    right -= 1      # discard the shorter wall
+```
+
+Consider:
+
+```text
+height = [2, 3, 10, 10]
+```
+
+At `left = 0` and `right = 3`, the area is `(3 - 0) * min(2, 10) = 6`. The left wall is shorter, so discard it. The `10` at the right end is still needed: it pairs with the `10` at index `2` for area `1 * 10 = 10`.
+
+If the taller right wall were discarded instead, that optimal pair would be lost. Moving the taller wall reduces the width without raising the bottleneck height.
+
+See [Container With Most Water](./55-container-with-most-water/).
+
+## Using the wrong width formula for container area
+
+The lines sit at array indices, so the distance between index `left` and index `right` is:
+
+```python
+width = right - left
+```
+
+not `right - left + 1`.
+
+```text
+index:  0   1   2   3   4
+line:   |   |   |   |   |
+```
+
+The line at index `0` is at position `0`; the line at index `4` is at position `4`. Their distance is `4`, not `5`. If both pointers are at the same index, the distance is `0`, so a single line holds no water.
+
+For `height = [1, 1]`, the only pair has width `1` and area `1`. The `+ 1` formula would claim width `2` and area `2`, which is wrong.
+
+The `+ 1` formula belongs to problems that count elements in a window, not to positions on a line.
+
+See [Container With Most Water](./55-container-with-most-water/).
+
+## Stalling when the two container walls are equal
+
+When `height[left] == height[right]`, both walls cap the water at the same height. Either endpoint can be discarded safely:
+
+```python
+if height[left] <= height[right]:
+    left += 1
+else:
+    right -= 1
+```
+
+The `<=` moves the left pointer on a tie; using `<` would move the right pointer on a tie. Both are correct.
+
+Any pair using `left` with a closer partner has smaller width and height at most `height[left]`, so it cannot beat the current area. The same is true for `right`. The tie choice changes which equal endpoint remains, not the maximum.
+
+For `height = [2, 1, 3, 1, 2]`, the ends give area `4 * 2 = 8`. Moving either pointer inward leads to a best interior area of `4`, so the overall maximum remains `8`. There is no need for a special tie branch or to avoid moving one side.
+
+See [Container With Most Water](./55-container-with-most-water/).
+
+## Moving a pointer before recording the area
+
+The area uses the current `left` and `right` before either pointer moves:
+
+```python
+area = (right - left) * min(height[left], height[right])
+maximum = max(maximum, area)
+
+if height[left] <= height[right]:
+    left += 1
+else:
+    right -= 1
+```
+
+If the pointer moves first, the current pair is never measured. For `height = [5, 5]`, the only pair has area `5`; moving before computing leaves no pair to check and returns `0`.
+
+Record the area first, then discard the shorter wall.
+
+See [Container With Most Water](./55-container-with-most-water/).
+
+## Calling a greedy move safe without a dominance proof
+
+Greedy elimination is not "this choice looks best." It is safe only after proving that the discarded candidate cannot be part of a better answer.
+
+In [Container With Most Water](./55-container-with-most-water/), when `height[left] <= height[right]`, every closer partner `j` of `left` satisfies:
+
+```text
+area(left, j) <= (j - left) * height[left]
+              <= (right - left) * height[left]
+              = current area
+```
+
+So `left` cannot be part of a strictly better pair, and discarding it is safe. The taller `right` stays because it may pair with a better interior wall.
+
+Without a proof, the same local move can be wrong. In Coin Change, taking the largest coin first looks locally efficient, but `coins = [1, 3, 4]`, `amount = 6` gives `4 + 1 + 1` (three coins) while `3 + 3` (two coins) is optimal. There is no dominance proof for the largest coin, so the greedy choice is not elimination.
+
+Before moving a pointer, state the inequality or infeasibility argument that covers every candidate using the discarded one. If that cannot be written, the move is a guess.
+
+See [Greedy Elimination](./techniques/greedy-elimination.md), [Container With Most Water](./55-container-with-most-water/), and [Coin Change](./52-coin-change/).
