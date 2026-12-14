@@ -76,6 +76,7 @@
 - [Stalling when the two container walls are equal](#stalling-when-the-two-container-walls-are-equal)
 - [Moving a pointer before recording the area](#moving-a-pointer-before-recording-the-area)
 - [Calling a greedy move safe without a dominance proof](#calling-a-greedy-move-safe-without-a-dominance-proof)
+- [Assuming a greedy algorithm always finds the global optimum](#assuming-a-greedy-algorithm-always-finds-the-global-optimum)
 
 ## Forgetting the stack check when popping
 
@@ -1505,3 +1506,68 @@ Without a proof, the same local move can be wrong. In Coin Change, taking the la
 Before moving a pointer, state the inequality or infeasibility argument that covers every candidate using the discarded one. If that cannot be written, the move is a guess.
 
 See [Greedy Elimination](./techniques/greedy-elimination.md), [Container With Most Water](./55-container-with-most-water/), and [Coin Change](./52-coin-change/).
+
+## Assuming a greedy algorithm always finds the global optimum
+
+A **greedy algorithm** builds a solution one decision at a time. At each step it picks the option that is best according to some local rule and never revisits that choice:
+
+```text
+largest coin first
+earliest finish time first
+shortest edge first
+highest value-to-weight ratio first
+```
+
+The hope is that a sequence of locally optimal choices adds up to a globally optimal solution. Sometimes it does. Sometimes it does not. Greedy is a strategy, not a guarantee.
+
+### When greedy works
+
+Greedy is correct only when the problem has the **greedy-choice property** and **optimal substructure**, and the choice can be justified by an exchange argument:
+
+- There is a locally best choice that can be part of some global optimum.
+- After making that choice, the remaining problem is the same kind of problem on a smaller input.
+- Any solution that does not use the greedy choice can be exchanged for one that does, without making the answer worse.
+
+Canonical coin systems are an example: with denominations like `1, 5, 10, 25`, taking the largest coin first happens to produce the minimum number of coins. Being canonical is a property of that coin set, not a general property of coin change.
+
+[Container With Most Water](./55-container-with-most-water/) and sorted two-sum use greedy **elimination**, which is a safer form: before discarding a candidate, the algorithm proves that it cannot be part of a better answer. See [Greedy Elimination](./techniques/greedy-elimination.md).
+
+### When greedy fails
+
+A local choice can use up a resource that a better global combination needs later. Greedy never backtracks, so it cannot undo that choice.
+
+In [Coin Change](./52-coin-change/), with `coins = [1, 3, 4]` and `amount = 6`:
+
+```text
+greedy largest coin first: 4 + 1 + 1 = 3 coins
+optimal:                   3 + 3     = 2 coins
+```
+
+Taking the largest coin looks locally best because it reduces the remainder fastest, but it leaves `2`, which needs two `1`s. The smaller `3` leaves another `3`, which is better overall.
+
+Other classic failures:
+
+- **0/1 knapsack.** Taking the highest value-to-weight item first can fill the capacity with a combination that is worse than a lower-ratio set of items.
+- **Non-canonical coin systems.** The same largest-coin rule that works for US coins fails for arbitrary denominations.
+- **Shortest paths with negative edges.** A locally cheapest edge can belong to a cycle or a longer global route; Dijkstra's greedy finalization assumes non-negative weights.
+
+### Greedy, DP, and backtracking
+
+| Approach | What it does | When it is appropriate |
+| --- | --- | --- |
+| Greedy | Commits to one local choice and never revisits | A greedy-choice proof exists |
+| Dynamic programming | Explores smaller states and reuses their answers | Overlapping subproblems and optimal substructure |
+| Backtracking | Tries a choice, recurses, then undoes it | The search space is small enough to explore alternatives |
+
+Greedy is the fastest of the three when it is valid, because it makes one pass or sorts once. It is also the easiest to get wrong, because a plausible local rule can look correct on small examples and fail later.
+
+### How to check a greedy rule
+
+1. State the local rule precisely: "take the largest coin that fits", "discard the shorter wall", "schedule the earliest finishing interval".
+2. Try to prove an exchange argument: any optimal solution can be changed to use the greedy choice without becoming worse.
+3. Try to find a small counterexample. A single case like `[1, 3, 4]` with amount `6` is enough to disprove the rule.
+4. If no proof exists, do not call it optimal. Use dynamic programming, backtracking, or search instead.
+
+A useful test: can you write the inequality or exchange argument that shows the discarded choice can never be part of a better answer? If not, the greedy move is a guess.
+
+See [Coin Change](./52-coin-change/), [Container With Most Water](./55-container-with-most-water/), and [Greedy Elimination](./techniques/greedy-elimination.md).
