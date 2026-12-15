@@ -77,6 +77,14 @@
 - [Moving a pointer before recording the area](#moving-a-pointer-before-recording-the-area)
 - [Calling a greedy move safe without a dominance proof](#calling-a-greedy-move-safe-without-a-dominance-proof)
 - [Assuming a greedy algorithm always finds the global optimum](#assuming-a-greedy-algorithm-always-finds-the-global-optimum)
+- [Generating every substring before checking the dictionary](#generating-every-substring-before-checking-the-dictionary)
+- [Mutating the current index while matching a word](#mutating-the-current-index-while-matching-a-word)
+- [Returning false on the first word mismatch](#returning-false-on-the-first-word-mismatch)
+- [Indexing past the end while matching a dictionary word](#indexing-past-the-end-while-matching-a-dictionary-word)
+- [Caching the matched word instead of the remaining index](#caching-the-matched-word-instead-of-the-remaining-index)
+- [Confusing a word choice with the DP state](#confusing-a-word-choice-with-the-dp-state)
+- [Caching an index as false before exhausting every word](#caching-an-index-as-false-before-exhausting-every-word)
+- [Expecting memoization to show up on a successful first path](#expecting-memoization-to-show-up-on-a-successful-first-path)
 
 ## Forgetting the stack check when popping
 
@@ -1571,3 +1579,217 @@ Greedy is the fastest of the three when it is valid, because it makes one pass o
 A useful test: can you write the inequality or exchange argument that shows the discarded choice can never be part of a better answer? If not, the greedy move is a guess.
 
 See [Coin Change](./52-coin-change/), [Container With Most Water](./55-container-with-most-water/), and [Greedy Elimination](./techniques/greedy-elimination.md).
+
+## Generating every substring before checking the dictionary
+
+The brute-force first idea is to generate every substring and check whether it is a dictionary word:
+
+```python
+for i in range(n):
+    for j in range(i + 1, n + 1):
+        if s[i:j] in word_set:
+            ...
+```
+
+Most substrings are not words. For `s = "leetcode"` with `wordDict = ["leet", "code"]`, this checks `"l"`, `"le"`, `"lee"`, `"leet"`, `"leetc"`, `"leetcod"`, `"leetcode"`, and every substring starting at every other index. A full all-substrings pass checks `n(n + 1) / 2 = 36` substrings for this 8-character string, while the dictionary has only 2 words; the dictionary-driven version does 4 word checks.
+
+Flip the loops: at the current index, try only the dictionary words.
+
+```python
+for word in wordDict:
+    if s.startswith(word, i):
+        ...
+```
+
+Now every candidate comes from the dictionary instead of from all possible substrings.
+
+See [Word Break](./56-word-break/).
+
+## Mutating the current index while matching a word
+
+The current index `i` is where the remaining suffix starts. Each dictionary word must be tested from that same starting point.
+
+```python
+for word in wordDict:
+    k = i                 # each attempt starts here
+    for char in word:
+        if k < n and s[k] == char:
+            k += 1
+        else:
+            break
+```
+
+Incrementing `i` directly is wrong:
+
+```python
+for word in wordDict:
+    for char in word:
+        if i < n and s[i] == char:
+            i += 1        # wrong: next word starts after the failed attempt
+        else:
+            break
+```
+
+After one word fails partway through, `i` has moved into the middle of the string. The next dictionary word is tried from the wrong position, so valid segmentations are missed. Keep the outer index fixed and use a local `k` for the match.
+
+See [Word Break](./56-word-break/).
+
+## Returning false on the first word mismatch
+
+A character mismatch only means **one dictionary word** does not match at this position. It does not mean the whole position is impossible.
+
+```python
+for word in wordDict:
+    k = i
+    for char in word:
+        if k < n and s[k] == char:
+            k += 1
+        else:
+            return False     # wrong: abandons every remaining word
+    else:
+        if backtrack(k):
+            return True
+```
+
+Use `break` to leave the inner character loop, then let the outer `for word in wordDict` loop try the next word:
+
+```python
+for word in wordDict:
+    k = i
+    for char in word:
+        if k < n and s[k] == char:
+            k += 1
+        else:
+            break
+    else:
+        if backtrack(k):
+            return True
+```
+
+The inner loop's `else` runs only when no break happened, meaning the entire word matched.
+
+Returning `False` is only correct after every dictionary word has been tried and none led to a successful segmentation.
+
+See [Word Break](./56-word-break/).
+
+## Indexing past the end while matching a dictionary word
+
+A dictionary word can be longer than the remaining suffix. Guard the index before reading `s[k]`:
+
+```python
+for char in word:
+    if k < n and s[k] == char:
+        k += 1
+    else:
+        break
+```
+
+Without `k < n`, `s[k]` raises `IndexError` once `k` reaches `n` and the word still has characters left. For example, matching `"code"` at index `7` of an 8-character string reads past the end.
+
+The guard also handles the case `k == n` with a word that still has characters: the word is longer than the suffix, so it cannot match.
+
+See [Word Break](./56-word-break/).
+
+## Caching the matched word instead of the remaining index
+
+The state is the current index `i`:
+
+```text
+can s[i:] be segmented?
+```
+
+It does not matter which words were used to reach `i`. The words before `i` are already consumed, and dictionary words can be reused.
+
+Caching by word, by path, or by the previous choice misses the repeated state. For `s = "aaaaa"` and `wordDict = ["a", "aa"]`, the decision tree has two paths to index `3`: `"a" + "aa"` and `"aa" + "a"`; both would need to solve the same suffix `s[3:] = "aa"`. The early-return search may stop after the first successful path, so use a failing case such as `"aaaaab"` with `["a", "aa"]` to observe actual cache reads.
+
+Cache a boolean per index:
+
+```python
+if i in cache:
+    return cache[i]
+```
+
+The boolean records whether the suffix is segmentable, not which word matched. If the problem also asked for the actual segmentation, a separate table could store the chosen word.
+
+See [Word Break](./56-word-break/).
+
+## Confusing a word choice with the DP state
+
+In Word Break, the state is the suffix index, not the word currently being tried:
+
+```text
+backtrack(i) = can s[i:] be segmented using any dictionary words?
+```
+
+A dictionary word is a transition:
+
+```text
+"leet" at index 0  ->  if it matches, move to index 4
+"code" at index 0  ->  if it matches, move to index 4
+```
+
+So `backtrack(0)` asks "can `"leetcode"` be segmented by any sequence of choices?", not "can the word `"leet"` be used at index 0?". The `for choice in choices` loop is trying different edges out of the suffix state.
+
+Consequences:
+
+- If `"leet"` leads to a successful suffix, `backtrack(0)` returns `True` immediately. The loop does not need to try `"code"` at index 0. One valid segmentation proves existence.
+- If `"leet"` fails, the loop tries the next word at the same index. A failed word is not cached as its own state.
+- `cache[i] = False` is written only after every dictionary word has failed from index `i`.
+- Index `0` is not re-entered from a deeper call; indices only increase. The cache's repeated states are intermediate indices reachable by different word sequences.
+
+If the problem asked to count all segmentations or reconstruct them, the early return would not be enough. Counting would sum every successful branch, and reconstruction would store the chosen word. The boolean cache is sufficient because the question only asks whether a segmentation exists.
+
+See [Word Break](./56-word-break/).
+
+## Caching an index as false before exhausting every word
+
+In Word Break, one failed dictionary word does not make the current index impossible. Other words may still match and lead to a solution.
+
+```python
+for choice in choices:
+    ...
+    if backtrack(k):
+        cache[i] = True
+        return True
+
+cache[i] = False       # only after every choice failed
+return False
+```
+
+For `s = "leetcode"` and `wordDict = ["code", "leet"]`, the first choice `"code"` does not match at index `0`, but `"leet"` does. Marking `cache[0] = False` after the first failed word would return the wrong answer.
+
+The same rule applies to `True`: return as soon as **one** choice succeeds, but return `False` only when the entire choice loop finishes without a success.
+
+`cache[i] = False` means "every dictionary choice from this index failed." A single failed choice is just a failed transition.
+
+See [Word Break](./56-word-break/).
+
+## Expecting memoization to show up on a successful first path
+
+A cache is only read when the search reaches a state that was already computed. If the first path succeeds, the function returns `True` immediately and never explores the alternative paths that would revisit a state.
+
+For `s = "leetcode"` and `wordDict = ["leet", "code"]`:
+
+```text
+0 -> "leet" -> 4 -> "code" -> 8 -> True
+```
+
+No index is visited twice, so no cache hit happens. The cache is written while the recursion unwinds (`cache[8] = True`, `cache[4] = True`), but it is never read.
+
+Even `s = "aaaaa"` with `wordDict = ["a", "aa"]` has two paths to index `3` in the full decision tree. The all-`"a"` path succeeds first and returns before the `"aa"` branch is tried, so it also shows no cache hit.
+
+To observe cache reads, use a case that fails and forces backtracking. With `s = "aaaaab"` and `wordDict = ["a", "aa", "aaa"]`:
+
+- At index `5`, the suffix is `"b"`.
+- Trying `"a"`, `"aa"`, and `"aaa"` all fail.
+- Only after all choices fail is `cache[5] = False` written.
+- Other paths that reach index `5` read `cache[5]` and return `False` immediately.
+
+Two rules:
+
+- `cache[i] = True` is recorded when **one** choice leads to a solution.
+- `cache[i] = False` is recorded only after **all** choices fail.
+
+Memoization helps when many paths converge on the same states. Word Break has only `n + 1` possible indices, so at most `n + 1` states are expanded. A successful example does not show the speedup because success can short-circuit the alternatives.
+
+See [Word Break](./56-word-break/).
