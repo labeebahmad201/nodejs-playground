@@ -208,10 +208,53 @@ Two paths to index `3`:
 
 Both paths now ask the same question: can `s[3:] = "aa"` be segmented? Without a cache, both compute the same suffix again. With a cache, the second path finds the boolean already stored at index `3`.
 
-That is the full decision tree. The actual early-return DFS may not visit both paths. With `wordDict = ["a", "aa"]` in that order, the all-`"a"` path reaches the end first and returns `True` before the `"aa"` branch is tried. A successful first path can hide the repeated state. To observe the cache being read, use a case where branches fail and the search has to revisit an index, such as `"aaaaab"` with `["a", "aa"]` (which returns `False` and repeatedly reads cached `False` states).
+That is the full decision tree. The actual early-return DFS may not visit both paths. With `wordDict = ["a", "aa"]` in that order, the all-`"a"` path reaches the end first and returns `True` before the `"aa"` branch is tried. A successful first path can hide the repeated state.
 
 This is why the cache key is the index, not the matched word, not the path, and not the remaining string copy.
 
+### When the cache is actually read: success vs failure
+
+A successful first path can return without ever reading the cache. Failure is where repeated state becomes visible.
+
+Take:
+
+```text
+s = "aaaaab"
+wordDict = ["a", "aa", "aaa"]
+```
+
+At index `5`, the remaining suffix is `"b"`. No dictionary word can match:
+
+- try `"a"` -> mismatch
+- try `"aa"` -> mismatch
+- try `"aaa"` -> mismatch
+
+Only after all three choices fail does the algorithm write:
+
+```text
+cache[5] = False
+```
+
+Now a different sequence of words reaches the same index `5`:
+
+```text
+"a" + "a" + "aaa"  -> consumed 5 characters -> index 5
+"aa" + "aaa"       -> consumed 5 characters -> index 5
+"aaa" + "aa"       -> consumed 5 characters -> index 5
+```
+
+The first path computes `cache[5] = False`. The other paths find `5` in the cache and return `False` immediately. They do not try `"a"`, `"aa"`, and `"aaa"` again.
+
+Two rules follow from this:
+
+- **`cache[i] = False` is written only after every dictionary word has failed from index `i`.** One unsuccessful word is not enough to declare the whole index impossible.
+- **Both `True` and `False` are cached.** The answer to "can `s[i:]` be segmented?" depends only on the suffix, not on how the search reached `i`.
+
+If a successful path finishes first, the cache may still be populated while it unwinds, but no lookup marked `"from cache"` has to happen. The `"leetcode"` example is exactly this case: one successful path, no repeated state, no cache hit.
+
+Memoization also does not make every backtracking problem automatically fast. It helps when many paths converge on the same states. In Word Break, the state is just an index, so there are only `n + 1` distinct states; that is what makes the reduction effective.
+
+### What the cache stores
 ### What the cache stores
 
 The cache stores a boolean:

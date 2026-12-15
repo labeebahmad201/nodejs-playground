@@ -83,6 +83,7 @@
 - [Indexing past the end while matching a dictionary word](#indexing-past-the-end-while-matching-a-dictionary-word)
 - [Caching the matched word instead of the remaining index](#caching-the-matched-word-instead-of-the-remaining-index)
 - [Confusing a word choice with the DP state](#confusing-a-word-choice-with-the-dp-state)
+- [Caching an index as false before exhausting every word](#caching-an-index-as-false-before-exhausting-every-word)
 
 ## Forgetting the stack check when popping
 
@@ -1736,5 +1737,28 @@ Consequences:
 - Index `0` is not re-entered from a deeper call; indices only increase. The cache's repeated states are intermediate indices reachable by different word sequences.
 
 If the problem asked to count all segmentations or reconstruct them, the early return would not be enough. Counting would sum every successful branch, and reconstruction would store the chosen word. The boolean cache is sufficient because the question only asks whether a segmentation exists.
+
+See [Word Break](./56-word-break/).
+
+## Caching an index as false before exhausting every word
+
+In Word Break, one failed dictionary word does not make the current index impossible. Other words may still match and lead to a solution.
+
+```python
+for choice in choices:
+    ...
+    if backtrack(k):
+        cache[i] = True
+        return True
+
+cache[i] = False       # only after every choice failed
+return False
+```
+
+For `s = "leetcode"` and `wordDict = ["code", "leet"]`, the first choice `"code"` does not match at index `0`, but `"leet"` does. Marking `cache[0] = False` after the first failed word would return the wrong answer.
+
+The same rule applies to `True`: return as soon as **one** choice succeeds, but return `False` only when the entire choice loop finishes without a success.
+
+`cache[i] = False` means "every dictionary choice from this index failed." A single failed choice is just a failed transition.
 
 See [Word Break](./56-word-break/).
