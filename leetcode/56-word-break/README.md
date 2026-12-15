@@ -208,6 +208,8 @@ Two paths to index `3`:
 
 Both paths now ask the same question: can `s[3:] = "aa"` be segmented? Without a cache, both compute the same suffix again. With a cache, the second path finds the boolean already stored at index `3`.
 
+That is the full decision tree. The actual early-return DFS may not visit both paths. With `wordDict = ["a", "aa"]` in that order, the all-`"a"` path reaches the end first and returns `True` before the `"aa"` branch is tried. A successful first path can hide the repeated state. To observe the cache being read, use a case where branches fail and the search has to revisit an index, such as `"aaaaab"` with `["a", "aa"]` (which returns `False` and repeatedly reads cached `False` states).
+
 This is why the cache key is the index, not the matched word, not the path, and not the remaining string copy.
 
 ### What the cache stores
@@ -240,7 +242,7 @@ For `"leetcode"` with `["leet", "code"]`:
 - `backtrack(0)` returns `True` immediately. It never needs to try `"code"` at index `0`; the problem only asks whether **a** segmentation exists, and one has already been found.
 - If the `"leet"` branch had failed, the loop would try `"code"` at index `0` (mismatch) and then cache `False` for index `0`. A failed word at index `0` is not cached as a separate state; only the whole suffix question is.
 
-Index `0` is also not a repeated state in this problem. Recursion only moves forward (`k > i`), so no deeper path comes back to index `0`. The cache earns its keep at intermediate indices reachable by different word sequences. The `"leetcode"` example has one successful path and no repeated state; the `"aaaaa"` example is where index `3` is reached twice.
+Index `0` is also not a repeated state in this problem. Recursion only moves forward (`k > i`), so no deeper path comes back to index `0`. The cache earns its keep at intermediate indices reachable by different word sequences. The `"leetcode"` example has one successful path and no repeated state. The `"aaaaa"` decision tree contains two paths to index `3`, but the first all-`"a"` path succeeds and returns before the second is tried; a failing string like `"aaaaab"` forces the repeated cache reads.
 
 If the problem asked to count all segmentations or reconstruct the words, the early return would have to change: counting would sum every successful branch, and reconstruction would store the chosen word for a successful index. The boolean cache is enough only because the question is existential.
 
@@ -255,14 +257,15 @@ Memoization changes neither `m` nor `n`:
 
 What changes is **how many times each state is expanded**. In the tree, the same index appears in many different subtrees. Memoization merges all of those nodes into one state. There are only `n + 1` possible indices, so at most `n + 1` states are expanded.
 
-For the concrete repeated-state example `s = "a" * n` with `wordDict = ["a", "aa"]`:
+For the concrete repeated-state example `s = "a" * n` with `wordDict = ["a", "aa"]`, the full search tree follows:
 
 ```text
-without memo:  T(n) = T(n - 1) + T(n - 2)  ->  O(phi^n), phi ~ 1.618
-with memo:     n + 1 states, 2 words each   ->  O(n) word checks
+T(n) = T(n - 1) + T(n - 2)  ->  O(phi^n), phi ~ 1.618
 ```
 
-The naive tree is exponential with base `phi`, not even `2`; `2^n` is just an upper bound. Memoization removes the repeated subtrees. The number of expanded states becomes `n + 1`.
+This is the worst-case tree when branches are exhausted, for example when an impossible suffix forces the search to fail, or when counting all segmentations. A successful first path can return much sooner without exploring the rest. With memoization, at most `n + 1` states are expanded, each tries `2` words, and the cost is `O(n)` word checks in the worst case.
+
+The naive tree is exponential with base `phi`, not even `2`; `2^n` is just an upper bound. Memoization removes the repeated subtrees. The number of expanded states becomes at most `n + 1`.
 
 With maximum word length `L`, the memoized work is:
 

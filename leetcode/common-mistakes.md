@@ -1698,7 +1698,7 @@ can s[i:] be segmented?
 
 It does not matter which words were used to reach `i`. The words before `i` are already consumed, and dictionary words can be reused.
 
-Caching by word, by path, or by the previous choice misses the repeated state. For `s = "aaaaa"` and `wordDict = ["a", "aa"]`, both `"a" + "aa"` and `"aa" + "a"` reach index `3`; both need to solve the same suffix `s[3:] = "aa"`.
+Caching by word, by path, or by the previous choice misses the repeated state. For `s = "aaaaa"` and `wordDict = ["a", "aa"]`, the decision tree has two paths to index `3`: `"a" + "aa"` and `"aa" + "a"`; both would need to solve the same suffix `s[3:] = "aa"`. The early-return search may stop after the first successful path, so use a failing case such as `"aaaaab"` with `["a", "aa"]` to observe actual cache reads.
 
 Cache a boolean per index:
 
