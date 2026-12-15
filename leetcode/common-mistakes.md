@@ -82,6 +82,7 @@
 - [Returning false on the first word mismatch](#returning-false-on-the-first-word-mismatch)
 - [Indexing past the end while matching a dictionary word](#indexing-past-the-end-while-matching-a-dictionary-word)
 - [Caching the matched word instead of the remaining index](#caching-the-matched-word-instead-of-the-remaining-index)
+- [Confusing a word choice with the DP state](#confusing-a-word-choice-with-the-dp-state)
 
 ## Forgetting the stack check when popping
 
@@ -1707,5 +1708,33 @@ if i in cache:
 ```
 
 The boolean records whether the suffix is segmentable, not which word matched. If the problem also asked for the actual segmentation, a separate table could store the chosen word.
+
+See [Word Break](./56-word-break/).
+
+## Confusing a word choice with the DP state
+
+In Word Break, the state is the suffix index, not the word currently being tried:
+
+```text
+backtrack(i) = can s[i:] be segmented using any dictionary words?
+```
+
+A dictionary word is a transition:
+
+```text
+"leet" at index 0  ->  if it matches, move to index 4
+"code" at index 0  ->  if it matches, move to index 4
+```
+
+So `backtrack(0)` asks "can `"leetcode"` be segmented by any sequence of choices?", not "can the word `"leet"` be used at index 0?". The `for choice in choices` loop is trying different edges out of the suffix state.
+
+Consequences:
+
+- If `"leet"` leads to a successful suffix, `backtrack(0)` returns `True` immediately. The loop does not need to try `"code"` at index 0. One valid segmentation proves existence.
+- If `"leet"` fails, the loop tries the next word at the same index. A failed word is not cached as its own state.
+- `cache[i] = False` is written only after every dictionary word has failed from index `i`.
+- Index `0` is not re-entered from a deeper call; indices only increase. The cache's repeated states are intermediate indices reachable by different word sequences.
+
+If the problem asked to count all segmentations or reconstruct them, the early return would not be enough. Counting would sum every successful branch, and reconstruction would store the chosen word. The boolean cache is sufficient because the question only asks whether a segmentation exists.
 
 See [Word Break](./56-word-break/).

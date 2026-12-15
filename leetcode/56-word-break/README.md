@@ -220,6 +220,30 @@ cache[i] = can s[i:] be segmented using wordDict?
 
 It does not store which word matched, because the problem only asks whether a segmentation exists. If the problem also asked for the actual segmentation, a second table could store the chosen word for each successful index.
 
+### State vs choice: what `backtrack(i)` means
+
+It is tempting to read `backtrack(i)` as "can we use the next word at index `i`?" That is not the state. The state is the **suffix question**; a dictionary word is a **transition** tried from that state.
+
+| Concept | At index 0 for `"leetcode"` with `["leet", "code"]` |
+| --- | --- |
+| State `backtrack(0)` | Can `s[0:] = "leetcode"` be segmented using any dictionary words? |
+| Choice `"leet"` | Matches at index 0 -> transition to `backtrack(4)` |
+| Choice `"code"` | Does not match at index 0; it is a failed transition, not a separate state |
+
+`"leet"` is not the state. It is one edge from index `0` to index `4`. `"code"` is another edge to test at index `0`, but it is not a cached state either.
+
+For `"leetcode"` with `["leet", "code"]`:
+
+- `backtrack(0)` tries `"leet"`, which matches, so it calls `backtrack(4)`.
+- `backtrack(4)` tries `"leet"` (mismatch) and `"code"` (match), then calls `backtrack(8)`.
+- `backtrack(8)` is the base case and returns `True`.
+- `backtrack(0)` returns `True` immediately. It never needs to try `"code"` at index `0`; the problem only asks whether **a** segmentation exists, and one has already been found.
+- If the `"leet"` branch had failed, the loop would try `"code"` at index `0` (mismatch) and then cache `False` for index `0`. A failed word at index `0` is not cached as a separate state; only the whole suffix question is.
+
+Index `0` is also not a repeated state in this problem. Recursion only moves forward (`k > i`), so no deeper path comes back to index `0`. The cache earns its keep at intermediate indices reachable by different word sequences. The `"leetcode"` example has one successful path and no repeated state; the `"aaaaa"` example is where index `3` is reached twice.
+
+If the problem asked to count all segmentations or reconstruct the words, the early return would have to change: counting would sum every successful branch, and reconstruction would store the chosen word for a successful index. The boolean cache is enough only because the question is existential.
+
 ### What memoization does to the base and exponent
 
 The decision tree has branching factor at most `m` and depth at most `n`. That is where `m^n` comes from: `m` is the base, and `n` is the exponent.
