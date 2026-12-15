@@ -77,6 +77,11 @@
 - [Moving a pointer before recording the area](#moving-a-pointer-before-recording-the-area)
 - [Calling a greedy move safe without a dominance proof](#calling-a-greedy-move-safe-without-a-dominance-proof)
 - [Assuming a greedy algorithm always finds the global optimum](#assuming-a-greedy-algorithm-always-finds-the-global-optimum)
+- [Generating every substring before checking the dictionary](#generating-every-substring-before-checking-the-dictionary)
+- [Mutating the current index while matching a word](#mutating-the-current-index-while-matching-a-word)
+- [Returning false on the first word mismatch](#returning-false-on-the-first-word-mismatch)
+- [Indexing past the end while matching a dictionary word](#indexing-past-the-end-while-matching-a-dictionary-word)
+- [Caching the matched word instead of the remaining index](#caching-the-matched-word-instead-of-the-remaining-index)
 
 ## Forgetting the stack check when popping
 
@@ -1571,3 +1576,136 @@ Greedy is the fastest of the three when it is valid, because it makes one pass o
 A useful test: can you write the inequality or exchange argument that shows the discarded choice can never be part of a better answer? If not, the greedy move is a guess.
 
 See [Coin Change](./52-coin-change/), [Container With Most Water](./55-container-with-most-water/), and [Greedy Elimination](./techniques/greedy-elimination.md).
+
+## Generating every substring before checking the dictionary
+
+The brute-force first idea is to generate every substring and check whether it is a dictionary word:
+
+```python
+for i in range(n):
+    for j in range(i + 1, n + 1):
+        if s[i:j] in word_set:
+            ...
+```
+
+Most substrings are not words. For `s = "leetcode"` with `wordDict = ["leet", "code"]`, this checks `"l"`, `"le"`, `"lee"`, `"leet"`, `"leetc"`, `"leetcod"`, `"leetcode"`, and every substring starting at every other index.
+
+Flip the loops: at the current index, try only the dictionary words.
+
+```python
+for word in wordDict:
+    if s.startswith(word, i):
+        ...
+```
+
+Now every candidate comes from the dictionary instead of from all possible substrings.
+
+See [Word Break](./56-word-break/).
+
+## Mutating the current index while matching a word
+
+The current index `i` is where the remaining suffix starts. Each dictionary word must be tested from that same starting point.
+
+```python
+for word in wordDict:
+    k = i                 # each attempt starts here
+    for char in word:
+        if k < n and s[k] == char:
+            k += 1
+        else:
+            break
+```
+
+Incrementing `i` directly is wrong:
+
+```python
+for word in wordDict:
+    for char in word:
+        if i < n and s[i] == char:
+            i += 1        # wrong: next word starts after the failed attempt
+        else:
+            break
+```
+
+After one word fails partway through, `i` has moved into the middle of the string. The next dictionary word is tried from the wrong position, so valid segmentations are missed. Keep the outer index fixed and use a local `k` for the match.
+
+See [Word Break](./56-word-break/).
+
+## Returning false on the first word mismatch
+
+A character mismatch only means **one dictionary word** does not match at this position. It does not mean the whole position is impossible.
+
+```python
+for word in wordDict:
+    k = i
+    for char in word:
+        if k < n and s[k] == char:
+            k += 1
+        else:
+            return False     # wrong: abandons every remaining word
+    else:
+        if backtrack(k):
+            return True
+```
+
+Use `break` to leave the inner character loop, then let the outer `for word in wordDict` loop try the next word:
+
+```python
+for word in wordDict:
+    k = i
+    for char in word:
+        if k < n and s[k] == char:
+            k += 1
+        else:
+            break
+    else:
+        if backtrack(k):
+            return True
+```
+
+The inner loop's `else` runs only when no break happened, meaning the entire word matched.
+
+Returning `False` is only correct after every dictionary word has been tried and none led to a successful segmentation.
+
+See [Word Break](./56-word-break/).
+
+## Indexing past the end while matching a dictionary word
+
+A dictionary word can be longer than the remaining suffix. Guard the index before reading `s[k]`:
+
+```python
+for char in word:
+    if k < n and s[k] == char:
+        k += 1
+    else:
+        break
+```
+
+Without `k < n`, `s[k]` raises `IndexError` once `k` reaches `n` and the word still has characters left. For example, matching `"code"` at index `7` of an 8-character string reads past the end.
+
+The guard also handles the case `k == n` with a word that still has characters: the word is longer than the suffix, so it cannot match.
+
+See [Word Break](./56-word-break/).
+
+## Caching the matched word instead of the remaining index
+
+The state is the current index `i`:
+
+```text
+can s[i:] be segmented?
+```
+
+It does not matter which words were used to reach `i`. The words before `i` are already consumed, and dictionary words can be reused.
+
+Caching by word, by path, or by the previous choice misses the repeated state. For `s = "aaaaa"` and `wordDict = ["a", "aa"]`, both `"a" + "aa"` and `"aa" + "a"` reach index `3`; both need to solve the same suffix `s[3:] = "aa"`.
+
+Cache a boolean per index:
+
+```python
+if i in cache:
+    return cache[i]
+```
+
+The boolean records whether the suffix is segmentable, not which word matched. If the problem also asked for the actual segmentation, a separate table could store the chosen word.
+
+See [Word Break](./56-word-break/).
