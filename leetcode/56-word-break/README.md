@@ -254,6 +254,8 @@ If a successful path finishes first, the cache may still be populated while it u
 
 Memoization also does not make every backtracking problem automatically fast. It helps when many paths converge on the same states. In Word Break, the state is just an index, so there are only `n + 1` distinct states; that is what makes the reduction effective.
 
+See [expecting memoization to show up on a successful first path](../common-mistakes.md#expecting-memoization-to-show-up-on-a-successful-first-path).
+
 ### What the cache stores
 ### What the cache stores
 

@@ -84,6 +84,7 @@
 - [Caching the matched word instead of the remaining index](#caching-the-matched-word-instead-of-the-remaining-index)
 - [Confusing a word choice with the DP state](#confusing-a-word-choice-with-the-dp-state)
 - [Caching an index as false before exhausting every word](#caching-an-index-as-false-before-exhausting-every-word)
+- [Expecting memoization to show up on a successful first path](#expecting-memoization-to-show-up-on-a-successful-first-path)
 
 ## Forgetting the stack check when popping
 
@@ -1760,5 +1761,35 @@ For `s = "leetcode"` and `wordDict = ["code", "leet"]`, the first choice `"code"
 The same rule applies to `True`: return as soon as **one** choice succeeds, but return `False` only when the entire choice loop finishes without a success.
 
 `cache[i] = False` means "every dictionary choice from this index failed." A single failed choice is just a failed transition.
+
+See [Word Break](./56-word-break/).
+
+## Expecting memoization to show up on a successful first path
+
+A cache is only read when the search reaches a state that was already computed. If the first path succeeds, the function returns `True` immediately and never explores the alternative paths that would revisit a state.
+
+For `s = "leetcode"` and `wordDict = ["leet", "code"]`:
+
+```text
+0 -> "leet" -> 4 -> "code" -> 8 -> True
+```
+
+No index is visited twice, so no cache hit happens. The cache is written while the recursion unwinds (`cache[8] = True`, `cache[4] = True`), but it is never read.
+
+Even `s = "aaaaa"` with `wordDict = ["a", "aa"]` has two paths to index `3` in the full decision tree. The all-`"a"` path succeeds first and returns before the `"aa"` branch is tried, so it also shows no cache hit.
+
+To observe cache reads, use a case that fails and forces backtracking. With `s = "aaaaab"` and `wordDict = ["a", "aa", "aaa"]`:
+
+- At index `5`, the suffix is `"b"`.
+- Trying `"a"`, `"aa"`, and `"aaa"` all fail.
+- Only after all choices fail is `cache[5] = False` written.
+- Other paths that reach index `5` read `cache[5]` and return `False` immediately.
+
+Two rules:
+
+- `cache[i] = True` is recorded when **one** choice leads to a solution.
+- `cache[i] = False` is recorded only after **all** choices fail.
+
+Memoization helps when many paths converge on the same states. Word Break has only `n + 1` possible indices, so at most `n + 1` states are expanded. A successful example does not show the speedup because success can short-circuit the alternatives.
 
 See [Word Break](./56-word-break/).
