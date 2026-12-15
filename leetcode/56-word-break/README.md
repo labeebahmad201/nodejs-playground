@@ -60,6 +60,19 @@ There are `O(n^2)` substrings, and the dictionary contains only a tiny fraction 
 
 This is **overgeneration**: producing every possible candidate and then asking whether it happens to be in the dictionary. The dictionary is small and explicit; use it to generate candidates instead.
 
+### Overgeneration in numbers
+
+For `s = "leetcode"` (`n = 8`) and `wordDict = ["leet", "code"]` (`m = 2`):
+
+| Approach | What it examines | Count |
+| --- | --- | ---: |
+| Generate all substrings | Every `s[i:j]` with `i < j` | `n(n + 1) / 2 = 36` substrings, only 2 of which are words |
+| Dictionary-driven | Every dictionary word at each reachable index | 2 words at index 0, 2 words at index 4 = 4 word checks, 2 matches |
+
+Even a recursive version that starts only at reachable indices still checks every prefix of the remaining suffix: 8 prefixes at index 0 (`"l"` through `"leetcode"`) and 4 at index 4 (`"c"` through `"code"`) = 12 substrings. The dictionary has only 2 words. Most of those substring checks can never succeed.
+
+With `m` dictionary words, the dictionary-driven approach performs at most `m` word checks per reachable index. It does not materialize the `O(n^2)` possible substrings.
+
 ## Flip the loops: try dictionary words at the current index
 
 Instead of generating every substring and checking the dictionary:
@@ -206,6 +219,46 @@ cache[i] = can s[i:] be segmented using wordDict?
 ```
 
 It does not store which word matched, because the problem only asks whether a segmentation exists. If the problem also asked for the actual segmentation, a second table could store the chosen word for each successful index.
+
+### What memoization does to the base and exponent
+
+The decision tree has branching factor at most `m` and depth at most `n`. That is where `m^n` comes from: `m` is the base, and `n` is the exponent.
+
+Memoization changes neither `m` nor `n`:
+
+- each expanded state still tries up to `m` words;
+- a successful path can still have depth `n` (for example, `n` single-character words).
+
+What changes is **how many times each state is expanded**. In the tree, the same index appears in many different subtrees. Memoization merges all of those nodes into one state. There are only `n + 1` possible indices, so at most `n + 1` states are expanded.
+
+For the concrete repeated-state example `s = "a" * n` with `wordDict = ["a", "aa"]`:
+
+```text
+without memo:  T(n) = T(n - 1) + T(n - 2)  ->  O(phi^n), phi ~ 1.618
+with memo:     n + 1 states, 2 words each   ->  O(n) word checks
+```
+
+The naive tree is exponential with base `phi`, not even `2`; `2^n` is just an upper bound. Memoization removes the repeated subtrees. The number of expanded states becomes `n + 1`.
+
+With maximum word length `L`, the memoized work is:
+
+```text
+expanded states           <= n + 1
+word checks per state     <= m
+character checks per word <= L
+
+total                     <= (n + 1) * m * L = O(n * m * L)
+```
+
+The `m^n` multiplication is gone because the duplicate subtrees are no longer expanded. The cost becomes **states × choices × comparison length**, not **choices ^ depth**. The recursive depth can still be `n`; the number of nodes that are actually processed is no longer exponential.
+
+For example, with `n = 20`, `m = 3`, `L = 3`:
+
+```text
+naive upper bound:  3^20 = 3,486,784,401 paths
+memoized bound:     (20 + 1) * 3 = 63 word checks
+                    at most 63 * 3 = 189 character comparisons
+```
 
 ### Why the repeated state happens
 

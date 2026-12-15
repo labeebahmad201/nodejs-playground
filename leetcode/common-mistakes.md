@@ -1588,7 +1588,7 @@ for i in range(n):
             ...
 ```
 
-Most substrings are not words. For `s = "leetcode"` with `wordDict = ["leet", "code"]`, this checks `"l"`, `"le"`, `"lee"`, `"leet"`, `"leetc"`, `"leetcod"`, `"leetcode"`, and every substring starting at every other index.
+Most substrings are not words. For `s = "leetcode"` with `wordDict = ["leet", "code"]`, this checks `"l"`, `"le"`, `"lee"`, `"leet"`, `"leetc"`, `"leetcod"`, `"leetcode"`, and every substring starting at every other index. A full all-substrings pass checks `n(n + 1) / 2 = 36` substrings for this 8-character string, while the dictionary has only 2 words; the dictionary-driven version does 4 word checks.
 
 Flip the loops: at the current index, try only the dictionary words.
 
