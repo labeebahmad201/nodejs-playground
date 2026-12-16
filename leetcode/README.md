@@ -41,6 +41,7 @@ The DSA track is deliberately separate from the topic notes: this is timed pract
 | 29 | 153 | [Find Minimum in Rotated Sorted Array](https://leetcode.com/problems/find-minimum-in-rotated-sorted-array/) | Compare mid to the right end | [11-find-minimum-in-rotated-sorted-array/](./11-find-minimum-in-rotated-sorted-array) ↻↻↻ |
 | 30 | 155 | [Min Stack](https://leetcode.com/problems/min-stack/) | Derived state + history | [01-min-stack/](./01-min-stack) ↻ |
 | 31 | 167 | [Two Sum II - Input Array Is Sorted](https://leetcode.com/problems/two-sum-ii-input-array-is-sorted/) | Binary search the complement to the right | [34-two-sum-ii-input-array-is-sorted/](./34-two-sum-ii-input-array-is-sorted) |
+| 57 | 198 | [House Robber](https://leetcode.com/problems/house-robber/) | Prefix DP: rob this house + best up to i-2, or skip and keep best up to i-1 | [57-house-robber/](./57-house-robber) |
 | 32 | 200 | [Number of Islands](https://leetcode.com/problems/number-of-islands/) | BFS flood fill from each unvisited land cell | [39-number-of-islands/](./39-number-of-islands) |
 | 33 | 206 | [Reverse Linked List](https://leetcode.com/problems/reverse-linked-list/) | In-place pointer rewiring | [06-reverse-linked-list/](./06-reverse-linked-list) |
 | 34 | 207 | [Course Schedule](https://leetcode.com/problems/course-schedule/) | Directed cycle detection with a path-local DFS and safe memoization | [47-course-schedule/](./47-course-schedule) |

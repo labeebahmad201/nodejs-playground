@@ -85,6 +85,11 @@
 - [Confusing a word choice with the DP state](#confusing-a-word-choice-with-the-dp-state)
 - [Caching an index as false before exhausting every word](#caching-an-index-as-false-before-exhausting-every-word)
 - [Expecting memoization to show up on a successful first path](#expecting-memoization-to-show-up-on-a-successful-first-path)
+- [Taking the largest house first](#taking-the-largest-house-first)
+- [Assuming the answer is the better of the even and odd sums](#assuming-the-answer-is-the-better-of-the-even-and-odd-sums)
+- [Reading dp at a negative index for the house two steps back](#reading-dp-at-a-negative-index-for-the-house-two-steps-back)
+- [Adding the house two steps back instead of the best prefix](#adding-the-house-two-steps-back-instead-of-the-best-prefix)
+- [Treating the skip branch as robbing the previous house](#treating-the-skip-branch-as-robbing-the-previous-house)
 
 ## Forgetting the stack check when popping
 
@@ -1793,3 +1798,101 @@ Two rules:
 Memoization helps when many paths converge on the same states. Word Break has only `n + 1` possible indices, so at most `n + 1` states are expanded. A successful example does not show the speedup because success can short-circuit the alternatives.
 
 See [Word Break](./56-word-break/).
+
+## Taking the largest house first
+
+Greedy takes the largest house, marks its neighbours unavailable, and repeats. That minimises nothing globally: the blocked neighbours can be worth more together than the house that blocked them.
+
+```text
+nums = [1, 1, 2, 4, 3]
+
+greedy:  4 + 1 = 5
+optimal: 1 + 2 + 3 = 6
+```
+
+The `4` at index `3` blocks the `2` at index `2` and the `3` at index `4`, which are worth `5` together. The greedy total can only add the `1` at index `0` or `1`.
+
+A passing example does not validate the rule. `[1, 2, 3, 1]` gives greedy `3 + 1 = 4`, which equals the optimal answer, so it hides the problem. `[1, 1, 2, 4, 3]` exposes it. One counterexample is enough to reject the greedy rule; a proof of dominance would be needed to accept it.
+
+See [House Robber](./57-house-robber/) and [Greedy Elimination](./techniques/greedy-elimination.md).
+
+## Assuming the answer is the better of the even and odd sums
+
+Non-adjacent does not mean same parity. A valid selection can skip a house and switch parity:
+
+```text
+nums = [2, 1, 1, 2]
+
+even indices: 2 + 1 = 3
+odd indices:  1 + 2 = 3
+optimal:      2 + 2 = 4   (indices 0 and 3)
+```
+
+The two houses at indices `0` and `3` are not adjacent, even though they have different parities. Comparing the two parity sums misses selections that skip across the street.
+
+The DP considers every valid prefix selection, not two fixed parity classes.
+
+See [House Robber](./57-house-robber/).
+
+## Reading dp at a negative index for the house two steps back
+
+The recurrence needs `dp[i - 2]`, but the first two houses do not have a house two steps back. Indexing without a guard is unsafe in Python:
+
+```python
+rob = nums[i] + dp[i - 2]   # wrong for i < 2
+```
+
+At `i = 0` with a one-element list, `dp[-2]` raises `IndexError`. At `i = 1`, `dp[-1]` reads the **last** element of the list instead of raising. The table is usually initialized to zeros, so the wrong read can accidentally produce the right value and hide the bug.
+
+Make the base case explicit:
+
+```python
+rob = nums[i] + (dp[i - 2] if i >= 2 else 0)
+```
+
+The `0` means "no houses available," which is valid because every house has non-negative cash.
+
+See [House Robber](./57-house-robber/).
+
+## Adding the house two steps back instead of the best prefix
+
+The rob branch needs the **best total** from houses `0..i - 2`, not the single house at `i - 2`:
+
+```python
+rob = nums[i] + (nums[i - 2] if i >= 2 else 0)   # wrong
+rob = nums[i] + (dp[i - 2] if i >= 2 else 0)     # right
+```
+
+For `nums = [1, 1, 2, 4, 3]` at `i = 4`:
+
+```text
+wrong: 3 + nums[2] = 3 + 2 = 5
+right: 3 + dp[2]   = 3 + 3 = 6
+```
+
+`dp[2]` is `3`, the total for houses `0` and `2`. The current house can be paired with both of them, not just with house `2`. The same distinction applies to the skip branch: `dp[i - 1]` is the best prefix, not `nums[i - 1]`.
+
+See [House Robber](./57-house-robber/).
+
+## Treating the skip branch as robbing the previous house
+
+`dp[i - 1]` is the best total from houses `0..i - 1`. It may or may not include house `i - 1`. Replacing it with `nums[i - 1]` discards the earlier houses that the prefix had already selected:
+
+```python
+skip = nums[i - 1]   # wrong
+skip = dp[i - 1]     # right
+```
+
+For `nums = [100, 100, 100, 0]`, the table is:
+
+```text
+dp[0] = 100
+dp[1] = 100
+dp[2] = max(100 + dp[0], dp[1]) = 200   # houses 0 and 2
+```
+
+At `i = 3`, the rob branch is `0 + dp[1] = 100`, while the skip branch is `dp[2] = 200`. Using `nums[2] = 100` as the skip value gives `max(100, 100) = 100`, losing the 200.
+
+The skip branch means "keep the best answer so far," not "rob the house immediately before this one."
+
+See [House Robber](./57-house-robber/).
