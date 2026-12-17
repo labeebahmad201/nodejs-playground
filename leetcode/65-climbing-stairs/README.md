@@ -49,16 +49,20 @@ For `n = 3`, the ways are:
 
 `1 + 2` and `2 + 1` are different because the order of the moves is different. This is a count of **sequences**, not a count of combinations of step sizes.
 
-## The last-move recurrence
+## The intuition: step `k` is reached from step `k - 1` or step `k - 2`
 
-Let `ways(k)` be the number of complete ways to reach step `k`.
+Ask how you can land on step `k`. The final move is either a `1`-step or a `2`-step:
 
-To reach step `k`, look at the last move:
+- If the final move is a `1`-step, you must have been standing on step `k - 1`.
+- If the final move is a `2`-step, you must have been standing on step `k - 2`.
 
-- The last move was `1`, so the previous position was step `k - 1`. There are `ways(k - 1)` such paths.
-- The last move was `2`, so the previous position was step `k - 2`. There are `ways(k - 2)` such paths.
+These are the only two predecessor positions; no other earlier step can land on `k` in one allowed move.
 
-Those two sets are disjoint: a path cannot end with both a 1-step and a 2-step. They also cover every possible path, because every path ends with one of those moves. Therefore:
+Now count complete ways, not just positions. Suppose there are `ways(k - 1)` ways to reach step `k - 1`. Each of those complete ways can be extended with one final `1`-step to reach step `k`, so they contribute `ways(k - 1)` complete ways to `k`. Likewise, each of the `ways(k - 2)` ways to reach step `k - 2` can be extended with one final `2`-step, contributing `ways(k - 2)`.
+
+If there are two ways to reach step `k - 1`, both of those ways can use that final step to `k`. We are not adding the last moves themselves; we are extending every existing path to the predecessor position.
+
+The two groups cannot overlap because one ends in a `1`-step and the other ends in a `2`-step. They cover every path because every last move is `1` or `2`. Therefore:
 
 ```text
 ways(k) = ways(k - 1) + ways(k - 2)    for k >= 3
@@ -78,7 +82,17 @@ step k:  1  2  3  4  5  6
 ways(k): 1  2  3  5  8  13
 ```
 
-For `n = 3`, this gives `ways(2) + ways(1) = 2 + 1 = 3`.
+For `n = 3`:
+
+```text
+ways(2) = 2   # [1+1], [2]
+  extend each with a 1-step -> [1+1+1], [2+1]   (2 ways)
+
+ways(1) = 1   # [1]
+  extend it with a 2-step  -> [1+2]            (1 way)
+
+total: 2 + 1 = 3
+```
 
 ## Mapping the recurrence to the code
 
@@ -185,4 +199,4 @@ With `F(1) = 1` and `F(2) = 1`, the relationship is `ways(n) = F(n + 1)`. Starti
 
 ## To remember
 
-A complete climb is a sequence, not a set of intermediate stops. The last move is either `1` from step `n - 1` or `2` from step `n - 2`, so `ways(n) = ways(n - 1) + ways(n - 2)`. Start with `ways(1) = 1` and `ways(2) = 2`, store the values in `dp`, and return `dp[n - 1]`. The cost is `O(n)` time and `O(n)` space, reducible to `O(1)` space with two rolling variables.
+A complete climb is a sequence, not a set of intermediate stops. Every way to step `n - 1` can be extended by a final `1`-step, and every way to step `n - 2` can be extended by a final `2`-step, so `ways(n) = ways(n - 1) + ways(n - 2)`. Start with `ways(1) = 1` and `ways(2) = 2`, store the values in `dp`, and return `dp[n - 1]`. The cost is `O(n)` time and `O(n)` space, reducible to `O(1)` space with two rolling variables.
