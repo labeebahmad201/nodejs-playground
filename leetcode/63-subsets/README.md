@@ -26,6 +26,23 @@ The constraints are `1 <= nums.length <= 10`, `-10 <= nums[i] <= 10`, and all el
 
 The output order is not part of the problem. The include-first code below records the subsets in a different order from the example, which is still accepted.
 
+## The choices are derived, not universal
+
+Backtracking is not a fixed recipe of “take the input numbers and recurse.” The numbers are the data; the choices are the decisions that build one candidate. Those decisions change from problem to problem.
+
+For Subsets, one output is enough to discover them: `[]`. It is not a special case bolted onto the answer. It is the result of excluding every element. `[1,2,3]` is the result of including every element. `[1,3]` shows that `2` can be excluded while later elements are still considered. Together those outputs say: for each element, independently, choose include or exclude.
+
+A tempting model that starts from the values is “choose the next number to add.” That describes ordered selections or permutations, not subsets: it naturally builds sequences, but it does not express the independent decision to leave an element out while continuing to later ones. The output, not the array alone, tells you what the branch should be.
+
+Other problems use the same recursive skeleton with different choices:
+
+- [Generate Parentheses](../14-generate-parentheses/) chooses the next character, `(` or `)`, subject to the balance and budget.
+- [Word Break](../56-word-break/) chooses a dictionary word that matches at the current index.
+- A permutation problem chooses the next unused element.
+- A combination-sum problem chooses the next coin, with reuse.
+
+So the first question in a backtracking solution is not “what do I recurse on?” but “what repeated decision produces exactly one candidate?” Once that decision is named, `i` is its position: here, the next element whose membership is undecided.
+
 ## One binary decision per element
 
 For each `nums[i]`, there are exactly two possibilities:
@@ -205,4 +222,4 @@ This has the same `O(n * 2^n)` time and output size, with `O(n)` space for the c
 
 ## To remember
 
-At each index `i`, make two decisions about `nums[i]`: include it, recurse, then pop; or exclude it and recurse. Both branches advance to `i + 1` because the element is decided either way. When `i == n`, all elements have been decided, so copy the current path into the answer. The recursion tree has `2^n` leaves and costs `O(n * 2^n)` time and output space, with `O(n)` auxiliary space.
+The choices are derived from the output, not universal: here every element gets an independent include/exclude decision. At each index `i`, make that decision, recurse, and undo the include before the exclude branch. Both branches advance to `i + 1` because the element is decided either way. When `i == n`, all elements have been decided, so copy the current path into the answer. The recursion tree has `2^n` leaves and costs `O(n * 2^n)` time and output space, with `O(n)` auxiliary space.
