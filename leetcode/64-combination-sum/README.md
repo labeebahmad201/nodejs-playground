@@ -200,22 +200,25 @@ The constraints guarantee `candidates[i] >= 2`. If zero were allowed, adding it 
 
 - **Depth:** at most `d = floor(T / m)` choices.
 - **Branching:** at most `n` candidate choices per node.
-- **Recursion-tree nodes:** at most `1 + n + n^2 + ... + n^d`, which is `O(n^(d + 1))`.
-- **Time:** `O(n^(T/m + 1))` as a worst-case upper bound. The exponent depends on the target divided by the smallest candidate, not on `n` alone.
-- **Valid combinations:** say there are `C` of them. Copying and emitting them costs `O(C * d)`, because each combination has at most `d` elements.
+- **Recursion-tree nodes:** at most `1 + n + n^2 + ... + n^d`. For `n > 1`, this is `O(n^(d + 1))`; for `n = 1`, the tree is a single chain of depth `d`, so the search is `O(d)`.
+- **Search time:** `O(n^(d + 1))`, equivalently `O(n^(T/m + 1))`, as a worst-case upper bound for `n > 1`. This counts recursive calls, not copying.
+- **Copy/emit time:** if there are `C` valid combinations, `path.copy()` at each recorded leaf costs `O(C * d)`, because each combination has at most `d` elements.
+- **Total time:** `O(n^(d + 1) + C * d)`. The copy cost is a separate term; it is not included in the search bound.
+- **Coarser bound without `C`:** since `C <= n^d`, the total is at most `O(n^(d + 1) + d * n^d) = O(n^d * (n + d))`, which is also `O(d * n^(d + 1))` for `d >= 1`.
 - **Output space:** `O(C * d)`.
 - **Recursion stack and current path:** `O(d)` each.
 - **Auxiliary space excluding the output:** `O(d)`.
 
-The search bound is loose because many branches are pruned and different nodes have different numbers of available candidates. It is still the useful bound: it explains why "unlimited" reuse is finite.
+The search bound is loose because many branches are pruned and different nodes have different numbers of available candidates. It is still the useful bound: it explains why "unlimited" reuse is finite. The copy term is separate and depends on how many valid combinations are actually emitted.
 
 For `candidates = [2,3,6,7]` and `target = 7`:
 
 - `n = 4`, `m = 2`, `d = floor(7 / 2) = 3`.
-- The upper bound is `O(4^(3 + 1)) = O(4^4) = O(256)` calls.
-- This implementation visits 28 calls and records 2 combinations: `[2,2,3]` and `[7]`.
+- The search upper bound is `O(4^(3 + 1)) = O(4^4) = O(256)` calls.
+- This implementation visits 28 search calls and records 2 combinations: `[2,2,3]` and `[7]`.
+- The copy work is separate: `[2,2,3]` copies 3 elements and `[7]` copies 1, for 4 element copies total. The total time includes both the 28 search calls and this `O(C * d)` copy cost.
 
-The bound is intentionally loose, but the shape is right: four candidate choices at each level, with depth capped by the target.
+The bound is intentionally loose, but the shape is right: four candidate choices at each level, with depth capped by the target. The copy term is not part of the `O(n^(d + 1))` search bound.
 
 ### Compared with Subsets
 
@@ -227,8 +230,9 @@ The bound is intentionally loose, but the shape is right: four candidate choices
 | Order | not part of the problem | ignored; canonicalized by nondecreasing index |
 | Depth | `n` | at most `floor(T / m)` |
 | Branching | `2` | at most `n` |
-| Time | `O(n * 2^n)` including copies | `O(n^(T/m + 1))` upper bound |
-| Copy cost | `O(n)` per subset | `O(d)` per combination |
+| Search time | `O(2^n)` calls | `O(n^(d + 1))` upper bound |
+| Copy/output cost | `O(n * 2^n)` total | `O(C * d)` for `C` combinations |
+| Total time | `O(n * 2^n)` | `O(n^(d + 1) + C * d)` |
 
 Subsets has a fixed depth because every element is decided exactly once. Combination Sum has a depth controlled by the target and the smallest candidate because a path can keep adding values until the sum reaches the target.
 
@@ -252,4 +256,4 @@ Subsets has a fixed depth because every element is decided exactly once. Combina
 
 ## To remember
 
-The output is a multiset, so the choices are "which candidate comes next, and may I choose it again?" Keep the path's candidate indices nondecreasing with `start_index`; call `dfs(i, ...)` to allow reuse; prune when the sum exceeds the target; record a copy when it equals the target. The target and the smallest candidate cap the recursion depth at `floor(target / min(candidates))`, which is why the cost is `O(n^(target/min + 1))` as an upper bound rather than anything involving infinite reuse.
+The output is a multiset, so the choices are "which candidate comes next, and may I choose it again?" Keep the path's candidate indices nondecreasing with `start_index`; call `dfs(i, ...)` to allow reuse; prune when the sum exceeds the target; record a copy when it equals the target. The target and the smallest candidate cap the recursion depth at `d = floor(target / min(candidates))`. The search is `O(n^(d + 1))`, and copying the `C` valid combinations adds `O(C * d)`, so total time is `O(n^(d + 1) + C * d)` with `O(d)` auxiliary space.
