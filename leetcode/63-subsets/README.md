@@ -167,14 +167,20 @@ The copy is shallow, which is enough because the elements are integers. If the e
 
 Let `n = len(nums)`.
 
-- **Leaves:** `2^n` subsets.
-- **Recursive calls:** the full binary tree has `2^(n+1) - 1` calls, which is `O(2^n)`.
-- **Copying at each leaf:** a subset can contain up to `n` elements, so all copies together cost `O(n * 2^n)`.
-- **Time:** `O(n * 2^n)`. The traversal itself is `O(2^n)`; the copy and the output size dominate by a factor of `n`.
+It is tempting to multiply "`n` steps per path" by "`2^n` leaves" and call the traversal `O(n * 2^n)`. That counts shared prefixes multiple times. Each root-to-leaf path does make `n` include/exclude decisions, but DFS walks a shared prefix once, not once per leaf.
+
+- **Depth of each path:** `n` decisions, from `i = 0` to `i = n`.
+- **Leaves:** `2^n` complete subsets.
+- **Recursive calls:** the full binary tree has `2^(n+1) - 1` calls, so `O(2^n)`. Each call and edge is visited once; the tree is not traversed once per leaf.
+- **Path updates:** one `append` and one `pop` per internal node, each `O(1)`, so `O(2^n)` total.
+- **Copying at each leaf:** `subset.copy()` costs the current subset size. Summing over all subsets, each of the `n` elements appears in half of the `2^n` subsets, so the total copied elements is `n * 2^(n - 1) = Θ(n * 2^n)`.
+- **Time:** `O(n * 2^n)`. The traversal itself is `O(2^n)`; the factor of `n` comes from copying and emitting each subset, which is also the total output size.
 - **Recursion stack:** `O(n)`.
 - **Current subset:** `O(n)`.
-- **Output:** `2^n` subsets, totaling `O(n * 2^n)` elements.
+- **Output:** `2^n` lists containing `n * 2^(n - 1)` elements total, so `Θ(n * 2^n)`.
 - **Auxiliary space excluding the output:** `O(n)`.
+
+If the task were only to traverse the decision tree without recording each leaf's list, it would be `O(2^n)` time and `O(n)` stack space. The `n * 2^n` bound is about producing the answer.
 
 The constraints allow `n <= 10`, so `2^10 = 1024` subsets and `n * 2^n` is small.
 
