@@ -56,7 +56,7 @@ An inorder traversal visits:
 left subtree -> node -> right subtree
 ```
 
-Combining those two facts means the values come out in ascending order. The kth value emitted by an inorder traversal is therefore the kth smallest value in the tree.
+Combining those two facts means the values come out in ascending order. The kth value emitted by an inorder traversal is therefore the kth smallest value in the tree. The ordering is global: every value in the left subtree is less than the node, and every value in the right subtree is greater, not just the immediate children. See [confusing a BST with a heap](../common-mistakes.md#confusing-a-bst-with-a-heap).
 
 The important optimization is that the traversal does not have to finish. Once the kth value is emitted, there is no reason to visit the remaining nodes. The helper needs a way to tell its caller, “stop, the answer is already in the list.”
 

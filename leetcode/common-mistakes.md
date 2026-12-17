@@ -16,6 +16,7 @@
 - [Mixing up preorder, inorder, and postorder](#mixing-up-preorder-inorder-and-postorder)
 - [Validating a BST by comparing only parent and child](#validating-a-bst-by-comparing-only-parent-and-child)
 - [Using non-strict bounds when validating a BST](#using-non-strict-bounds-when-validating-a-bst)
+- [Confusing a BST with a heap](#confusing-a-bst-with-a-heap)
 - [Using one global visited set for directed cycle detection](#using-one-global-visited-set-for-directed-cycle-detection)
 - [Re-exploring courses that are already known to be finishable](#re-exploring-courses-that-are-already-known-to-be-finishable)
 - [Initializing indegrees only for courses that appear in prerequisites](#initializing-indegrees-only-for-courses-that-appear-in-prerequisites)
@@ -386,6 +387,42 @@ The left child of `2` must be in `(-inf, 2)`, so another `2` is invalid. With `n
 Use `low < node.val < high`. The same rule applies in the in-order alternative: reject `node.val <= previous`.
 
 In [Validate Binary Search Tree](./50-validate-binary-search-tree/), strict comparisons are what reject duplicates.
+
+## Confusing a BST with a heap
+
+A heap and a BST both impose an ordering, but not the same one.
+
+- In a **min-heap**, every descendant is greater than its parent. Both the left and right subtrees contain only larger values.
+- In a **max-heap**, every descendant is smaller than its parent. Both subtrees contain only smaller values.
+- In a **BST**, the split is directional: every value in the **left** subtree is less than the node, and every value in the **right** subtree is greater. It is not true that both subtrees are greater, or that both are smaller.
+
+```text
+valid BST:
+        10
+       /  \
+      5    15
+     / \     \
+    2   7     20
+
+left of 10:  every value < 10
+right of 10: every value > 10
+```
+
+The ordering is also global, not just a comparison with the immediate children. A node must satisfy every ancestor's bound. Checking only `left.val < node.val < right.val` can pass while a deeper node violates an ancestor:
+
+```text
+        10
+       /  \
+      5    15
+       \
+        12
+```
+
+At `5`, the local check `12 > 5` passes, but `12` is in the left subtree of `10`, where every value must be less than `10`. The tree is not a valid BST.
+
+Nor is it true that a right-subtree node may be smaller than the root. If it is in the right subtree, it must be greater; if it is in the left subtree, it must be smaller. The constraint comes from the whole path of ancestors, not from the immediate parent alone.
+
+This is why an inorder traversal is sorted only for a valid BST: the left subtree, the node, and the right subtree must be globally ordered. In [Validate Binary Search Tree](./50-validate-binary-search-tree/), the fix is to carry an open `(low, high)` interval down the recursion. In [Kth Smallest Element in a BST](./61-kth-smallest-element-in-a-bst/), the sorted inorder order depends on that same global property.
 
 ## Using one global visited set for directed cycle detection
 
