@@ -272,6 +272,8 @@ The two operators match the two questions:
 
 This is the same search-and-verify shape as searching for a substring: try candidate positions and return true on the first verification that succeeds.
 
+For side-by-side propagation diagrams — `False` returning early and rising in Same Tree versus `True` returning early on the first match here — see [How True and False move through the recursion](../35-same-tree/README.md#how-true-and-false-move-through-the-recursion).
+
 ## Cost
 
 Let:
