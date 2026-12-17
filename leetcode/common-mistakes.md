@@ -93,6 +93,7 @@
 - [Returning sameTree immediately when the current values match](#returning-sametree-immediately-when-the-current-values-match)
 - [Forgetting to return the final dfs call](#forgetting-to-return-the-final-dfs-call)
 - [Assuming or evaluates both recursive calls](#assuming-or-evaluates-both-recursive-calls)
+- [Expecting a deep recursive return to propagate without each frame returning it](#expecting-a-deep-recursive-return-to-propagate-without-each-frame-returning-it)
 
 ## Forgetting the stack check when popping
 
@@ -2005,3 +2006,53 @@ return left or right
 That is still correct because the final answer is an `or`, but it does extra work after a left match.
 
 See [Subtree of Another Tree](./58-subtree-of-another-tree/).
+
+## Expecting a deep recursive return to propagate without each frame returning it
+
+A `return` inside a recursive call hands its value to its **immediate caller**, not directly to the root. The value climbs the stack only because each waiting frame receives the child's result and returns or combines it in turn.
+
+```text
+dfs(1) ──calls──> dfs(2) ──calls──> dfs(3)
+   ^                  ^                  │
+   │                  │                  └── returns True to dfs(2)
+   │                  └───────────────────── dfs(2) must return it
+   └──────────────────────────────────────── dfs(1) must return it
+```
+
+This chain works:
+
+```python
+def dfs(node):
+    if node is None:
+        return False
+    if node.val == target:
+        return True
+    return dfs(node.left) or dfs(node.right)
+```
+
+A `True` five levels down reaches the root without any global flag. Each frame makes at most one `return`, so each frame passes exactly one boolean to its parent. The same happens with `and` in Same Tree:
+
+```python
+return self.sameTree(p.left, q.left) and self.sameTree(p.right, q.right)
+```
+
+Here each frame combines the two booleans it received from its children into one boolean for its own caller. Short-circuiting does not break the propagation: `and`/`or` selects one boolean, and the `return` sends that boolean upward.
+
+The chain breaks as soon as one frame ignores a child's result:
+
+```python
+def dfs(node):
+    ...
+    dfs(node.left)      # return value discarded
+    dfs(node.right)     # return value discarded
+    return False        # children's results were never used
+```
+
+A function that simply falls off the end returns `None` instead. This is why [forgetting to return the final dfs call](#forgetting-to-return-the-final-dfs-call) turns a `True` from deep in the tree into `None` at the top. Any frame that is supposed to carry the answer must either return the child call directly or use its result in its own `return` expression.
+
+Returning the recursive result solves **propagation**. It does not by itself decide **when** a frame should return:
+
+- In [Same Tree](./35-same-tree/), a `False` at any position returns early and propagates upward, but a `True` at a node is valid only after both children return `True`.
+- In [Subtree of Another Tree](./58-subtree-of-another-tree/), a successful candidate returns `True` early, but a failed candidate must not return `False` early; it must continue searching the children.
+
+So the stack handles passing the boolean back through the layers automatically. The algorithm still has to choose the combining operator (`and` versus `or`) and the early-exit condition at each frame.
