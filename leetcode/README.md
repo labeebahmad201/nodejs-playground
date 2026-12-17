@@ -22,6 +22,7 @@ The DSA track is deliberately separate from the topic notes: this is timed pract
 | 10 | 33 | [Search in Rotated Sorted Array](https://leetcode.com/problems/search-in-rotated-sorted-array/) | Find the sorted half | [10-search-in-rotated-sorted-array/](./10-search-in-rotated-sorted-array) ↻↻↻ |
 | 11 | 53 | [Maximum Subarray](https://leetcode.com/problems/maximum-subarray/) | Best suffix ending here: extend it or start fresh; drop negative prefixes | [46-maximum-subarray/](./46-maximum-subarray) |
 | 12 | 56 | [Merge Intervals](https://leetcode.com/problems/merge-intervals/) | Sort by start, absorb while the next start is inside, extend with the larger end | [41-merge-intervals/](./41-merge-intervals) |
+| 60 | 57 | [Insert Interval](https://leetcode.com/problems/insert-interval/) | Sweep sorted intervals: append safe left intervals, merge while overlapping, flush the new interval | [60-insert-interval/](./60-insert-interval) |
 | 13 | 74 | [Search a 2D Matrix](https://leetcode.com/problems/search-a-2d-matrix/) | Two-level binary search | [07-search-a-2d-matrix/](./07-search-a-2d-matrix) |
 | 14 | 76 | [Minimum Window Substring](https://leetcode.com/problems/minimum-window-substring/) | Expand until every required count is met, then shrink while valid | [51-minimum-window-substring/](./51-minimum-window-substring) |
 | 15 | 84 | [Largest Rectangle in Histogram](https://leetcode.com/problems/largest-rectangle-in-histogram/) | Monotonic stack of open bars | [20-largest-rectangle-in-histogram/](./20-largest-rectangle-in-histogram) ↻↻↻ |
@@ -50,6 +51,7 @@ The DSA track is deliberately separate from the topic notes: this is timed pract
 | 36 | 215 | [Kth Largest Element in an Array](https://leetcode.com/problems/kth-largest-element-in-an-array/) | Min-heap bounded to k, evict the smallest | [38-kth-largest-element-in-an-array/](./38-kth-largest-element-in-an-array) |
 | 37 | 217 | [Contains Duplicate](https://leetcode.com/problems/contains-duplicate/) | Sort neighbours or remember with a set | [21-contains-duplicate/](./21-contains-duplicate) |
 | 38 | 226 | [Invert Binary Tree](https://leetcode.com/problems/invert-binary-tree/) | DFS: swap children, then recurse | [29-invert-binary-tree/](./29-invert-binary-tree) |
+| 61 | 230 | [Kth Smallest Element in a BST](https://leetcode.com/problems/kth-smallest-element-in-a-bst/) | Inorder traversal with an early exit; propagate the found signal up the recursion | [61-kth-smallest-element-in-a-bst/](./61-kth-smallest-element-in-a-bst) |
 | 39 | 235 | [Lowest Common Ancestor of a Binary Search Tree](https://leetcode.com/problems/lowest-common-ancestor-of-a-binary-search-tree/) | Follow BST ordering until the two targets split | [49-lowest-common-ancestor-of-a-binary-search-tree/](./49-lowest-common-ancestor-of-a-binary-search-tree) |
 | 40 | 238 | [Product of Array Except Self](https://leetcode.com/problems/product-of-array-except-self/) | Prefix and suffix products | [25-product-of-array-except-self/](./25-product-of-array-except-self) |
 | 41 | 242 | [Valid Anagram](https://leetcode.com/problems/valid-anagram/) | One signed frequency map | [23-valid-anagram/](./23-valid-anagram) |
