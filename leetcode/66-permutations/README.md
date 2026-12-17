@@ -191,6 +191,8 @@ The important property is not whether the variable is in the parameter list. It 
 
 Let `n = len(nums)`.
 
+This is the shrinking-branching leaf count: the first position has `n` choices, the next `n - 1`, and so on, giving `n!` leaves. Each leaf copies `n` values, so copying costs `n * n!`. See [Recursion Tree Complexity](../techniques/recursion-tree-complexity.md) for the general tree-counting method and [the common mistake](../common-mistakes.md#assuming-every-recursion-level-has-the-same-branching-factor) for the fixed-branching contrast.
+
 - **Leaves:** `n!` complete permutations.
 - **Nodes at depth `k`:** `n! / (n - k)!`, for `0 <= k <= n`.
 - **Work per non-leaf node:** the loop scans all `n` values and does an average `O(1)` set lookup for each.
@@ -235,6 +237,8 @@ The same backtracking skeleton appears in all three: choose, recurse, undo, then
 **Forgetting `path.pop()`.** The path grows across sibling branches, so `len(path)` no longer represents the current depth and the recursion produces wrong or missing permutations.
 
 **Adding to `path` before marking `selected`, or undoing only one of them.** The two structures must stay in sync: append and add together, then pop and remove together.
+
+**Using `n` choices at every level.** That treats every value as still available and gives `n^n` leaves. The branching factor shrinks to `n - 1`, `n - 2`, ..., `1`, so the leaf count is `n!`. See [assuming every recursion level has the same branching factor](../common-mistakes.md#assuming-every-recursion-level-has-the-same-branching-factor).
 
 **Using a monotonic `start_index`.** That is for combination problems where order is ignored. Permutations must allow an earlier index later, as in `[2,1,3]`.
 
