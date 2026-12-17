@@ -99,6 +99,7 @@
 - [Setting columns to the number of rows](#setting-columns-to-the-number-of-rows)
 - [Marking a grid cell visited after exploring it](#marking-a-grid-cell-visited-after-exploring-it)
 - [Overwriting existing trie children on insert](#overwriting-existing-trie-children-on-insert)
+- [Forgetting to undo the include choice in subset backtracking](#forgetting-to-undo-the-include-choice-in-subset-backtracking)
 
 ## Forgetting the stack check when popping
 
@@ -2239,3 +2240,22 @@ Now inserting `"ape"` after `"apple"` reuses the existing `'a'` and `'p'` nodes 
 The terminal flag is separate from node creation. Only the node at the end of the loop gets `isCompleteWord = True`; intermediate nodes represent prefixes and must keep their existing flags.
 
 See [Implement Trie (Prefix Tree)](./62-implement-trie-prefix-tree/).
+
+## Forgetting to undo the include choice in subset backtracking
+
+In subset backtracking, every element has two branches: include it or exclude it. The include branch mutates the current path. That mutation has to be undone before the exclude branch starts:
+
+```python
+subset.append(nums[i])
+dfs(i + 1)
+subset.pop()       # restore the path before the sibling branch
+dfs(i + 1)
+```
+
+Without the `pop`, the exclude branch still contains `nums[i]`. It no longer represents the decision to leave the element out; it effectively includes the element again and continues. Some subsets are recorded more than once, and subsets that exclude the element are missing.
+
+For `nums = [1, 2]`, if the path stays `[1]` after the include branch, the exclude branch for `1` records `[1]` and `[1, 2]` instead of reaching `[]` and `[2]`. With the `pop`, the path returns to `[]`, so the exclude branch can generate the other two subsets.
+
+The recursion stack restores the index and local variables automatically, but a mutable list passed through the recursion is shared across frames. Each append needs its matching pop before the sibling call, not after both calls have finished.
+
+The same rule applies in [Subsets](./63-subsets/) and other path-construction backtracking: choose, recurse, undo, then try the other choice.

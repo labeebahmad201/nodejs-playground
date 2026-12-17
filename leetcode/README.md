@@ -25,6 +25,7 @@ The DSA track is deliberately separate from the topic notes: this is timed pract
 | 60 | 57 | [Insert Interval](https://leetcode.com/problems/insert-interval/) | Sweep sorted intervals: append safe left intervals, merge while overlapping, flush the new interval | [60-insert-interval/](./60-insert-interval) |
 | 13 | 74 | [Search a 2D Matrix](https://leetcode.com/problems/search-a-2d-matrix/) | Two-level binary search | [07-search-a-2d-matrix/](./07-search-a-2d-matrix) |
 | 14 | 76 | [Minimum Window Substring](https://leetcode.com/problems/minimum-window-substring/) | Expand until every required count is met, then shrink while valid | [51-minimum-window-substring/](./51-minimum-window-substring) |
+| 63 | 78 | [Subsets](https://leetcode.com/problems/subsets/) | Include/exclude each element with backtracking; copy the path at depth `n` | [63-subsets/](./63-subsets) |
 | 15 | 84 | [Largest Rectangle in Histogram](https://leetcode.com/problems/largest-rectangle-in-histogram/) | Monotonic stack of open bars | [20-largest-rectangle-in-histogram/](./20-largest-rectangle-in-histogram) ↻↻↻ |
 | 16 | 98 | [Validate Binary Search Tree](https://leetcode.com/problems/validate-binary-search-tree/) | Carry an open `(low, high)` range down the recursion | [50-validate-binary-search-tree/](./50-validate-binary-search-tree) |
 | 17 | 100 | [Same Tree](https://leetcode.com/problems/same-tree/) | Compare shape and values together | [35-same-tree/](./35-same-tree) |
