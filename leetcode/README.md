@@ -45,6 +45,7 @@ The DSA track is deliberately separate from the topic notes: this is timed pract
 | 32 | 200 | [Number of Islands](https://leetcode.com/problems/number-of-islands/) | BFS flood fill from each unvisited land cell | [39-number-of-islands/](./39-number-of-islands) |
 | 33 | 206 | [Reverse Linked List](https://leetcode.com/problems/reverse-linked-list/) | In-place pointer rewiring | [06-reverse-linked-list/](./06-reverse-linked-list) |
 | 34 | 207 | [Course Schedule](https://leetcode.com/problems/course-schedule/) | Directed cycle detection with a path-local DFS and safe memoization | [47-course-schedule/](./47-course-schedule) |
+| 62 | 208 | [Implement Trie (Prefix Tree)](https://leetcode.com/problems/implement-trie-prefix-tree/) | Hash-map children per prefix node; reuse the path on insert and require the terminal flag for search | [62-implement-trie-prefix-tree/](./62-implement-trie-prefix-tree) |
 | 35 | 210 | [Course Schedule II](https://leetcode.com/problems/course-schedule-ii/) | Kahn's algorithm: indegrees, ready queue, and topological order | [48-course-schedule-ii/](./48-course-schedule-ii) |
 | 36 | 215 | [Kth Largest Element in an Array](https://leetcode.com/problems/kth-largest-element-in-an-array/) | Min-heap bounded to k, evict the smallest | [38-kth-largest-element-in-an-array/](./38-kth-largest-element-in-an-array) |
 | 37 | 217 | [Contains Duplicate](https://leetcode.com/problems/contains-duplicate/) | Sort neighbours or remember with a set | [21-contains-duplicate/](./21-contains-duplicate) |
