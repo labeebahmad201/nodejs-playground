@@ -296,7 +296,7 @@ The logic is identical: both `None` means this pair is fine; exactly one `None` 
 This is the **tree equality** pattern: compare the current pair, then compare the corresponding children. Many tree problems change only one of those two pieces:
 
 - For **Symmetric Tree**, compare `p.left` with `q.right` and `p.right` with `q.left` instead of the same sides.
-- For **Subtree of Another Tree**, first find a candidate root, then use the same equality check.
+- For **[Subtree of Another Tree](../58-subtree-of-another-tree/)**, first find a candidate root, then use the same equality check.
 - For a **mirror check**, the value comparison stays the same but the child pairing crosses.
 - For a **structural check only**, drop the value comparison and keep the `None` checks.
 
