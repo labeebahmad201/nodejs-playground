@@ -22,6 +22,7 @@ The DSA track is deliberately separate from the topic notes: this is timed pract
 | 10 | 33 | [Search in Rotated Sorted Array](https://leetcode.com/problems/search-in-rotated-sorted-array/) | Find the sorted half | [10-search-in-rotated-sorted-array/](./10-search-in-rotated-sorted-array) ↻↻↻ |
 | 11 | 53 | [Maximum Subarray](https://leetcode.com/problems/maximum-subarray/) | Best suffix ending here: extend it or start fresh; drop negative prefixes | [46-maximum-subarray/](./46-maximum-subarray) |
 | 12 | 56 | [Merge Intervals](https://leetcode.com/problems/merge-intervals/) | Sort by start, absorb while the next start is inside, extend with the larger end | [41-merge-intervals/](./41-merge-intervals) |
+| 60 | 57 | [Insert Interval](https://leetcode.com/problems/insert-interval/) | Sweep sorted intervals: append safe left intervals, merge while overlapping, flush the new interval | [60-insert-interval/](./60-insert-interval) |
 | 13 | 74 | [Search a 2D Matrix](https://leetcode.com/problems/search-a-2d-matrix/) | Two-level binary search | [07-search-a-2d-matrix/](./07-search-a-2d-matrix) |
 | 14 | 76 | [Minimum Window Substring](https://leetcode.com/problems/minimum-window-substring/) | Expand until every required count is met, then shrink while valid | [51-minimum-window-substring/](./51-minimum-window-substring) |
 | 15 | 84 | [Largest Rectangle in Histogram](https://leetcode.com/problems/largest-rectangle-in-histogram/) | Monotonic stack of open bars | [20-largest-rectangle-in-histogram/](./20-largest-rectangle-in-histogram) ↻↻↻ |
