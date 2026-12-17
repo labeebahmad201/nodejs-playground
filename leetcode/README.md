@@ -22,6 +22,7 @@ The DSA track is deliberately separate from the topic notes: this is timed pract
 | 10 | 33 | [Search in Rotated Sorted Array](https://leetcode.com/problems/search-in-rotated-sorted-array/) | Find the sorted half | [10-search-in-rotated-sorted-array/](./10-search-in-rotated-sorted-array) ↻↻↻ |
 | 11 | 53 | [Maximum Subarray](https://leetcode.com/problems/maximum-subarray/) | Best suffix ending here: extend it or start fresh; drop negative prefixes | [46-maximum-subarray/](./46-maximum-subarray) |
 | 12 | 56 | [Merge Intervals](https://leetcode.com/problems/merge-intervals/) | Sort by start, absorb while the next start is inside, extend with the larger end | [41-merge-intervals/](./41-merge-intervals) |
+| 60 | 57 | [Insert Interval](https://leetcode.com/problems/insert-interval/) | Sweep sorted intervals: append safe left intervals, merge while overlapping, flush the new interval | [60-insert-interval/](./60-insert-interval) |
 | 13 | 74 | [Search a 2D Matrix](https://leetcode.com/problems/search-a-2d-matrix/) | Two-level binary search | [07-search-a-2d-matrix/](./07-search-a-2d-matrix) |
 | 14 | 76 | [Minimum Window Substring](https://leetcode.com/problems/minimum-window-substring/) | Expand until every required count is met, then shrink while valid | [51-minimum-window-substring/](./51-minimum-window-substring) |
 | 15 | 84 | [Largest Rectangle in Histogram](https://leetcode.com/problems/largest-rectangle-in-histogram/) | Monotonic stack of open bars | [20-largest-rectangle-in-histogram/](./20-largest-rectangle-in-histogram) ↻↻↻ |
@@ -45,10 +46,12 @@ The DSA track is deliberately separate from the topic notes: this is timed pract
 | 32 | 200 | [Number of Islands](https://leetcode.com/problems/number-of-islands/) | BFS flood fill from each unvisited land cell | [39-number-of-islands/](./39-number-of-islands) |
 | 33 | 206 | [Reverse Linked List](https://leetcode.com/problems/reverse-linked-list/) | In-place pointer rewiring | [06-reverse-linked-list/](./06-reverse-linked-list) |
 | 34 | 207 | [Course Schedule](https://leetcode.com/problems/course-schedule/) | Directed cycle detection with a path-local DFS and safe memoization | [47-course-schedule/](./47-course-schedule) |
+| 62 | 208 | [Implement Trie (Prefix Tree)](https://leetcode.com/problems/implement-trie-prefix-tree/) | Hash-map children per prefix node; reuse the path on insert and require the terminal flag for search | [62-implement-trie-prefix-tree/](./62-implement-trie-prefix-tree) |
 | 35 | 210 | [Course Schedule II](https://leetcode.com/problems/course-schedule-ii/) | Kahn's algorithm: indegrees, ready queue, and topological order | [48-course-schedule-ii/](./48-course-schedule-ii) |
 | 36 | 215 | [Kth Largest Element in an Array](https://leetcode.com/problems/kth-largest-element-in-an-array/) | Min-heap bounded to k, evict the smallest | [38-kth-largest-element-in-an-array/](./38-kth-largest-element-in-an-array) |
 | 37 | 217 | [Contains Duplicate](https://leetcode.com/problems/contains-duplicate/) | Sort neighbours or remember with a set | [21-contains-duplicate/](./21-contains-duplicate) |
 | 38 | 226 | [Invert Binary Tree](https://leetcode.com/problems/invert-binary-tree/) | DFS: swap children, then recurse | [29-invert-binary-tree/](./29-invert-binary-tree) |
+| 61 | 230 | [Kth Smallest Element in a BST](https://leetcode.com/problems/kth-smallest-element-in-a-bst/) | Inorder traversal with an early exit; propagate the found signal up the recursion | [61-kth-smallest-element-in-a-bst/](./61-kth-smallest-element-in-a-bst) |
 | 39 | 235 | [Lowest Common Ancestor of a Binary Search Tree](https://leetcode.com/problems/lowest-common-ancestor-of-a-binary-search-tree/) | Follow BST ordering until the two targets split | [49-lowest-common-ancestor-of-a-binary-search-tree/](./49-lowest-common-ancestor-of-a-binary-search-tree) |
 | 40 | 238 | [Product of Array Except Self](https://leetcode.com/problems/product-of-array-except-self/) | Prefix and suffix products | [25-product-of-array-except-self/](./25-product-of-array-except-self) |
 | 41 | 242 | [Valid Anagram](https://leetcode.com/problems/valid-anagram/) | One signed frequency map | [23-valid-anagram/](./23-valid-anagram) |
@@ -61,6 +64,7 @@ The DSA track is deliberately separate from the topic notes: this is timed pract
 | 48 | 543 | [Diameter of Binary Tree](https://leetcode.com/problems/diameter-of-binary-tree/) | Postorder: height up, diameter at each node | [30-diameter-of-binary-tree/](./30-diameter-of-binary-tree) |
 | 49 | 567 | [Permutation in String](https://leetcode.com/problems/permutation-in-string/) | Fixed-size anagram window | [33-permutation-in-string/](./33-permutation-in-string) |
 | 58 | 572 | [Subtree of Another Tree](https://leetcode.com/problems/subtree-of-another-tree/) | Search candidate nodes; verify each with same-tree structural equality | [58-subtree-of-another-tree/](./58-subtree-of-another-tree) |
+| 59 | 695 | [Max Area of Island](https://leetcode.com/problems/max-area-of-island/) | DFS flood fill each unvisited land cell and count the component size | [59-max-area-of-island/](./59-max-area-of-island) |
 | 50 | 704 | [Binary Search](https://leetcode.com/problems/binary-search/) | Halve the search space | [04-binary-search/](./04-binary-search) |
 | 51 | 739 | [Daily Temperatures](https://leetcode.com/problems/daily-temperatures/) | Monotonic decreasing stack | [15-daily-temperatures/](./15-daily-temperatures) ↻↻ |
 | 52 | 853 | [Car Fleet](https://leetcode.com/problems/car-fleet/) | Sort by position, compare arrival times | [19-car-fleet/](./19-car-fleet) ↻↻ |

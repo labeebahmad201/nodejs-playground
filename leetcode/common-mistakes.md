@@ -16,6 +16,7 @@
 - [Mixing up preorder, inorder, and postorder](#mixing-up-preorder-inorder-and-postorder)
 - [Validating a BST by comparing only parent and child](#validating-a-bst-by-comparing-only-parent-and-child)
 - [Using non-strict bounds when validating a BST](#using-non-strict-bounds-when-validating-a-bst)
+- [Confusing a BST with a heap](#confusing-a-bst-with-a-heap)
 - [Using one global visited set for directed cycle detection](#using-one-global-visited-set-for-directed-cycle-detection)
 - [Re-exploring courses that are already known to be finishable](#re-exploring-courses-that-are-already-known-to-be-finishable)
 - [Initializing indegrees only for courses that appear in prerequisites](#initializing-indegrees-only-for-courses-that-appear-in-prerequisites)
@@ -91,9 +92,13 @@
 - [Adding the house two steps back instead of the best prefix](#adding-the-house-two-steps-back-instead-of-the-best-prefix)
 - [Treating the skip branch as robbing the previous house](#treating-the-skip-branch-as-robbing-the-previous-house)
 - [Returning sameTree immediately when the current values match](#returning-sametree-immediately-when-the-current-values-match)
+- [Falling off the end of a boolean recursive helper](#falling-off-the-end-of-a-boolean-recursive-helper)
 - [Forgetting to return the final dfs call](#forgetting-to-return-the-final-dfs-call)
 - [Assuming or evaluates both recursive calls](#assuming-or-evaluates-both-recursive-calls)
 - [Expecting a deep recursive return to propagate without each frame returning it](#expecting-a-deep-recursive-return-to-propagate-without-each-frame-returning-it)
+- [Setting columns to the number of rows](#setting-columns-to-the-number-of-rows)
+- [Marking a grid cell visited after exploring it](#marking-a-grid-cell-visited-after-exploring-it)
+- [Overwriting existing trie children on insert](#overwriting-existing-trie-children-on-insert)
 
 ## Forgetting the stack check when popping
 
@@ -385,6 +390,42 @@ The left child of `2` must be in `(-inf, 2)`, so another `2` is invalid. With `n
 Use `low < node.val < high`. The same rule applies in the in-order alternative: reject `node.val <= previous`.
 
 In [Validate Binary Search Tree](./50-validate-binary-search-tree/), strict comparisons are what reject duplicates.
+
+## Confusing a BST with a heap
+
+A heap and a BST both impose an ordering, but not the same one.
+
+- In a **min-heap**, every descendant is greater than its parent. Both the left and right subtrees contain only larger values.
+- In a **max-heap**, every descendant is smaller than its parent. Both subtrees contain only smaller values.
+- In a **BST**, the split is directional: every value in the **left** subtree is less than the node, and every value in the **right** subtree is greater. It is not true that both subtrees are greater, or that both are smaller.
+
+```text
+valid BST:
+        10
+       /  \
+      5    15
+     / \     \
+    2   7     20
+
+left of 10:  every value < 10
+right of 10: every value > 10
+```
+
+The ordering is also global, not just a comparison with the immediate children. A node must satisfy every ancestor's bound. Checking only `left.val < node.val < right.val` can pass while a deeper node violates an ancestor:
+
+```text
+        10
+       /  \
+      5    15
+       \
+        12
+```
+
+At `5`, the local check `12 > 5` passes, but `12` is in the left subtree of `10`, where every value must be less than `10`. The tree is not a valid BST.
+
+Nor is it true that a right-subtree node may be smaller than the root. If it is in the right subtree, it must be greater; if it is in the left subtree, it must be smaller. The constraint comes from the whole path of ancestors, not from the immediate parent alone.
+
+This is why an inorder traversal is sorted only for a valid BST: the left subtree, the node, and the right subtree must be globally ordered. In [Validate Binary Search Tree](./50-validate-binary-search-tree/), the fix is to carry an open `(low, high)` interval down the recursion. In [Kth Smallest Element in a BST](./61-kth-smallest-element-in-a-bst/), the sorted inorder order depends on that same global property.
 
 ## Using one global visited set for directed cycle detection
 
@@ -1950,6 +1991,74 @@ return dfs(node.left) or dfs(node.right)
 
 See [Subtree of Another Tree](./58-subtree-of-another-tree/).
 
+## Falling off the end of a boolean recursive helper
+
+A helper annotated `-> bool` must return a boolean on **every** path. If the last `if` fails and the function ends, Python returns `None`, not `False`:
+
+```python
+# Wrong: returns None when the target is not in this subtree.
+def inorder(node: TreeNode | None) -> bool:
+    if node is None:
+        return False
+
+    if inorder(node.left):
+        return True
+
+    ans.append(node.val)
+    if len(ans) == k:
+        return True
+
+    if inorder(node.right):
+        return True
+
+    # no return here
+```
+
+The parent calls `if inorder(...)`, and `None` is falsy, so the search can appear to work. But `None` is not `False`. The return type is wrong, a caller that checks `is False` or stores the result sees the wrong value, and the code no longer states the invariant that every call answers "did this subtree contain the target?" with a real boolean. The missing return also hides the case where a branch was accidentally not handled.
+
+Return `False` explicitly:
+
+```python
+    return False
+```
+
+Now each frame has a complete answer:
+
+- `True`: the target was found in this subtree.
+- `False`: this subtree was exhausted without finding it.
+
+`False` is not an error. It is the normal answer for a subtree that does not contain the target. The parent passes that answer upward until the frame that does contain the target returns `True`.
+
+### When to return the child's result directly
+
+If the current frame has no work to do after a child call, pass the child's answer through instead of writing `if child(): return True; return False`:
+
+```python
+def has_path(node: TreeNode | None, target: int) -> bool:
+    if node is None:
+        return False
+    if node.val == target:
+        return True
+    return has_path(node.left, target) or has_path(node.right, target)
+```
+
+`or` short-circuits and returns a boolean. For an "all nodes must satisfy this" search, use `and`; an empty subtree is the neutral `True` case.
+
+This only works when the parent has nothing to do between or after the child calls. In [Kth Smallest Element in a BST](./61-kth-smallest-element-in-a-bst/), the parent must append its own value between the left and right calls, and must stop as soon as the kth value is found. It cannot simply `return inorder(node.left)`. It needs the full sequence:
+
+```python
+if inorder(node.left):
+    return True
+ans.append(node.val)
+if len(ans) == k:
+    return True
+if inorder(node.right):
+    return True
+return False
+```
+
+The explicit `False` is the answer after both children and the current node have been ruled out. This is different from [forgetting to return the final dfs call](#forgetting-to-return-the-final-dfs-call), where the outer caller discards a helper's result. Here the helper itself has an incomplete return path.
+
 ## Forgetting to return the final dfs call
 
 The inner `dfs` computes the boolean, but `isSubtree` has to return it:
@@ -2056,3 +2165,77 @@ Returning the recursive result solves **propagation**. It does not by itself dec
 - In [Subtree of Another Tree](./58-subtree-of-another-tree/), a successful candidate returns `True` early, but a failed candidate must not return `False` early; it must continue searching the children.
 
 So the stack handles passing the boolean back through the layers automatically. The algorithm still has to choose the combining operator (`and` versus `or`) and the early-exit condition at each frame.
+## Setting columns to the number of rows
+
+A 2D grid has two dimensions. `len(grid)` is the number of rows, not the number of columns:
+
+```python
+rows = len(grid)
+columns = len(grid[0])   # width of the first row
+```
+
+Writing `columns = len(grid)` is hidden on a square grid because rows and columns happen to be equal. It fails on rectangular grids in two different ways:
+
+- **More rows than columns (`m > n`):** `range(columns)` runs past the actual row width. The scan `grid[i][j]` or a neighbor read requests a column that does not exist and raises `IndexError`.
+- **More columns than rows (`m < n`):** the scan stops at column `len(grid)` and misses every cell to its right. The bounds check `column in range(columns)` also rejects valid columns beyond that point, so islands are missed or undercounted.
+
+For example, a `3 x 2` grid has `rows = 3` and `columns = 2`; using `len(grid)` sets `columns = 3`, so column index `2` crashes. A `2 x 3` grid has `rows = 2` and `columns = 3`; using `len(grid)` sets `columns = 2` and silently ignores the third column.
+
+If the grid can be empty, handle that before reading `len(grid[0])`. Under this problem's constraints `1 <= m, n`, so row `0` always exists.
+
+Take the two dimensions from the grid separately, and test rectangular grids in both orientations.
+
+See [Max Area of Island](./59-max-area-of-island/).
+
+## Marking a grid cell visited after exploring it
+
+In grid DFS, mark a cell visited **before** recursing into its neighbors, and count it at the same moment. Adding it to `visited` after the recursive call leaves it unmarked while it is still on the call stack:
+
+```python
+# wrong
+area += 1
+area += dfs(row, column)
+visited.add((row, column))
+```
+
+When `dfs(row, column)` checks its neighbors, `(row, column)` is still not in `visited`. A neighbor can call straight back into it before the first call returns, causing infinite recursion; larger cycles can also revisit and count cells multiple times. The start cell of each island has the same rule: mark it before calling `dfs` on it.
+
+```python
+visited.add((row, column))
+area += 1
+area += dfs(row, column)
+```
+
+This is the DFS version of [marking a BFS cell visited when popping](#marking-a-bfs-cell-visited-when-popping): a cell has to be claimed when it is discovered, not later. Counting and marking belong together so every land cell contributes `1` exactly once.
+
+See [Max Area of Island](./59-max-area-of-island/).
+
+## Overwriting existing trie children on insert
+
+A trie stores each prefix once. During insertion, walking past a character that is already present must reuse its node; it must not replace that node with a fresh one.
+
+```python
+# Wrong: every character gets a brand-new node.
+for ch in word:
+    node = Node(ch)
+    tail.map[ch] = node
+    tail = node
+```
+
+Insert `"apple"`, then insert `"ape"`. On the first character `'a'`, the loop creates a new node and assigns `root.map['a'] = node`. The old `'a'` node, including the entire `"apple"` branch below it, is lost. `search("apple")` becomes `False`, and even `startsWith("apple")` becomes `False` because the path no longer exists.
+
+Look up the child first and create only when the edge is missing:
+
+```python
+node = tail.map.get(ch)
+if node is None:
+    node = Node(ch)
+    tail.map[ch] = node
+tail = node
+```
+
+Now inserting `"ape"` after `"apple"` reuses the existing `'a'` and `'p'` nodes and creates only the missing `'e'` node. Existing children below a reused node are untouched.
+
+The terminal flag is separate from node creation. Only the node at the end of the loop gets `isCompleteWord = True`; intermediate nodes represent prefixes and must keep their existing flags.
+
+See [Implement Trie (Prefix Tree)](./62-implement-trie-prefix-tree/).
