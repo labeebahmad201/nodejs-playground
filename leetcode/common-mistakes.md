@@ -95,6 +95,7 @@
 - [Assuming or evaluates both recursive calls](#assuming-or-evaluates-both-recursive-calls)
 - [Setting columns to the number of rows](#setting-columns-to-the-number-of-rows)
 - [Marking a grid cell visited after exploring it](#marking-a-grid-cell-visited-after-exploring-it)
+- [Overwriting existing trie children on insert](#overwriting-existing-trie-children-on-insert)
 
 ## Forgetting the stack check when popping
 
@@ -2052,3 +2053,33 @@ area += dfs(row, column)
 This is the DFS version of [marking a BFS cell visited when popping](#marking-a-bfs-cell-visited-when-popping): a cell has to be claimed when it is discovered, not later. Counting and marking belong together so every land cell contributes `1` exactly once.
 
 See [Max Area of Island](./59-max-area-of-island/).
+
+## Overwriting existing trie children on insert
+
+A trie stores each prefix once. During insertion, walking past a character that is already present must reuse its node; it must not replace that node with a fresh one.
+
+```python
+# Wrong: every character gets a brand-new node.
+for ch in word:
+    node = Node(ch)
+    tail.map[ch] = node
+    tail = node
+```
+
+Insert `"apple"`, then insert `"ape"`. On the first character `'a'`, the loop creates a new node and assigns `root.map['a'] = node`. The old `'a'` node, including the entire `"apple"` branch below it, is lost. `search("apple")` becomes `False`, and even `startsWith("apple")` becomes `False` because the path no longer exists.
+
+Look up the child first and create only when the edge is missing:
+
+```python
+node = tail.map.get(ch)
+if node is None:
+    node = Node(ch)
+    tail.map[ch] = node
+tail = node
+```
+
+Now inserting `"ape"` after `"apple"` reuses the existing `'a'` and `'p'` nodes and creates only the missing `'e'` node. Existing children below a reused node are untouched.
+
+The terminal flag is separate from node creation. Only the node at the end of the loop gets `isCompleteWord = True`; intermediate nodes represent prefixes and must keep their existing flags.
+
+See [Implement Trie (Prefix Tree)](./62-implement-trie-prefix-tree/).
