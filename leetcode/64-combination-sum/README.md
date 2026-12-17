@@ -4,6 +4,8 @@
 
 Part of the [`leetcode/`](../) section. This is the reuse-and-canonical-order form of backtracking.
 
+> **Revisit later.** ↻ The time complexity is a safe upper-bound analysis, not a tight one; revisit it, especially the copy term.
+
 ## The problem
 
 > Given an array of **distinct** integers `candidates` and an integer `target`, return a list of all **unique combinations** of `candidates` where the chosen numbers sum to `target`.
@@ -184,6 +186,8 @@ ans.append(path.copy())
 `path` is a mutable list shared across recursive calls. Without the copy, every answer would reference the same list, and after backtracking it would be empty or hold the final state. The copy is a snapshot of the current combination.
 
 ## Time and space complexity
+
+> **Time complexity needs a revisit.** The bounds below are safe upper bounds, not a tight count of the valid combinations. Revisit whether the total should stay output-sensitive as `O(search + C * d)` or be tightened further.
 
 Let:
 
