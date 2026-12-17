@@ -100,6 +100,7 @@
 - [Marking a grid cell visited after exploring it](#marking-a-grid-cell-visited-after-exploring-it)
 - [Overwriting existing trie children on insert](#overwriting-existing-trie-children-on-insert)
 - [Forgetting to undo the include choice in subset backtracking](#forgetting-to-undo-the-include-choice-in-subset-backtracking)
+- [Confusing combination reuse with restarting the search](#confusing-combination-reuse-with-restarting-the-search)
 
 ## Forgetting the stack check when popping
 
@@ -2259,3 +2260,24 @@ For `nums = [1, 2]`, if the path stays `[1]` after the include branch, the exclu
 The recursion stack restores the index and local variables automatically, but a mutable list passed through the recursion is shared across frames. Each append needs its matching pop before the sibling call, not after both calls have finished.
 
 The same rule applies in [Subsets](./63-subsets/) and other path-construction backtracking: choose, recurse, undo, then try the other choice.
+
+## Confusing combination reuse with restarting the search
+
+Combination Sum allows a candidate to be reused, but that does not mean every recursive call should restart from index `0`, and it does not mean the child should skip ahead. Three arguments produce three different behaviors:
+
+```python
+# Restart: generates different orderings of the same multiset.
+dfs(0, cum_sum + candidates[i])
+
+# Reuse the current candidate: correct for Combination Sum.
+dfs(i, cum_sum + candidates[i])
+
+# Forbid reuse: uses each candidate at most once.
+dfs(i + 1, cum_sum + candidates[i])
+```
+
+Restarting at `0` permits `[2,3]` and `[3,2]`, which are the same combination. For `candidates = [2,3,6,7]` and `target = 7`, skipping to `i + 1` forbids using `2` twice and misses `[2,2,3]`.
+
+Passing `i` makes the path's candidate indices nondecreasing, so each multiset has exactly one ordering. The `for i in range(start_index, n)` loop still advances when a child returns, which is how the search eventually moves from one candidate to a later sibling.
+
+See [Combination Sum](./64-combination-sum/).

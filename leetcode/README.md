@@ -20,6 +20,7 @@ The DSA track is deliberately separate from the topic notes: this is timed pract
 | 8 | 22 | [Generate Parentheses](https://leetcode.com/problems/generate-parentheses/) | Backtracking: choose, recurse, undo | [14-generate-parentheses/](./14-generate-parentheses) ↻↻ |
 | 9 | 23 | [Merge k Sorted Lists](https://leetcode.com/problems/merge-k-sorted-lists/) | Min-heap of the k current heads | [18-merge-k-sorted-lists/](./18-merge-k-sorted-lists) ↻↻ |
 | 10 | 33 | [Search in Rotated Sorted Array](https://leetcode.com/problems/search-in-rotated-sorted-array/) | Find the sorted half | [10-search-in-rotated-sorted-array/](./10-search-in-rotated-sorted-array) ↻↻↻ |
+| 64 | 39 | [Combination Sum](https://leetcode.com/problems/combination-sum/) | Backtrack over candidate indices; reuse the same index, then let the loop advance | [64-combination-sum/](./64-combination-sum) |
 | 11 | 53 | [Maximum Subarray](https://leetcode.com/problems/maximum-subarray/) | Best suffix ending here: extend it or start fresh; drop negative prefixes | [46-maximum-subarray/](./46-maximum-subarray) |
 | 12 | 56 | [Merge Intervals](https://leetcode.com/problems/merge-intervals/) | Sort by start, absorb while the next start is inside, extend with the larger end | [41-merge-intervals/](./41-merge-intervals) |
 | 60 | 57 | [Insert Interval](https://leetcode.com/problems/insert-interval/) | Sweep sorted intervals: append safe left intervals, merge while overlapping, flush the new interval | [60-insert-interval/](./60-insert-interval) |
