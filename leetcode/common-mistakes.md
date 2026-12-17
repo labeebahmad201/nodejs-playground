@@ -92,6 +92,7 @@
 - [Adding the house two steps back instead of the best prefix](#adding-the-house-two-steps-back-instead-of-the-best-prefix)
 - [Treating the skip branch as robbing the previous house](#treating-the-skip-branch-as-robbing-the-previous-house)
 - [Returning sameTree immediately when the current values match](#returning-sametree-immediately-when-the-current-values-match)
+- [Falling off the end of a boolean recursive helper](#falling-off-the-end-of-a-boolean-recursive-helper)
 - [Forgetting to return the final dfs call](#forgetting-to-return-the-final-dfs-call)
 - [Assuming or evaluates both recursive calls](#assuming-or-evaluates-both-recursive-calls)
 - [Setting columns to the number of rows](#setting-columns-to-the-number-of-rows)
@@ -1987,6 +1988,74 @@ return dfs(node.left) or dfs(node.right)
 ```
 
 See [Subtree of Another Tree](./58-subtree-of-another-tree/).
+
+## Falling off the end of a boolean recursive helper
+
+A helper annotated `-> bool` must return a boolean on **every** path. If the last `if` fails and the function ends, Python returns `None`, not `False`:
+
+```python
+# Wrong: returns None when the target is not in this subtree.
+def inorder(node: TreeNode | None) -> bool:
+    if node is None:
+        return False
+
+    if inorder(node.left):
+        return True
+
+    ans.append(node.val)
+    if len(ans) == k:
+        return True
+
+    if inorder(node.right):
+        return True
+
+    # no return here
+```
+
+The parent calls `if inorder(...)`, and `None` is falsy, so the search can appear to work. But `None` is not `False`. The return type is wrong, a caller that checks `is False` or stores the result sees the wrong value, and the code no longer states the invariant that every call answers "did this subtree contain the target?" with a real boolean. The missing return also hides the case where a branch was accidentally not handled.
+
+Return `False` explicitly:
+
+```python
+    return False
+```
+
+Now each frame has a complete answer:
+
+- `True`: the target was found in this subtree.
+- `False`: this subtree was exhausted without finding it.
+
+`False` is not an error. It is the normal answer for a subtree that does not contain the target. The parent passes that answer upward until the frame that does contain the target returns `True`.
+
+### When to return the child's result directly
+
+If the current frame has no work to do after a child call, pass the child's answer through instead of writing `if child(): return True; return False`:
+
+```python
+def has_path(node: TreeNode | None, target: int) -> bool:
+    if node is None:
+        return False
+    if node.val == target:
+        return True
+    return has_path(node.left, target) or has_path(node.right, target)
+```
+
+`or` short-circuits and returns a boolean. For an "all nodes must satisfy this" search, use `and`; an empty subtree is the neutral `True` case.
+
+This only works when the parent has nothing to do between or after the child calls. In [Kth Smallest Element in a BST](./61-kth-smallest-element-in-a-bst/), the parent must append its own value between the left and right calls, and must stop as soon as the kth value is found. It cannot simply `return inorder(node.left)`. It needs the full sequence:
+
+```python
+if inorder(node.left):
+    return True
+ans.append(node.val)
+if len(ans) == k:
+    return True
+if inorder(node.right):
+    return True
+return False
+```
+
+The explicit `False` is the answer after both children and the current node have been ruled out. This is different from [forgetting to return the final dfs call](#forgetting-to-return-the-final-dfs-call), where the outer caller discards a helper's result. Here the helper itself has an incomplete return path.
 
 ## Forgetting to return the final dfs call
 

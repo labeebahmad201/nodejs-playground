@@ -273,6 +273,8 @@ That makes each query `O(h)`. Insertions and deletions must update the stored su
 
 **Not propagating a child's `True`.** This is the main mistake in this solution. If the left or right child finds the kth value but the parent appends its own value and keeps going, the count passes `k` and `ans[-1]` becomes a later value. Both child checks need `return True`.
 
+**Falling off the end instead of returning `False`.** When neither child nor the current node produces the kth value, the helper must return `False`. The original code ended after the right-child check, so Python returned `None`. `None` is falsy, so the `if inorder(...)` checks still worked, but the function was annotated as returning `bool` and the result was not a real boolean. Add the final `return False`. See [falling off the end of a boolean recursive helper](../common-mistakes.md#falling-off-the-end-of-a-boolean-recursive-helper).
+
 **Appending the current node after the answer was already found.** Once a child returns `True`, the parent must return immediately. Appending before checking the left result, or after observing a successful right result, adds values beyond the kth.
 
 **Using preorder or postorder.** Those orders do not produce sorted values in a BST. Only inorder gives the ascending sequence needed for the kth smallest value.
