@@ -90,6 +90,9 @@
 - [Reading dp at a negative index for the house two steps back](#reading-dp-at-a-negative-index-for-the-house-two-steps-back)
 - [Adding the house two steps back instead of the best prefix](#adding-the-house-two-steps-back-instead-of-the-best-prefix)
 - [Treating the skip branch as robbing the previous house](#treating-the-skip-branch-as-robbing-the-previous-house)
+- [Returning sameTree immediately when the current values match](#returning-sametree-immediately-when-the-current-values-match)
+- [Forgetting to return the final dfs call](#forgetting-to-return-the-final-dfs-call)
+- [Assuming or evaluates both recursive calls](#assuming-or-evaluates-both-recursive-calls)
 
 ## Forgetting the stack check when popping
 
@@ -1896,3 +1899,109 @@ At `i = 3`, the rob branch is `0 + dp[1] = 100`, while the skip branch is `dp[2]
 The skip branch means "keep the best answer so far," not "rob the house immediately before this one."
 
 See [House Robber](./57-house-robber/).
+
+## Returning sameTree immediately when the current values match
+
+In [Subtree of Another Tree](./58-subtree-of-another-tree/), a matching value at the current node only makes that node a **candidate**. It does not settle the answer:
+
+```python
+if node.val == subRoot.val:
+    return self.sameTree(node, subRoot)   # wrong
+```
+
+If `sameTree` returns `False`, this candidate failed, but a descendant can still match. Returning `False` immediately ends the whole search.
+
+Minimal counterexample:
+
+```text
+root = [1, 1, 1]        subRoot = [1]
+
+    1
+   / \
+  1   1
+```
+
+At the root, `1 == 1`, so the candidate runs. `sameTree(root, subRoot)` is `False` because the root has two children while `subRoot` is a single node. The early return reports `False` and never visits the children. But either leaf is a single-node subtree equal to `subRoot`, so the correct answer is `True`.
+
+A deeper case:
+
+```text
+root = [1, 2, 1, null, null, 2]      subRoot = [1, 2]
+
+      1
+     / \
+    2   1
+       /
+      2
+```
+
+At the root, `1 == 1`, but `sameTree` fails: the root has a right child, while `subRoot` has only a left child `2`. The right child of the root is `1` with a left child `2`, which matches exactly. The early return would miss it.
+
+Only a successful `sameTree` should return `True`; a failure must fall through to the children:
+
+```python
+if node.val == subRoot.val:
+    if self.sameTree(node, subRoot):
+        return True
+
+return dfs(node.left) or dfs(node.right)
+```
+
+See [Subtree of Another Tree](./58-subtree-of-another-tree/).
+
+## Forgetting to return the final dfs call
+
+The inner `dfs` computes the boolean, but `isSubtree` has to return it:
+
+```python
+def isSubtree(self, root, subRoot):
+    def dfs(node):
+        ...
+        return dfs(node.left) or dfs(node.right)
+
+    dfs(root)        # wrong: the result is discarded
+```
+
+Without `return`, `isSubtree` returns `None`. For `root = [1]` and `subRoot = [1]`, `dfs(root)` is `True`, but the caller receives `None`, which is falsy and not a boolean. Write:
+
+```python
+return dfs(root)
+```
+
+The same rule applies to every recursive helper whose answer is supposed to leave the outer function: call it, then return its result.
+
+See [Subtree of Another Tree](./58-subtree-of-another-tree/).
+
+## Assuming or evaluates both recursive calls
+
+In the subtree search:
+
+```python
+return dfs(node.left) or dfs(node.right)
+```
+
+Python evaluates `or` left to right and **short-circuits**. If `dfs(node.left)` is `True`, the whole expression is already `True`, so `dfs(node.right)` is never called. There is no wasted right-side search after a left match.
+
+This explicit form behaves the same way:
+
+```python
+if dfs(node.left):
+    return True
+if dfs(node.right):
+    return True
+return False
+```
+
+The commented version `if dfs(node.left) or dfs(node.right): return True` is also equivalent; the `if` is just redundant around the returned `or` expression.
+
+Both recursive calls are evaluated only when the results are stored first:
+
+```python
+left = dfs(node.left)
+right = dfs(node.right)   # runs even when left is True
+return left or right
+```
+
+That is still correct because the final answer is an `or`, but it does extra work after a left match.
+
+See [Subtree of Another Tree](./58-subtree-of-another-tree/).
