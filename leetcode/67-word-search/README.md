@@ -214,15 +214,38 @@ return dfs(...) or dfs(...) or dfs(...) or dfs(...)
 
 would return before `visited.remove(...)` ran, leaking the cell into later branches. Save the result, undo the visit, then return it.
 
-## Why recursion fits the grid
+## Why recursion fits the grid: the Same Tree skeleton with `or`
 
-The recursive shape is the same one used for a tree traversal:
+The recursive shape is adapted from tree DFS, especially [Same Tree](../35-same-tree/):
 
-- Compare the current cell with the character required now.
-- Recurse into the neighboring cells for the next character.
-- Let the call stack remember how deep the path is and which cells are on it.
+- Compare the current cell with the character required now, just as Same Tree compares the current pair of node values.
+- Recurse into the neighboring cells for the next character, just as Same Tree recurses into the child nodes.
+- Let the call stack remember the current position; `wordIndex` remembers which character is next.
 
-The difference is that a grid can loop back on itself, so the recursion needs the path-local `visited` set. Once that is in place, we do not have to manually track a path list, a direction pointer, or the layers of the search. The call stack handles the "where am I now?" state, and `wordIndex` handles "what character is next?".
+The key difference is how the recursive results are combined. Same Tree needs **both** subtrees to match, so its child checks are joined with `and`:
+
+```python
+return (
+    p.val == q.val
+    and isSameTree(p.left, q.left)
+    and isSameTree(p.right, q.right)
+)
+```
+
+Word Search asks whether **one** valid path exists, so its neighbor checks are joined with `or`:
+
+```python
+found = (
+    dfs(wordIndex + 1, r, c + 1)
+    or dfs(wordIndex + 1, r, c - 1)
+    or dfs(wordIndex + 1, r + 1, c)
+    or dfs(wordIndex + 1, r - 1, c)
+)
+```
+
+As soon as one neighbor can finish the remaining suffix, the whole call is `True`; the other directions do not have to match. Requiring every neighbor to continue the word would be the Same Tree mistake applied to a problem that only needs one path.
+
+A grid can also loop back on itself, which a tree cannot. That is why the recursion needs the path-local `visited` set. Once that is in place, we do not have to manually track a path list, a direction pointer, or the layers of the search. The call stack handles the "where am I now?" state, and `wordIndex` handles "what character is next?".
 
 That is why the recursive version is easier to reason about than an iterative version that tries to remember every turn by hand. The hard part is not the four directions; it is undoing the visit when a branch fails.
 
@@ -316,6 +339,8 @@ Space is `O(L)` auxiliary: `visited` holds at most one tuple per cell on the cur
 **Using one global visited set like the island problem.** Island cells belong to one component and are never revisited; word-search cells can be shared by different candidate paths. A global set produces false negatives.
 
 **Trying to use a hash map or anagram window.** Counts and fixed windows lose the ordered, side-adjacent path requirement.
+
+**Requiring every neighbor to continue the word.** Same Tree joins its child checks with `and` because both subtrees must match. Word Search asks for one valid path, so its four neighbor checks are joined with `or`. Using `and` would reject a valid word as soon as one direction dead-ends.
 
 **Starting at every cell without checking `word[0]`.** The DFS would reject those starts anyway, so it is wasted work; with an empty word it also crashes before the guard if the guard is missing.
 
