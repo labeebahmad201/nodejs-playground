@@ -78,14 +78,14 @@ The `board[i][j] == word[0]` check is the first pruning step. A path that starts
 
 It does **not** mean there is only one start. Every cell whose character matches `word[0]` is a possible starting point. The scan tries them in row-major order and stops as soon as one succeeds.
 
-The check also explains the empty-word guard:
+The outer scan also needs non-empty input. The robust guard is:
 
 ```python
-if wordLen == 0:
+if not board or not board[0] or not word:
     return False
 ```
 
-If `word` is empty, `word[0]` raises `IndexError` before the search starts. This walkthrough returns `False`: an empty word is not a path in the grid. LeetCode's official constraints exclude the empty case, so the guard is defensive; the important part is that it comes before any `word[0]` access.
+`not board` catches `board = []`, `not board[0]` catches an empty first row such as `[[]]`, and `not word` catches `""`. This must run before `board[0]` and `word[0]` are read. LeetCode's constraints guarantee at least one cell and a non-empty word, so the guard is defensive; the important part is that it comes first.
 
 ## The DFS contract
 
@@ -105,44 +105,45 @@ The state has two parts:
 The checks are:
 
 1. **Complete:** if `wordIndex == wordLen`, the entire word has been matched. Return `True`.
-2. **Already on this path:** if `(r, c)` is in `visited`, this cell cannot be used again. Return `False`.
-3. **Outside the grid:** if `r` or `c` is out of bounds, there is no cell to read. Return `False`.
+2. **Outside the grid:** if `r` or `c` is out of bounds, there is no cell to read. Return `False`.
+3. **Already on this path:** if `(r, c)` is in `visited`, this cell cannot be used again. Return `False`.
 4. **Wrong character:** if `board[r][c] != word[wordIndex]`, this cell cannot extend the path. Return `False`.
 
 Only after all four checks pass does the cell become part of the path.
 
-The bounds check must come before `board[r][c]`. In Python, a negative index such as `board[-1][c]` reads the last row instead of raising, so checking the character first could silently connect the top edge to the bottom edge. This is the same ordering rule as [checking a grid neighbor before its bounds](../common-mistakes.md#checking-a-grid-neighbor-before-its-bounds).
+The bounds check must come before `board[r][c]`. In Python, a negative index such as `board[-1][c]` reads the last row instead of raising, so checking the character first could silently connect the top edge to the bottom edge. Keeping bounds first is also the safer order if `visited` is ever changed from a set to a 2D array, because an out-of-bounds coordinate would then index that array. This is the same ordering rule as [checking a grid neighbor before its bounds](../common-mistakes.md#checking-a-grid-neighbor-before-its-bounds).
 
-The original code also wrote `wordIndex < wordLen` in the character check. That condition is redundant after the complete check, but harmless: at that point `wordIndex` is always less than `wordLen`.
+The character check can read `word[wordIndex]` directly: the complete check already guarantees `wordIndex < wordLen`, so a separate `wordIndex < wordLen` condition would be redundant.
 
 ## The code
 
 ```python
 class Solution:
     def exist(self, board: list[list[str]], word: str) -> bool:
+        # Guard before board[0] or word[0] is read.
+        if not board or not board[0] or not word:
+            return False
+
         rows = len(board)
         columns = len(board[0])
         wordLen = len(word)
         visited = set()
-
-        if wordLen == 0:
-            return False
 
         def dfs(wordIndex: int, r: int, c: int) -> bool:
             # The whole word has been matched on this path.
             if wordIndex == wordLen:
                 return True
 
-            # A cell cannot appear twice on the same path.
-            if (r, c) in visited:
-                return False
-
             # Bounds must be checked before reading board[r][c].
             if not (0 <= r < rows and 0 <= c < columns):
                 return False
 
+            # A cell cannot appear twice on the same path.
+            if (r, c) in visited:
+                return False
+
             # The current cell must provide the next required character.
-            if word[wordIndex] != board[r][c]:
+            if board[r][c] != word[wordIndex]:
                 return False
 
             # This cell is now part of the current path.
@@ -301,18 +302,17 @@ This trace shows both jobs of `visited`: it prevents an immediate backtrack into
 
 ## Time and space complexity
 
-Let `m` be the number of rows, `n` the number of columns, and `L = len(word)`.
+Let `m` be the number of rows, `n` the number of columns, and `L = len(word)` — the number of characters in the target word, not the number of rows or columns.
 
 - **Outer scan:** `O(mn)` cells.
 - **Starts:** only cells matching `word[0]` call `dfs`, but in the worst case every cell matches, so the start count is still `O(mn)`.
-- **DFS branching:** the first cell has at most 4 neighbors. After that, one neighbor is the cell we just came from and is in `visited`, so each step has at most 3 new directions.
-- **Calls from one start:** `1 + 4 + 4*3 + ... + 4*3^(L-1)`, which is `O(3^L)` for `L >= 1`. The common looser bound is `O(4^L)`.
+- **DFS branching:** each recursive call tries up to 4 side-neighbors. Use the loose estimate of 4 choices at each of the `L` levels.
+- **Calls from one start:** at most `O(4^L)`. The `visited` set reduces the practical branching after the first step because the previous cell cannot be reused, but `4^L` is the simpler upper bound.
 
 So the time is:
 
 ```text
-O(m * n * 3^(L - 1))    # tighter count
-O(m * n * 4^L)          # simpler upper bound
+O(m * n * 4^L)
 ```
 
 The first-character check improves the constant factor but not the worst-case bound, because a board can be full of the starting character.
@@ -321,7 +321,9 @@ Space is `O(L)` auxiliary: `visited` holds at most one tuple per cell on the cur
 
 ## Edge cases
 
-- **Empty word:** returns `False` here; the guard must come before `word[0]`. Official constraints exclude this case.
+- **Empty board (`[]`):** returns `False` before `columns = len(board[0])` can crash.
+- **Empty first row (`[[]]`):** returns `False` before any cell access.
+- **Empty word (`""`):** returns `False` before `word[0]` is read. Official constraints exclude this case.
 - **Word longer than the grid:** it cannot match because a path cannot use more cells than the board contains. The search will fail naturally; an optional early exit is `if wordLen > rows * columns: return False`.
 - **Single-cell board:** `word` of length 1 matches if the character is equal; a longer word cannot.
 - **No matching first character:** the outer loop never calls `dfs`.
@@ -342,7 +344,7 @@ Space is `O(L)` auxiliary: `visited` holds at most one tuple per cell on the cur
 
 **Requiring every neighbor to continue the word.** Same Tree joins its child checks with `and` because both subtrees must match. Word Search asks for one valid path, so its four neighbor checks are joined with `or`. Using `and` would reject a valid word as soon as one direction dead-ends.
 
-**Starting at every cell without checking `word[0]`.** The DFS would reject those starts anyway, so it is wasted work; with an empty word it also crashes before the guard if the guard is missing.
+**Starting at every cell without checking `word[0]`.** The DFS would reject those starts anyway, so it is wasted work. The empty-input guard separately prevents `word[0]` from being read when `word` is empty.
 
 **Returning the `or` expression directly.** `or` short-circuits, so a direct return skips `visited.remove(...)`. Save `found`, undo the visit, then return.
 
@@ -350,4 +352,4 @@ Space is `O(L)` auxiliary: `visited` holds at most one tuple per cell on the cur
 
 ## To remember
 
-A word-search path is an ordered sequence of side-adjacent cells with no repeats. Scan for `word[0]`, then DFS with `wordIndex` saying which character is next. Mark the current cell before exploring, remove it after the branch returns, and return `found` only after the cleanup. The `visited` set is path-local, not global. The time bound is `O(mn * 3^(L-1))` with the no-backtracking count, and the auxiliary space is `O(L)`.
+A word-search path is an ordered sequence of side-adjacent cells with no repeats. Scan for `word[0]`, then DFS with `wordIndex` saying which character is next. Mark the current cell before exploring, remove it after the branch returns, and return `found` only after the cleanup. The `visited` set is path-local, not global. The loose time bound is `O(mn * 4^L)`, where `L = len(word)`, and the auxiliary space is `O(L)`.
