@@ -93,6 +93,8 @@
 - [Returning sameTree immediately when the current values match](#returning-sametree-immediately-when-the-current-values-match)
 - [Forgetting to return the final dfs call](#forgetting-to-return-the-final-dfs-call)
 - [Assuming or evaluates both recursive calls](#assuming-or-evaluates-both-recursive-calls)
+- [Setting columns to the number of rows](#setting-columns-to-the-number-of-rows)
+- [Marking a grid cell visited after exploring it](#marking-a-grid-cell-visited-after-exploring-it)
 
 ## Forgetting the stack check when popping
 
@@ -2005,3 +2007,48 @@ return left or right
 That is still correct because the final answer is an `or`, but it does extra work after a left match.
 
 See [Subtree of Another Tree](./58-subtree-of-another-tree/).
+
+## Setting columns to the number of rows
+
+A 2D grid has two dimensions. `len(grid)` is the number of rows, not the number of columns:
+
+```python
+rows = len(grid)
+columns = len(grid[0])   # width of the first row
+```
+
+Writing `columns = len(grid)` is hidden on a square grid because rows and columns happen to be equal. It fails on rectangular grids in two different ways:
+
+- **More rows than columns (`m > n`):** `range(columns)` runs past the actual row width. The scan `grid[i][j]` or a neighbor read requests a column that does not exist and raises `IndexError`.
+- **More columns than rows (`m < n`):** the scan stops at column `len(grid)` and misses every cell to its right. The bounds check `column in range(columns)` also rejects valid columns beyond that point, so islands are missed or undercounted.
+
+For example, a `3 x 2` grid has `rows = 3` and `columns = 2`; using `len(grid)` sets `columns = 3`, so column index `2` crashes. A `2 x 3` grid has `rows = 2` and `columns = 3`; using `len(grid)` sets `columns = 2` and silently ignores the third column.
+
+If the grid can be empty, handle that before reading `len(grid[0])`. Under this problem's constraints `1 <= m, n`, so row `0` always exists.
+
+Take the two dimensions from the grid separately, and test rectangular grids in both orientations.
+
+See [Max Area of Island](./59-max-area-of-island/).
+
+## Marking a grid cell visited after exploring it
+
+In grid DFS, mark a cell visited **before** recursing into its neighbors, and count it at the same moment. Adding it to `visited` after the recursive call leaves it unmarked while it is still on the call stack:
+
+```python
+# wrong
+area += 1
+area += dfs(row, column)
+visited.add((row, column))
+```
+
+When `dfs(row, column)` checks its neighbors, `(row, column)` is still not in `visited`. A neighbor can call straight back into it before the first call returns, causing infinite recursion; larger cycles can also revisit and count cells multiple times. The start cell of each island has the same rule: mark it before calling `dfs` on it.
+
+```python
+visited.add((row, column))
+area += 1
+area += dfs(row, column)
+```
+
+This is the DFS version of [marking a BFS cell visited when popping](#marking-a-bfs-cell-visited-when-popping): a cell has to be claimed when it is discovered, not later. Counting and marking belong together so every land cell contributes `1` exactly once.
+
+See [Max Area of Island](./59-max-area-of-island/).
