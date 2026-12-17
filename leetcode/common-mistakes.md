@@ -91,6 +91,7 @@
 - [Reading dp at a negative index for the house two steps back](#reading-dp-at-a-negative-index-for-the-house-two-steps-back)
 - [Adding the house two steps back instead of the best prefix](#adding-the-house-two-steps-back-instead-of-the-best-prefix)
 - [Treating the skip branch as robbing the previous house](#treating-the-skip-branch-as-robbing-the-previous-house)
+- [Counting intermediate landings as separate climbing-stairs ways](#counting-intermediate-landings-as-separate-climbing-stairs-ways)
 - [Returning sameTree immediately when the current values match](#returning-sametree-immediately-when-the-current-values-match)
 - [Falling off the end of a boolean recursive helper](#falling-off-the-end-of-a-boolean-recursive-helper)
 - [Forgetting to return the final dfs call](#forgetting-to-return-the-final-dfs-call)
@@ -1942,6 +1943,28 @@ At `i = 3`, the rob branch is `0 + dp[1] = 100`, while the skip branch is `dp[2]
 The skip branch means "keep the best answer so far," not "rob the house immediately before this one."
 
 See [House Robber](./57-house-robber/).
+
+## Counting intermediate landings as separate climbing-stairs ways
+
+For `n = 2`, the complete ways to reach the top are:
+
+```text
+1 + 1
+2
+```
+
+Landing on step `1` and then taking another step to step `2` is part of `1 + 1`. It is not a third way. Counting the landing separately double-counts the same complete climb.
+
+The recurrence avoids this by splitting every path according to its last move:
+
+```text
+ways(k) = ways(k - 1)   # last move was 1
+        + ways(k - 2)   # last move was 2
+```
+
+Those sets are disjoint and cover every complete path. The base cases are `ways(1) = 1` and `ways(2) = 2`, not Fibonacci's usual `0, 1`; Climbing Stairs is Fibonacci with shifted base cases.
+
+See [Climbing Stairs](./65-climbing-stairs/).
 
 ## Returning sameTree immediately when the current values match
 
