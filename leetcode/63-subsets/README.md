@@ -182,6 +182,22 @@ It is tempting to multiply "`n` steps per path" by "`2^n` leaves" and call the t
 
 If the task were only to traverse the decision tree without recording each leaf's list, it would be `O(2^n)` time and `O(n)` stack space. The `n * 2^n` bound is about producing the answer.
 
+### Concrete example: `nums = [1, 2, 3]`
+
+Here `n = 3`. Each root-to-leaf path makes `3` include/exclude decisions, and there are `2^3 = 8` leaves. The tree has `2^(3+1) - 1 = 15` recursive calls, not `3 * 8 = 24`, because prefixes are shared.
+
+Every leaf runs `subset.copy()`, so each leaf contributes its subset's size:
+
+| Subsets at leaves | Leaves | Elements copied |
+| --- | --- | --- |
+| `[]` | 1 | 0 |
+| `[1]`, `[2]`, `[3]` | 3 | `3 * 1 = 3` |
+| `[1,2]`, `[1,3]`, `[2,3]` | 3 | `3 * 2 = 6` |
+| `[1,2,3]` | 1 | 3 |
+| **Total** | **8** | **12** |
+
+That total is `n * 2^(n - 1) = 3 * 2^2 = 12`. At most `n` elements are copied per leaf, so `n * 2^n = 3 * 8 = 24` is the upper bound, giving `O(n * 2^n)`. Each of the `3` elements appears in `4` of the `8` subsets, which accounts for the `12` copied elements.
+
 The constraints allow `n <= 10`, so `2^10 = 1024` subsets and `n * 2^n` is small.
 
 ## Alternative: bitmask enumeration
