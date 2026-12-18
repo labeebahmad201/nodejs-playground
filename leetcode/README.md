@@ -23,6 +23,7 @@ The DSA track is deliberately separate from the topic notes: this is timed pract
 | 64 | 39 | [Combination Sum](https://leetcode.com/problems/combination-sum/) | Backtrack over candidate indices; reuse the same index, then let the loop advance | [64-combination-sum/](./64-combination-sum) |
 | 66 | 46 | [Permutations](https://leetcode.com/problems/permutations/) | Backtrack by choosing any unused value for the next position; undo both `path` and `selected` | [66-permutations/](./66-permutations) |
 | 11 | 53 | [Maximum Subarray](https://leetcode.com/problems/maximum-subarray/) | Best suffix ending here: extend it or start fresh; drop negative prefixes | [46-maximum-subarray/](./46-maximum-subarray) |
+| 70 | 55 | [Jump Game](https://leetcode.com/problems/jump-game/) | Walk a goal backward from the end; any index that can reach it becomes the new goal | [70-jump-game/](./70-jump-game) |
 | 12 | 56 | [Merge Intervals](https://leetcode.com/problems/merge-intervals/) | Sort by start, absorb while the next start is inside, extend with the larger end | [41-merge-intervals/](./41-merge-intervals) |
 | 60 | 57 | [Insert Interval](https://leetcode.com/problems/insert-interval/) | Sweep sorted intervals: append safe left intervals, merge while overlapping, flush the new interval | [60-insert-interval/](./60-insert-interval) |
 | 65 | 70 | [Climbing Stairs](https://leetcode.com/problems/climbing-stairs/) | Bottom-up DP with shifted Fibonacci base cases; return `dp[n-1]` | [65-climbing-stairs/](./65-climbing-stairs) |
