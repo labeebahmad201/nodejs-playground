@@ -15,6 +15,8 @@
 - [Forgetting to append the current BFS level](#forgetting-to-append-the-current-bfs-level)
 - [Forgetting the recursion stack when measuring DFS space](#forgetting-the-recursion-stack-when-measuring-dfs-space)
 - [Mixing up preorder, inorder, and postorder](#mixing-up-preorder-inorder-and-postorder)
+- [Assuming preorder alone identifies the left child](#assuming-preorder-alone-identifies-the-left-child)
+- [Treating the inorder root index as the same index in preorder](#treating-the-inorder-root-index-as-the-same-index-in-preorder)
 - [Validating a BST by comparing only parent and child](#validating-a-bst-by-comparing-only-parent-and-child)
 - [Using non-strict bounds when validating a BST](#using-non-strict-bounds-when-validating-a-bst)
 - [Confusing a BST with a heap](#confusing-a-bst-with-a-heap)
@@ -395,6 +397,72 @@ return 1 + max(depth(left), depth(right))
 ```
 
 The `1` is handled after the child calls. "Inorder" is the familiar sorted order only for a binary search tree. On an arbitrary binary tree it still means left, node, right; it does not guarantee sorted values.
+
+## Assuming preorder alone identifies the left child
+
+Preorder visits the current node first, then its left subtree, then its right subtree. It is tempting to treat the value immediately after a node as its left child and keep applying that rule:
+
+```text
+preorder = [ root | left subtree | right subtree ]
+```
+
+That works only while the current node actually has a left subtree. Once the left subtree ends, the next preorder value belongs to an ancestor's right subtree, not to the node just visited.
+
+For this tree:
+
+```text
+        3
+       / \
+      9   20
+         /  \
+        15   7
+```
+
+```text
+preorder: [3, 9, 20, 15, 7]
+inorder:  [9, 3, 15, 20, 7]
+```
+
+After `3`, the value `9` is the left child. After `9`, the next value is `20`, but `20` is the right child of `3`, not a child of `9`. Preorder alone has no marker for "the left subtree of `9` is finished."
+
+Inorder supplies that boundary. Everything before the root in inorder belongs to its left subtree, and everything after belongs to its right subtree. In [Construct Binary Tree from Preorder and Inorder](./71-construct-binary-tree-from-preorder-and-inorder-traversal/), the root's inorder index is what tells the recursive calls where the left subtree ends in preorder.
+
+## Treating the inorder root index as the same index in preorder
+
+When the root is at index `mid` in inorder, it is tempting to think the root is also at index `mid` in preorder. It is not. The root of the current subproblem is always `preorder[0]`.
+
+`mid` is a **count** as well as an index: because inorder lists the entire left subtree before the root, `mid` is the number of nodes in the left subtree. That count is also the last index of the left subtree in the current preorder slice:
+
+```text
+preorder: [ root | left subtree (mid nodes) | right subtree ... ]
+            0     1 ................ mid     mid+1 ...
+
+inorder:  [ left subtree (mid nodes) | root | right subtree ... ]
+            0 .................... mid-1  mid   mid+1 ...
+```
+
+For `preorder = [3, 9, 20, 15, 7]` and `inorder = [9, 3, 15, 20, 7]`:
+
+- root is `preorder[0] = 3`;
+- `mid = inorder.index(3) = 1`;
+- the left subtree has one node, at `preorder[1] = 9`;
+- the left preorder slice is `preorder[1:mid + 1] = [9]`, not `preorder[1:mid]`;
+- the right preorder slice starts at `preorder[mid + 1] = preorder[2] = 20`.
+
+The correct recursive splits are:
+
+```python
+node.left = self.buildTree(preorder[1:mid + 1], inorder[:mid])
+node.right = self.buildTree(preorder[mid + 1:], inorder[mid + 1:])
+```
+
+A useful interview sentence:
+
+> The inorder index of the root is also the index where its left subtree ends in preorder.
+
+In other words, it is a boundary, not the root's position in preorder. The root itself is always `preorder[0]` of the current slice.
+
+See [Construct Binary Tree from Preorder and Inorder](./71-construct-binary-tree-from-preorder-and-inorder-traversal/).
 
 ## Validating a BST by comparing only parent and child
 
