@@ -101,6 +101,7 @@
 - [Expecting a deep recursive return to propagate without each frame returning it](#expecting-a-deep-recursive-return-to-propagate-without-each-frame-returning-it)
 - [Setting columns to the number of rows](#setting-columns-to-the-number-of-rows)
 - [Marking a grid cell visited after exploring it](#marking-a-grid-cell-visited-after-exploring-it)
+- [Forgetting to remove a cell from the path-local visited set](#forgetting-to-remove-a-cell-from-the-path-local-visited-set)
 - [Overwriting existing trie children on insert](#overwriting-existing-trie-children-on-insert)
 - [Forgetting to undo the include choice in subset backtracking](#forgetting-to-undo-the-include-choice-in-subset-backtracking)
 - [Confusing combination reuse with restarting the search](#confusing-combination-reuse-with-restarting-the-search)
@@ -2290,6 +2291,50 @@ area += dfs(row, column)
 This is the DFS version of [marking a BFS cell visited when popping](#marking-a-bfs-cell-visited-when-popping): a cell has to be claimed when it is discovered, not later. Counting and marking belong together so every land cell contributes `1` exactly once.
 
 See [Max Area of Island](./59-max-area-of-island/).
+
+## Forgetting to remove a cell from the path-local visited set
+
+In Word Search, `visited` tracks the cells used by the **current path**, not every cell the search has ever touched. Add a cell before exploring its neighbors, then remove it after the branch returns:
+
+```python
+visited.add((r, c))
+
+found = (
+    dfs(wordIndex + 1, r, c + 1)
+    or dfs(wordIndex + 1, r, c - 1)
+    or dfs(wordIndex + 1, r + 1, c)
+    or dfs(wordIndex + 1, r - 1, c)
+)
+
+visited.remove((r, c))
+return found
+```
+
+If the `remove` is omitted, a failed branch leaves its cells marked. A later path that needs one of those cells is rejected even though the failed path is no longer active.
+
+For example:
+
+```text
+board = [
+  ["A","B"],
+  ["C","A"]
+]
+word = "ABA"
+```
+
+The answer is `true`: start at the lower-right `A`, go up to `B`, then left to `A`. The outer scan tries the upper-left `A` first. That path reaches `(1,1)` but cannot find another `B`, so it fails. Without the cleanup, `(1,1)` stays in `visited`; when the scan later reaches the lower-right `A`, the correct start is blocked and the method returns `false`.
+
+The cleanup also has to happen before returning. Writing the `or` expression directly:
+
+```python
+return dfs(...) or dfs(...) or dfs(...) or dfs(...)
+```
+
+would return before `visited.remove(...)` ran. Save the result, undo the visit, then return it.
+
+This is the opposite of the global visited set in [Max Area of Island](./59-max-area-of-island/). An island cell belongs to exactly one connected component, so it should never be visited again. A word-search cell can belong to many candidate paths; only the current path must avoid reusing it.
+
+See [Word Search](./67-word-search/).
 
 ## Overwriting existing trie children on insert
 
