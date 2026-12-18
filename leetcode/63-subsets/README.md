@@ -167,6 +167,8 @@ The copy is shallow, which is enough because the elements are integers. If the e
 
 Let `n = len(nums)`.
 
+This is the fixed-branching leaf count: `2` choices at each of `n` levels gives `2^n` leaves. Copying `n` values per leaf adds `n * 2^n` work. See [Recursion Tree Complexity](../techniques/recursion-tree-complexity.md) for the general tree-counting method and [the common mistake](../common-mistakes.md#assuming-every-recursion-level-has-the-same-branching-factor) for the shrinking-branching contrast.
+
 It is tempting to multiply "`n` steps per path" by "`2^n` leaves" and call the traversal `O(n * 2^n)`. That counts shared prefixes multiple times. Each root-to-leaf path does make `n` include/exclude decisions, but DFS walks a shared prefix once, not once per leaf.
 
 - **Depth of each path:** `n` decisions, from `i = 0` to `i = n`.

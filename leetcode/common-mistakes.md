@@ -105,6 +105,8 @@
 - [Overwriting existing trie children on insert](#overwriting-existing-trie-children-on-insert)
 - [Forgetting to undo the include choice in subset backtracking](#forgetting-to-undo-the-include-choice-in-subset-backtracking)
 - [Confusing combination reuse with restarting the search](#confusing-combination-reuse-with-restarting-the-search)
+- [Forgetting to undo the selected set in permutation backtracking](#forgetting-to-undo-the-selected-set-in-permutation-backtracking)
+- [Assuming every recursion level has the same branching factor](#assuming-every-recursion-level-has-the-same-branching-factor)
 
 ## Forgetting the stack check when popping
 
@@ -2405,3 +2407,40 @@ Restarting at `0` permits `[2,3]` and `[3,2]`, which are the same combination. F
 Passing `i` makes the path's candidate indices nondecreasing, so each multiset has exactly one ordering. The `for i in range(start_index, n)` loop still advances when a child returns, which is how the search eventually moves from one candidate to a later sibling.
 
 See [Combination Sum](./64-combination-sum/).
+
+## Forgetting to undo the selected set in permutation backtracking
+
+Permutation backtracking keeps two pieces of mutable state:
+
+```python
+path.append(num)
+selected.add(num)
+dfs()
+path.pop()
+selected.remove(num)   # must also undo the membership choice
+```
+
+If `selected.remove(num)` is omitted, the path is restored by `pop()`, but the value remains marked as used. Every later branch skips it, so the search cannot generate permutations that need that value at another position.
+
+For `nums = [1,2,3]`, after recording `[1,2,3]`, `path` unwinds correctly, but `selected` still contains all three values. The frame holding `[1]` cannot try `3` because `selected` says it is already used; eventually every candidate is rejected, and `[1,3,2]` and all later permutations are missed. The result is only the first leaf instead of all six.
+
+The reverse imbalance is also a bug: forgetting `path.pop()` leaves the path too long even if `selected` is restored. Keep the two structures in sync at every point: append/add before the recursive call, then pop/remove after it.
+
+See [Permutations](./66-permutations/).
+
+## Assuming every recursion level has the same branching factor
+
+The number of leaves in a full recursion tree is the **product of the choices at each level**. That number can stay fixed or shrink:
+
+- **Fixed branching (Subsets):** each of `n` elements has two choices, so the leaves are `2 * 2 * ... * 2 = 2^n`. Copying each leaf's path of up to `n` elements costs `O(n * 2^n)`; traversal is `O(2^n)`; total is `O(n * 2^n)`.
+- **Shrinking branching (Permutations):** the first position has `n` choices, the next has `n - 1`, and so on down to `1`. The leaves are `n * (n - 1) * ... * 1 = n!`, not `n^n`. Copying each length-`n` permutation at its leaf costs `n * n!`, so the total is `O(n * n!)`.
+
+The two costs are separate:
+
+```text
+total time = recursion-tree traversal + (leaves * work per leaf)
+```
+
+Do not multiply the leaf count by the path length to estimate traversal: shared prefixes are walked once. The leaf count times path length is the **copy/output** cost, as in `n * 2^n` for Subsets and `n * n!` for Permutations.
+
+See [Recursion Tree Complexity](./techniques/recursion-tree-complexity.md), [Subsets](./63-subsets/), and [Permutations](./66-permutations/).
