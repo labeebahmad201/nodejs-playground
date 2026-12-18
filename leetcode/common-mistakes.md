@@ -43,6 +43,7 @@
 - [Forgetting to delete an evicted key from the map](#forgetting-to-delete-an-evicted-key-from-the-map)
 - [Using the wrong inequality in a monotonic stack](#using-the-wrong-inequality-in-a-monotonic-stack)
 - [Assuming the candidate interval ends after the current one](#assuming-the-candidate-interval-ends-after-the-current-one)
+- [Counting a removal only when the current interval is discarded](#counting-a-removal-only-when-the-current-interval-is-discarded)
 - [Processing a meeting start before an end at the same time](#processing-a-meeting-start-before-an-end-at-the-same-time)
 - [Skipping duplicates only at the fixed index in 3Sum](#skipping-duplicates-only-at-the-fixed-index-in-3sum)
 - [Resetting the best profit when a cheaper buy appears](#resetting-the-best-profit-when-a-cheaper-buy-appears)
@@ -853,6 +854,26 @@ current_end = max(current_end, candidate_end)
 ```
 
 For `[[1, 4], [2, 3]]`, the answer stays `[1, 4]`. The candidate extends the current interval only when it reaches past the current end; otherwise the current end already covers it.
+
+## Counting a removal only when the current interval is discarded
+
+In [Non-overlapping Intervals](./69-non-overlapping-intervals/), intervals are sorted by start and scanned against the last kept interval. On every overlap, exactly one interval must be removed, regardless of which of the two survives:
+
+- If `curr` ends earlier (`prev[1] > curr[1]`), keep `curr` and discard `prev`.
+- Otherwise, keep `prev` and discard `curr`.
+
+The removal counter belongs outside the replacement check:
+
+```python
+if curr[0] < prev[1]:
+    if prev[1] > curr[1]:
+        prev = curr
+    counter += 1
+else:
+    prev = curr
+```
+
+Putting `counter += 1` in an `else` of the inner test counts only the case where `curr` is discarded. With `[[1,10],[2,3],[4,5]]`, `[2,3]` overlaps `[1,10]` and replaces it because it ends earlier; `[4,5]` then fits after `[2,3]`. The correct answer is `1`, but the misplaced counter reports `0` because the one removal happened in the replacement branch. Replacing the previous interval is still removing it.
 
 ## Processing a meeting start before an end at the same time
 
