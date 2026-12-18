@@ -10,6 +10,7 @@
 - [Checking a grid neighbor before its bounds](#checking-a-grid-neighbor-before-its-bounds)
 - [Marking a BFS cell visited when popping](#marking-a-bfs-cell-visited-when-popping)
 - [Running a multi-source BFS one source at a time](#running-a-multi-source-bfs-one-source-at-a-time)
+- [Marking only the ocean-adjacent cells as reachable](#marking-only-the-ocean-adjacent-cells-as-reachable)
 - [Appending BFS nodes instead of their values](#appending-bfs-nodes-instead-of-their-values)
 - [Forgetting to append the current BFS level](#forgetting-to-append-the-current-bfs-level)
 - [Forgetting the recursion stack when measuring DFS space](#forgetting-the-recursion-stack-when-measuring-dfs-space)
@@ -252,6 +253,40 @@ for r in range(rows):
 Then process normal BFS layers. Running separate searches and taking the minimum distance per cell is also correct, but it costs `O(s * mn)` for `s` sources; multi-source BFS does the same work in one pass.
 
 In [Rotting Oranges](./44-rotting-oranges/), every initially rotten orange is a source and one layer is one minute. A related trap is advancing the clock inside the node loop; snapshot the layer with `for _ in range(len(queue))` and increment once after the whole layer produces a next one.
+
+## Marking only the ocean-adjacent cells as reachable
+
+In Pacific Atlantic Water Flow, the cells touching an ocean are **sources**, not the complete reachable set. Setting only those border cells to `True` says that water already at the coast can enter the ocean. It misses every inland cell that can flow through the coast:
+
+```text
+border cell height 5 -> touches the Pacific
+inland neighbor height 6 -> can flow into 5 -> reaches the Pacific
+```
+
+The inland `6` must also be marked. Reachability is transitive, so the search has to continue inland:
+
+```python
+def dfs(r, c, reachable):
+    reachable[r][c] = True
+
+    for dr, dc in directions:
+        nr, nc = r + dr, c + dc
+
+        if not (0 <= nr < rows and 0 <= nc < cols):
+            continue
+        if reachable[nr][nc]:
+            continue
+
+        # Water at the neighbour can flow into this cell.
+        if heights[nr][nc] >= heights[r][c]:
+            dfs(nr, nc, reachable)
+```
+
+The border loops only seed the search. The recursive call is what propagates reachability from the ocean edge to the interior. The reverse comparison is `neighbor >= current`; using `neighbor <= current` walks downhill from the ocean and marks cells that cannot actually reach it.
+
+This is a multi-source flood fill, but unlike a shortest-path BFS it has no distance clock. Every border cell of an ocean contributes to the same boolean reachability set.
+
+See [Pacific Atlantic Water Flow](./68-pacific-atlantic-water-flow/).
 
 ## Appending BFS nodes instead of their values
 
