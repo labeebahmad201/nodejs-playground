@@ -454,7 +454,11 @@ node.left = self.buildTree(preorder[1:mid + 1], inorder[:mid])
 node.right = self.buildTree(preorder[mid + 1:], inorder[mid + 1:])
 ```
 
-A useful interview sentence: the inorder index of the root is also the index where its left subtree ends in preorder. It is a boundary, not the root's position in preorder.
+A useful interview sentence:
+
+> The inorder index of the root is also the index where its left subtree ends in preorder.
+
+In other words, it is a boundary, not the root's position in preorder. The root itself is always `preorder[0]` of the current slice.
 
 See [Construct Binary Tree from Preorder and Inorder](./71-construct-binary-tree-from-preorder-and-inorder-traversal/).
 
