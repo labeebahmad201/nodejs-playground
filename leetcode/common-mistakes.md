@@ -80,6 +80,8 @@
 - [Moving a pointer before recording the area](#moving-a-pointer-before-recording-the-area)
 - [Calling a greedy move safe without a dominance proof](#calling-a-greedy-move-safe-without-a-dominance-proof)
 - [Assuming a greedy algorithm always finds the global optimum](#assuming-a-greedy-algorithm-always-finds-the-global-optimum)
+- [Taking the largest jump from every index](#taking-the-largest-jump-from-every-index)
+- [Requiring an exact jump in the backward scan](#requiring-an-exact-jump-in-the-backward-scan)
 - [Generating every substring before checking the dictionary](#generating-every-substring-before-checking-the-dictionary)
 - [Mutating the current index while matching a word](#mutating-the-current-index-while-matching-a-word)
 - [Returning false on the first word mismatch](#returning-false-on-the-first-word-mismatch)
@@ -1691,6 +1693,46 @@ Greedy is the fastest of the three when it is valid, because it makes one pass o
 A useful test: can you write the inequality or exchange argument that shows the discarded choice can never be part of a better answer? If not, the greedy move is a guess.
 
 See [Coin Change](./52-coin-change/), [Container With Most Water](./55-container-with-most-water/), and [Greedy Elimination](./techniques/greedy-elimination.md).
+
+## Taking the largest jump from every index
+
+In [Jump Game](./70-jump-game/), `nums[i]` is the maximum jump length, not an instruction to jump that far. A maximum jump can skip over the only index that leads to the end:
+
+```text
+nums = [2, 3, 0, 0, 4]
+index   0  1  2  3  4
+
+max jump from 0: 0 -> 2 -> stuck at nums[2] = 0
+smaller jump:    0 -> 1 -> 4
+```
+
+`[2, 3, 0, 0, 4]` is reachable, but always jumping `nums[i]` returns `False`. The landing position matters as much as the distance covered.
+
+The official unreachable example `[3, 2, 1, 0, 4]` also ends at a zero on index `3`, but because no path exists there, it is not enough to prove the rule safe. Use `[2, 3, 0, 0, 4]` as the counterexample where the greedy walk fails on a reachable input.
+
+The backward scan avoids choosing a jump from the start. It starts with the last index as a goal and moves the goal left whenever `goal - k <= nums[k]`, which proves a chain of jumps from index `0` to the end.
+
+See [Jump Game](./70-jump-game/).
+
+## Requiring an exact jump in the backward scan
+
+In [Jump Game](./70-jump-game/), the backward condition is:
+
+```python
+if goal - k <= nums[k]:
+    goal = k
+```
+
+`nums[k]` is a maximum jump length, so a candidate can reach the goal with any jump length up to that value. Two nearby comparisons are too strict:
+
+- `goal - k == nums[k]` rejects valid overshoot. For `[3, 0, 0]`, index `0` has distance `2` to the goal and capacity `3`; it may choose to jump `2` steps, so the answer is `True`.
+- `goal - k < nums[k]` rejects a valid exact landing. For `[1, 1, 0]`, index `1` has distance `1` and capacity `1`; that exact jump reaches the end, so the answer is `True`.
+
+The distance is also `goal - k`, not the absolute goal index. With `[2, 3, 0, 0, 4]`, index `1` has distance `3` to goal `4` and `nums[1] = 3`; comparing `nums[1] >= goal` would ask `3 >= 4` and wrongly reject it.
+
+Use `goal - k <= nums[k]` so the scan accepts every index whose capacity is at least the distance.
+
+See [Jump Game](./70-jump-game/).
 
 ## Generating every substring before checking the dictionary
 
