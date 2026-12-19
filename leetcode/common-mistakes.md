@@ -84,6 +84,8 @@
 - [Assuming a greedy algorithm always finds the global optimum](#assuming-a-greedy-algorithm-always-finds-the-global-optimum)
 - [Taking the largest jump from every index](#taking-the-largest-jump-from-every-index)
 - [Requiring an exact jump in the backward scan](#requiring-an-exact-jump-in-the-backward-scan)
+- [Using the window end instead of the candidate index](#using-the-window-end-instead-of-the-candidate-index)
+- [Running one extra jump after reaching the last index](#running-one-extra-jump-after-reaching-the-last-index)
 - [Generating every substring before checking the dictionary](#generating-every-substring-before-checking-the-dictionary)
 - [Mutating the current index while matching a word](#mutating-the-current-index-while-matching-a-word)
 - [Returning false on the first word mismatch](#returning-false-on-the-first-word-mismatch)
@@ -1778,9 +1780,11 @@ smaller jump:    0 -> 1 -> 4
 
 The official unreachable example `[3, 2, 1, 0, 4]` also ends at a zero on index `3`, but because no path exists there, it is not enough to prove the rule safe. Use `[2, 3, 0, 0, 4]` as the counterexample where the greedy walk fails on a reachable input.
 
+The same instinct fails in [Jump Game II](./74-jump-game-ii/) when the goal is the fewest jumps. For `[2, 3, 1, 1, 4]`, taking the maximum jump from index `0` lands at index `2`, whose capacity is `1`, so that route is `0 -> 2 -> 3 -> 4` and takes three jumps. Jumping one step to index `1` allows `0 -> 1 -> 4` in two jumps. The minimum-jump algorithm does not choose a landing immediately; it scans every index in the current jump layer and maximizes `index + nums[index]`.
+
 The backward scan avoids choosing a jump from the start. It starts with the last index as a goal and moves the goal left whenever `goal - k <= nums[k]`, which proves a chain of jumps from index `0` to the end.
 
-See [Jump Game](./70-jump-game/).
+See [Jump Game](./70-jump-game/) and [Jump Game II](./74-jump-game-ii/).
 
 ## Requiring an exact jump in the backward scan
 
@@ -1801,6 +1805,48 @@ The distance is also `goal - k`, not the absolute goal index. With `[2, 3, 0, 0,
 Use `goal - k <= nums[k]` so the scan accepts every index whose capacity is at least the distance.
 
 See [Jump Game](./70-jump-game/).
+
+## Using the window end instead of the candidate index
+
+In [Jump Game II](./74-jump-game-ii/), a candidate at index `i` can reach:
+
+```python
+i + nums[i]
+```
+
+not:
+
+```python
+far + nums[i]
+```
+
+`far` is the end of the current jump layer, so it is the same for every candidate in that layer. Using it as the starting point gives every candidate the same offset and overestimates each candidate before `far` by `far - i`.
+
+For `nums = [2, 2, 0, 1, 0]`, after the first jump the next layer is `near = 1`, `far = 2`:
+
+```text
+correct: max(1 + 2, 2 + 0) = 3
+wrong:   max(2 + 2, 2 + 0) = 4
+```
+
+The correct frontier reaches index `3`, then index `3` reaches the last index `4` with a third jump. The wrong expression claims index `4` is reachable from the layer in two jumps, so it returns `2` instead of `3`.
+
+Each candidate has its own starting index. Maximize the absolute landing position, not the jump capacity alone. See [Jump Game II](./74-jump-game-ii/).
+
+## Running one extra jump after reaching the last index
+
+In [Jump Game II](./74-jump-game-ii/), `far` is the farthest index reachable with the current number of jumps. The target is `n - 1`, so the loop must stop as soon as that index is inside the frontier:
+
+```python
+while far < n - 1:
+    ...
+```
+
+Using `while far < n` enters another iteration after the last index is already reachable. At best it adds one to `jumps`. Worse, `farthest` is reset to `0` for each layer, so an empty or non-advancing extra layer can set `far` back to `0` and make the loop repeat.
+
+For `[0]`, the correct answer is `0`: index `0` is already the last index. With `far < n`, the loop enters anyway, counts a fake jump, then the next candidate range is empty, `far` collapses to `0`, and the loop can continue indefinitely.
+
+The condition is `far < n - 1`, not `far != n - 1`. A jump can overshoot the last index, so the correct stopping test is `far >= n - 1`. See [Jump Game II](./74-jump-game-ii/).
 
 ## Generating every substring before checking the dictionary
 
