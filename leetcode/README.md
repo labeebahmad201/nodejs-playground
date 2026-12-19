@@ -64,6 +64,7 @@ The DSA track is deliberately separate from the topic notes: this is timed pract
 | 41 | 242 | [Valid Anagram](https://leetcode.com/problems/valid-anagram/) | One signed frequency map | [23-valid-anagram/](./23-valid-anagram) |
 | 42 | 253 | [Meeting Rooms II](https://neetcode.io/problems/meeting-schedule-ii) | Take the next minimum endpoint; free the room before starting at the same time | [45-meeting-rooms-ii/](./45-meeting-rooms-ii) |
 | 43 | 295 | [Find Median from Data Stream](https://leetcode.com/problems/find-median-from-data-stream/) | Two heaps: lower-half max-heap, upper-half min-heap | [37-find-median-from-data-stream/](./37-find-median-from-data-stream) |
+| 72 | 300 | [Longest Increasing Subsequence](https://leetcode.com/problems/longest-increasing-subsequence/) | DP: best subsequence ending at each index; `tails` + `bisect_left` for `O(n log n)` | [72-longest-increasing-subsequence/](./72-longest-increasing-subsequence) |
 | 44 | 322 | [Coin Change](https://leetcode.com/problems/coin-change/) | Bottom-up DP: fewest coins for every amount, reusing smaller amounts | [52-coin-change/](./52-coin-change) |
 | 45 | 347 | [Top K Frequent Elements](https://leetcode.com/problems/top-k-frequent-elements/) | Min-heap bounded to k by frequency | [24-top-k-frequent-elements/](./24-top-k-frequent-elements) ↻ |
 | 46 | 380 | [Insert Delete GetRandom O(1)](https://leetcode.com/problems/insert-delete-getrandom-o1/) | List + index map | [08-insert-delete-getrandom-o1/](./08-insert-delete-getrandom-o1) |

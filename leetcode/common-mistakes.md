@@ -97,6 +97,8 @@
 - [Reading dp at a negative index for the house two steps back](#reading-dp-at-a-negative-index-for-the-house-two-steps-back)
 - [Adding the house two steps back instead of the best prefix](#adding-the-house-two-steps-back-instead-of-the-best-prefix)
 - [Treating the skip branch as robbing the previous house](#treating-the-skip-branch-as-robbing-the-previous-house)
+- [Confusing a subsequence with a contiguous subarray](#confusing-a-subsequence-with-a-contiguous-subarray)
+- [Updating the current dp value while still adding it](#updating-the-current-dp-value-while-still-adding-it)
 - [Counting intermediate landings as separate climbing-stairs ways](#counting-intermediate-landings-as-separate-climbing-stairs-ways)
 - [Returning sameTree immediately when the current values match](#returning-sametree-immediately-when-the-current-values-match)
 - [Falling off the end of a boolean recursive helper](#falling-off-the-end-of-a-boolean-recursive-helper)
@@ -2113,6 +2115,56 @@ At `i = 3`, the rob branch is `0 + dp[1] = 100`, while the skip branch is `dp[2]
 The skip branch means "keep the best answer so far," not "rob the house immediately before this one."
 
 See [House Robber](./57-house-robber/).
+
+## Confusing a subsequence with a contiguous subarray
+
+A subarray uses adjacent indices. A subsequence keeps index order and may skip any number of elements. LIS is strictly about subsequences, so contiguous resets do not model it.
+
+For `nums = [10, 9, 2, 5, 3, 7, 101, 18]`:
+
+```text
+longest contiguous increasing subarray: [3, 7, 101]        length 3
+longest increasing subsequence:         [2, 3, 7, 101]     length 4
+                                        indices 2, 4, 5, 6
+```
+
+`[2, 3, 7, 101]` skips the `5` at index `3` and uses the `3` after it. A sliding window resets at the `5 -> 3` drop, and Kadane's state only extends the contiguous subarray ending at the previous index. Both lose the earlier `2`, which still pairs with `3` and later values because subsequence indices only need to increase.
+
+A monotonic stack also does not fit. A stack discards candidates that cannot answer a nearest/next relation; in LIS, a later value can extend one of many earlier pockets, and a smaller earlier value remains a useful predecessor even after larger values appear. The optimized `tails` array is a sorted best-tail-per-length array with replacement, not a stack pop.
+
+Each index caches the best pocket ending there, so holes are allowed and do not reset the length. See [Longest Increasing Subsequence](./72-longest-increasing-subsequence/).
+
+## Updating the current dp value while still adding it
+
+The submitted version used `dp[k] + dp[i]` in the inner loop:
+
+```python
+for k in range(i):
+    if nums[k] < nums[i]:
+        longestSubsequenceForI = max(longestSubsequenceForI, dp[k] + dp[i])
+
+dp[i] = max(dp[i], longestSubsequenceForI)
+```
+
+That is `dp[k] + 1`, because `dp[i]` is initialized to `1` and is not updated until after the inner loop. The `dp[i]` term is the one-element subsequence containing `nums[i]`.
+
+If the update moves inside the loop while keeping `dp[i]` in the sum, the running value is added again on every match:
+
+```python
+for k in range(i):
+    if nums[k] < nums[i]:
+        dp[i] = max(dp[i], dp[k] + dp[i])   # wrong: dp[i] changes during the loop
+```
+
+For `nums = [1, 2, 3]`, after `i = 1`, `dp[1]` is `2`. At `i = 2`, `k = 0` makes `dp[2] = max(1, 1 + 1) = 2`; then `k = 1` computes `dp[1] + dp[2] = 2 + 2 = 4`, but the answer is `3`. `dp[i]` already includes `nums[i]`, so adding it to another pocket includes the current element twice.
+
+When updating in place, add the constant `1` for the current element instead:
+
+```python
+dp[i] = max(dp[i], dp[k] + 1)
+```
+
+`dp[k]` is the best pocket ending at `k`; `+ 1` adds `nums[i]` once. See [Longest Increasing Subsequence](./72-longest-increasing-subsequence/).
 
 ## Counting intermediate landings as separate climbing-stairs ways
 
