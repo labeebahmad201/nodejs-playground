@@ -76,6 +76,7 @@ The DSA track is deliberately separate from the topic notes: this is timed pract
 | 59 | 695 | [Max Area of Island](https://leetcode.com/problems/max-area-of-island/) | DFS flood fill each unvisited land cell and count the component size | [59-max-area-of-island/](./59-max-area-of-island) |
 | 50 | 704 | [Binary Search](https://leetcode.com/problems/binary-search/) | Halve the search space | [04-binary-search/](./04-binary-search) |
 | 51 | 739 | [Daily Temperatures](https://leetcode.com/problems/daily-temperatures/) | Monotonic decreasing stack | [15-daily-temperatures/](./15-daily-temperatures) ↻↻ |
+| 75 | 743 | [Network Delay Time](https://leetcode.com/problems/network-delay-time/) | Dijkstra from `k` with a min-heap; finalize shortest arrival times and return the largest | [75-network-delay-time/](./75-network-delay-time) |
 | 52 | 853 | [Car Fleet](https://leetcode.com/problems/car-fleet/) | Sort by position, compare arrival times | [19-car-fleet/](./19-car-fleet) ↻↻ |
 | 53 | 875 | [Koko Eating Bananas](https://leetcode.com/problems/koko-eating-bananas/) | Binary search the answer | [26-koko-eating-bananas/](./26-koko-eating-bananas) |
 | 54 | 901 | [Online Stock Span](https://leetcode.com/problems/online-stock-span/) | Stack of absorbed spans | [16-online-stock-span/](./16-online-stock-span) ↻↻ |
