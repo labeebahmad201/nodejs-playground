@@ -12,6 +12,7 @@ The DSA track is deliberately separate from the topic notes: this is timed pract
 | --- | --- | --- | --- | --- |
 | 1 | 1 | [Two Sum](https://leetcode.com/problems/two-sum/) | Hash map of complements | [22-two-sum/](./22-two-sum) |
 | 2 | 3 | [Longest Substring Without Repeating Characters](https://leetcode.com/problems/longest-substring-without-repeating-characters/) | Grow right, shrink left until unique | [31-longest-substring-without-repeating-characters/](./31-longest-substring-without-repeating-characters) |
+| 73 | 5 | [Longest Palindromic Substring](https://leetcode.com/problems/longest-palindromic-substring/) | Expand outward from odd and even centers; keep the best length and substring together | [73-longest-palindromic-substring/](./73-longest-palindromic-substring) |
 | 3 | 11 | [Container With Most Water](https://leetcode.com/problems/container-with-most-water/) | Two pointers from both ends; discard the shorter wall | [55-container-with-most-water/](./55-container-with-most-water) |
 | 4 | 15 | [3Sum](https://leetcode.com/problems/3sum/) | Sort, fix one value, two-pointer the rest; skip duplicates in both places | [42-three-sum/](./42-three-sum) |
 | 5 | 19 | [Remove Nth Node From End of List](https://leetcode.com/problems/remove-nth-node-from-end-of-list/) | Fixed-gap two pointers | [09-remove-nth-node-from-end/](./09-remove-nth-node-from-end) ↻ |
