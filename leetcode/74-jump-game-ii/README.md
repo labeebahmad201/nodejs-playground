@@ -4,6 +4,8 @@
 
 Part of the [`leetcode/`](../) section. This is the minimum-jump counterpart to [Jump Game](../70-jump-game/): both read `nums[i]` as a maximum jump length, but here the goal is the fewest jumps rather than reachability. The shared greedy trap is in [Taking the largest jump from every index](../common-mistakes.md#taking-the-largest-jump-from-every-index); the two code mistakes are in [Using the window end instead of the candidate index](../common-mistakes.md#using-the-window-end-instead-of-the-candidate-index) and [Running one extra jump after reaching the last index](../common-mistakes.md#running-one-extra-jump-after-reaching-the-last-index).
 
+> **Which solution is mine:** [The solution I wrote and submitted](#the-solution-i-wrote-and-submitted) is the final frontier scan. The DP block below is only a baseline for comparison, not the submitted answer.
+
 ## The problem
 
 > You are given a 0-indexed array of integers `nums` of length `n`. You are initially positioned at `nums[0]`.
@@ -169,7 +171,7 @@ The correct next layer is `[3, 3]`, and from index `3` the jump to index `4` tak
 
 The same idea explains an equal-capacity tie: a capacity of `1` at index `3` reaches index `4`, while a capacity of `1` at index `4` reaches index `5`. The farther-right candidate has the same capacity but a farther starting position.
 
-## The submitted code
+## The solution I wrote and submitted
 
 ```python
 class Solution:
