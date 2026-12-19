@@ -2,9 +2,9 @@
 
 *Taking the maximum jump from the current index is a guess that can land on a weak index. Group indices by how many jumps it takes to reach them instead. With `jumps` jumps, the new frontier is a contiguous layer `[near, far]`; one more jump can start from any index in that layer, so the next frontier ends at `max(candidateIndex + nums[candidateIndex])`. Each layer costs one jump. Stop as soon as `far` reaches the last index.*
 
-Part of the [`leetcode/`](../) section. This is the minimum-jump counterpart to [Jump Game](../70-jump-game/): both read `nums[i]` as a maximum jump length, but here the goal is the fewest jumps rather than reachability. The shared greedy trap is in [Taking the largest jump from every index](../common-mistakes.md#taking-the-largest-jump-from-every-index); the two code mistakes are in [Using the window end instead of the candidate index](../common-mistakes.md#using-the-window-end-instead-of-the-candidate-index) and [Running one extra jump after reaching the last index](../common-mistakes.md#running-one-extra-jump-after-reaching-the-last-index).
+> **Which solution is mine:** [My solution: the frontier scan](#my-solution-the-frontier-scan) is the code I wrote and submitted. The DP block in the baseline section is only for comparison.
 
-> **Which solution is mine:** [The solution I wrote and submitted](#the-solution-i-wrote-and-submitted) is the final frontier scan. The DP block below is only a baseline for comparison, not the submitted answer.
+Part of the [`leetcode/`](../) section. This is the minimum-jump counterpart to [Jump Game](../70-jump-game/): both read `nums[i]` as a maximum jump length, but here the goal is the fewest jumps rather than reachability. The shared greedy trap is in [Taking the largest jump from every index](../common-mistakes.md#taking-the-largest-jump-from-every-index); the two code mistakes are in [Using the window end instead of the candidate index](../common-mistakes.md#using-the-window-end-instead-of-the-candidate-index) and [Running one extra jump after reaching the last index](../common-mistakes.md#running-one-extra-jump-after-reaching-the-last-index).
 
 ## The problem
 
@@ -171,7 +171,9 @@ The correct next layer is `[3, 3]`, and from index `3` the jump to index `4` tak
 
 The same idea explains an equal-capacity tie: a capacity of `1` at index `3` reaches index `4`, while a capacity of `1` at index `4` reaches index `5`. The farther-right candidate has the same capacity but a farther starting position.
 
-## The solution I wrote and submitted
+## My solution: the frontier scan
+
+**This is the solution I wrote and submitted.** The DP block above is only a baseline for comparison.
 
 ```python
 class Solution:
