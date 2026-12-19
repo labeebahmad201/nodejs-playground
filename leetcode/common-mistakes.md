@@ -1842,7 +1842,7 @@ while far < n - 1:
     ...
 ```
 
-Using `while far < n` enters another iteration after the last index is already reachable. At best it adds one to `jumps`. Worse, `farthest` is reset to `0` for each layer, so an empty or non-advancing extra layer can set `far` back to `0` and make the loop repeat.
+Using `while far < n` enters another iteration after the last index is already reachable. Reaching the last index is the goal, not a new departure point, so that extra iteration is not a jump the answer needs. At best it adds one to `jumps`. Worse, `farthest` is reset to `0` for each layer, so an empty or non-advancing extra layer can set `far` back to `0` and make the loop repeat.
 
 For `[0]`, the correct answer is `0`: index `0` is already the last index. With `far < n`, the loop enters anyway, counts a fake jump, then the next candidate range is empty, `far` collapses to `0`, and the loop can continue indefinitely.
 

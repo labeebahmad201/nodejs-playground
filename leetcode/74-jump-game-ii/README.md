@@ -274,6 +274,48 @@ The code only reads `nums` and stores a constant number of integer variables.
 - **Unreachable input:** outside the problem promise. If no candidate advances `far`, the loop can stall with `farthest = 0`; the official tests guarantee reachability.
 - **Empty input:** outside the constraints (`n >= 1`); the code returns `0` without entering the loop.
 
+## Lessons: being far is not the same as reaching far
+
+The important nuance is that **the farthest landing available from the current index is not automatically the best place to continue from.** Two separate quantities matter:
+
+1. **Where the candidate is** — its starting index.
+2. **How far it can jump** — `nums[candidateIndex]`.
+
+The number that combines them for frontier expansion is the absolute reach:
+
+```text
+candidateIndex + nums[candidateIndex]
+```
+
+A candidate can be farther from the start and still be worse if its capacity is small:
+
+```text
+nums = [2, 3, 1, 1, 4]
+
+from index 0, the candidates are index 1 and index 2:
+index 1: 1 + 3 = 4
+index 2: 2 + 1 = 3
+```
+
+Index `2` is the farther landing, but index `1` reaches farther overall. This is the difference between "the farthest place I can land right now" and "the farthest place this jump layer can eventually reach."
+
+The starting index also breaks ties. For two candidates in the same layer with the same capacity, and neither already at the target, the one farther to the right reaches farther:
+
+```text
+index 3 with nums[3] = 1 reaches 4
+index 4 with nums[4] = 1 reaches 5
+```
+
+Same jump capacity, different starting positions, different absolute reach.
+
+There is a second layer to the lesson: a large capacity is not automatically useful if the target is already within reach. In `[2, 1, 0]`, the largest capacity after index `0` is at index `1`, but index `2` is already the last index, so jumping directly to it finishes in one jump. The algorithm is not maximizing capacity; it is expanding the reachable frontier and stopping when the frontier covers the target.
+
+The same distinction applies to the stopping condition. Reaching the last index is the goal, not a place from which another jump is required. The target is `n - 1`, so the loop must continue only while `far < n - 1`. If it uses `far < n`, then even after the frontier covers the last index, it enters another layer and increments `jumps` one more time. That is an overcount: the last landing was the answer, not a new departure point. Because `farthest` is reset to `0`, an empty extra layer can also collapse `far` and make the loop repeat.
+
+This is why the solution does not pick a single "best" landing greedily. It scans the whole current layer and maximizes `candidateIndex + nums[candidateIndex]`.
+
+The mistakes documented for this problem are the code-level versions of these distinctions: [Taking the largest jump from every index](../common-mistakes.md#taking-the-largest-jump-from-every-index), [Using the window end instead of the candidate index](../common-mistakes.md#using-the-window-end-instead-of-the-candidate-index), and [Running one extra jump after reaching the last index](../common-mistakes.md#running-one-extra-jump-after-reaching-the-last-index). The layer-boundary mistakes below—updating `far` before `near = far + 1`, and not resetting `farthest`—are window-maintenance errors; they change which candidates belong to the layer even though they do not directly choose a landing.
+
 ## Mistakes worth naming
 
 - **Jumping as far as possible right now.** In `[2, 3, 1, 1, 4]`, taking the maximum jump from index `0` goes to index `2`, whose capacity is only `1`, and takes three jumps instead of two. The frontier algorithm considers every index in the layer and maximizes absolute reach. See [Taking the largest jump from every index](../common-mistakes.md#taking-the-largest-jump-from-every-index).
@@ -286,3 +328,7 @@ The code only reads `nums` and stores a constant number of integer variables.
 ## To remember
 
 Do not jump greedily from one index to its maximum reach. Instead, advance one BFS layer per jump: the current layer is `[near, far]`, each candidate `i` extends the frontier to `i + nums[i]`, and the next layer starts at the old `far + 1` and ends at the maximum of those reaches. Stop when `far` reaches or passes `n - 1`. The scan is `O(n)` time and `O(1)` extra space.
+
+The transferable lesson is broader than this problem: when a candidate has both a **position** and a **capacity**, compare the combined absolute outcome, not the capacity alone. A farther landing with a weak capacity can be worse than a nearer landing with a strong capacity, and two equal capacities are not equal if their starting indices differ.
+
+The last index is a destination, not a new starting point. Once `far >= n - 1`, stop: using `far < n` would enter another layer and count one extra jump.
