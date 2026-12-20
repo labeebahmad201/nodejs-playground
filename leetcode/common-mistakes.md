@@ -2944,6 +2944,8 @@ for row in range(bottomLeft, topLeft - 1, -1):   # wrong: includes topLeft
 
 The top-left cell has already been written by the bottom-left cycle. Starting from the top-left rotates the same four cells a second time, so the ring ends up double-rotated instead of rotated once.
 
-For a 3x3 outer ring, the valid starts are rows `2` and `1`. Row `0` is the closing destination, not an independent cycle. The same rule applies to every inner ring after `topLeft` and `bottomLeft` move inward.
+A common first reading of a 3x3 outer ring is that `(2, 0)`, `(1, 0)`, and `(0, 0)` are three starting cells. `(0, 0)` is part of the rotation, but it is not a third start: clockwise sends `(2, 0)` to `(0, 0)`, so the top-left cell is the first destination of the bottom-left cycle.
+
+The valid starts are only `(2, 0)` and `(1, 0)`. Treating `(0, 0)` as another start rotates the same four cells a second time. The same rule applies to every inner ring after `topLeft` and `bottomLeft` move inward.
 
 See [Rotate Image](./76-rotate-image/).
