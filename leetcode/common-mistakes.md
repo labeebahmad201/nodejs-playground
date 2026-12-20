@@ -126,6 +126,7 @@
 - [Reading the window maximum before removing the expired front](#reading-the-window-maximum-before-removing-the-expired-front)
 - [Initializing the first-window maximum to zero](#initializing-the-first-window-maximum-to-zero)
 - [Stopping the sliding window before the last windows](#stopping-the-sliding-window-before-the-last-windows)
+- [Maintaining a separate left pointer in a fixed sliding window](#maintaining-a-separate-left-pointer-in-a-fixed-sliding-window)
 - [Using the wrong index mapping for a 90-degree matrix rotation](#using-the-wrong-index-mapping-for-a-90-degree-matrix-rotation)
 - [Including the closing cell in a rotation ring](#including-the-closing-cell-in-a-rotation-ring)
 
@@ -2885,6 +2886,46 @@ while right < n:
 ```
 
 or `for right in range(k, n):`. Forgetting `right += 1` in the `while` version loops forever on the same window. See [Sliding Window Maximum](./77-sliding-window-maximum/).
+
+## Maintaining a separate left pointer in a fixed sliding window
+
+When the window size is fixed at `k`, the window does not need a separate `left` pointer. If `right` is the index of the incoming element, the window after adding it is:
+
+```text
+right - k + 1 ... right
+```
+
+The element leaving is immediately before that range, at `right - k`. For `k = 3`:
+
+```text
+incoming index: 3
+window after adding it: [1, 2, 3]
+outgoing index: 3 - 3 = 0
+```
+
+Adding `s2[3]` and removing `s2[0]` slides the window from `[0, 2]` to `[1, 3]`. No `left = 0` or `left += 1` is needed.
+
+In [Permutation in String](./33-permutation-in-string/), after the first window is filled, `right` is the incoming index. The main loop can derive the outgoing character directly:
+
+```python
+window_size = len(s1)
+
+while right < len(s2):
+    outgoing = s2[right - window_size]
+    incoming = s2[right]
+    windowFreq[incoming] += 1
+    windowFreq[outgoing] -= 1
+    if windowFreq[outgoing] == 0:
+        del windowFreq[outgoing]
+    if equalsHM(s1Map, windowFreq):
+        return True
+    right += 1
+```
+
+The same boundary explains why [Sliding Window Maximum](./77-sliding-window-maximum/) expires `q[0] <= right - k`: an index at `right - k` is outside the window `right - k + 1 ... right`.
+
+This shortcut only applies to fixed-size windows. A variable-size window whose size grows and shrinks based on validity still needs `left`, because there is no fixed `k` to subtract. Maintaining `left` by hand is not wrong, but it adds a second pointer that must stay synchronized with `right`; deriving `right - k` removes that state. See [Permutation in String](./33-permutation-in-string/).
+
 ## Using the wrong index mapping for a 90-degree matrix rotation
 
 For an `n x n` matrix, a 90-degree clockwise rotation sends:
