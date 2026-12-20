@@ -4,7 +4,7 @@
 
 > **Which solution is mine:** [My solution: recursive four-cell cycles](#my-solution-recursive-four-cell-cycles) is the solution I wrote, with the unused column count and redundant `col` pointer removed.
 
-Part of the [`leetcode/`](../) section. The two implementation details that are easy to get wrong are in [Using the wrong index mapping for a 90-degree matrix rotation](../common-mistakes.md#using-the-wrong-index-mapping-for-a-90-degree-matrix-rotation) and [Including the closing cell in a rotation ring](../common-mistakes.md#including-the-closing-cell-in-a-rotation-ring).
+Part of the [`leetcode/`](../) section. The full table of rotations, transposes, and reflections is in [Matrix index transformations](../techniques/matrix-index-transformations.md). The two implementation details that are easy to get wrong are in [Using the wrong index mapping for a 90-degree matrix rotation](../common-mistakes.md#using-the-wrong-index-mapping-for-a-90-degree-matrix-rotation) and [Including the closing cell in a rotation ring](../common-mistakes.md#including-the-closing-cell-in-a-rotation-ring).
 
 ## The problem
 
@@ -54,10 +54,10 @@ Some nearby formulas are easy to confuse with it:
 ```text
 (c, r)           transpose, not a rotation
 (n - 1 - c, r)   90 degrees counterclockwise
-(r, n - 1 - c)   horizontal reflection
+(r, n - 1 - c)   left-right reflection, not a rotation
 ```
 
-The correct formula is recorded in [Using the wrong index mapping for a 90-degree matrix rotation](../common-mistakes.md#using-the-wrong-index-mapping-for-a-90-degree-matrix-rotation).
+The formula table, corner checks, compositions, cycle shapes, and rectangular variants are derived in [Matrix index transformations](../techniques/matrix-index-transformations.md). The specific 90-degree mistake is recorded in [Using the wrong index mapping for a 90-degree matrix rotation](../common-mistakes.md#using-the-wrong-index-mapping-for-a-90-degree-matrix-rotation).
 
 ## One rotation is a cycle of four cells
 

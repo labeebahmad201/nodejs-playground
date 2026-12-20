@@ -2751,8 +2751,10 @@ Nearby formulas are easy to confuse:
 ```text
 (c, r)           transpose, not a rotation
 (n - 1 - c, r)   90 degrees counterclockwise
-(r, n - 1 - c)   horizontal reflection
+(r, n - 1 - c)   left-right reflection, not a rotation
 ```
+
+The full formula table, corner checks, compositions, cycle shapes, and rectangular variants are in [Matrix index transformations](./techniques/matrix-index-transformations.md).
 
 In [Rotate Image](./76-rotate-image/), the mapping is also used inside the cycle-carrying recursion:
 
