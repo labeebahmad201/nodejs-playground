@@ -207,6 +207,14 @@ The alternative is to move values directly around the four-cell cycles of the cl
 
 Each non-center cell belongs to one four-cell cycle. A cycle can be rotated with one temporary value, or with the recursion stack as in [Rotate Image](../76-rotate-image/README.md).
 
+For the 3x3 outer ring, starting at `(2, 0)` gives:
+
+```text
+(2, 0) -> (0, 0) -> (0, 2) -> (2, 2) -> (2, 0)
+```
+
+The value at `(2, 0)` moves to `(0, 0)` first. That makes `(0, 0)` a destination in the bottom-left cycle, not a separate starting cell. The valid starts for that ring are `(2, 0)` and `(1, 0)` only; starting at `(0, 0)` would rotate the same four cells again.
+
 ## Cycle shapes
 
 | Transformation | Cycle shape | Fixed cells |

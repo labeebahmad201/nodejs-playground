@@ -228,6 +228,8 @@ for row in range(bottomLeft, topLeft, -1):
 
 `range` excludes its stop value, so it visits `bottomLeft, bottomLeft - 1, ..., topLeft + 1`. The top-left cell is not started again because it is the destination that closes the bottom-left cycle.
 
+Concretely, for the 3x3 outer ring, clockwise sends `(2, 0) -> (0, 0)`. The value at `(2, 0)` lands in `(0, 0)`, so `(0, 0)` is already part of that cycle as a destination, not a third starting cell. The valid starts are `(2, 0)` and `(1, 0)`.
+
 There are `bottomLeft - topLeft` cycles in a ring, which is also the number of left-edge cells below the top-left. Starting one cycle from each of them covers every cell in that ring exactly once.
 
 If the top-left were included:
