@@ -113,6 +113,11 @@
 - [Confusing combination reuse with restarting the search](#confusing-combination-reuse-with-restarting-the-search)
 - [Forgetting to undo the selected set in permutation backtracking](#forgetting-to-undo-the-selected-set-in-permutation-backtracking)
 - [Assuming every recursion level has the same branching factor](#assuming-every-recursion-level-has-the-same-branching-factor)
+- [Comparing the new value with the deque head instead of the tail](#comparing-the-new-value-with-the-deque-head-instead-of-the-tail)
+- [Expiring deque entries by queue length instead of index](#expiring-deque-entries-by-queue-length-instead-of-index)
+- [Reading the window maximum before removing the expired front](#reading-the-window-maximum-before-removing-the-expired-front)
+- [Initializing the first-window maximum to zero](#initializing-the-first-window-maximum-to-zero)
+- [Stopping the sliding window before the last windows](#stopping-the-sliding-window-before-the-last-windows)
 
 ## Forgetting the stack check when popping
 
@@ -2606,3 +2611,117 @@ total time = recursion-tree traversal + (leaves * work per leaf)
 Do not multiply the leaf count by the path length to estimate traversal: shared prefixes are walked once. The leaf count times path length is the **copy/output** cost, as in `n * 2^n` for Subsets and `n * n!` for Permutations.
 
 See [Recursion Tree Complexity](./techniques/recursion-tree-complexity.md), [Subsets](./63-subsets/), and [Permutations](./66-permutations/).
+
+## Comparing the new value with the deque head instead of the tail
+
+In [Sliding Window Maximum](./77-sliding-window-maximum/), the deque is non-increasing from front to back. The front is the current maximum, but the candidates that can be dominated by a new value are at the back. Prune from the back:
+
+```python
+while q and nums[q[-1]] < nums[right]:
+    q.pop()
+q.append(right)
+```
+
+Comparing only with `q[0]` leaves smaller candidates in the middle and back. Suppose the deque values are `[9, 5, 3]` and the new value is `6`:
+
+```text
+nums[q[0]] < 6 -> 9 < 6 -> false
+```
+
+Comparing with the head does nothing and leaves `[9, 5, 3, 6]`, which is no longer non-increasing. When `9` expires, the front would be `5`, even though `6` is still in the window and larger.
+
+Prune before appending. If `right` is appended first, `q[-1]` is `right`, and `nums[right] < nums[right]` is always false. The current value is compared with itself, so none of the smaller candidates are removed.
+
+Equal values may stay when using `<`. Using `<=` is also correct; either way, the deque must keep its monotonic order. See [Sliding Window Maximum](./77-sliding-window-maximum/).
+
+## Expiring deque entries by queue length instead of index
+
+A monotonic deque stores only candidates, not every element in the window. Its length can be smaller than `k`, so rules such as `while len(q) > k` or `if len(q) >= k` are not valid window-expiry checks.
+
+In [Sliding Window Maximum](./77-sliding-window-maximum/), each entry is an index. For a window ending at `right`, the valid indices are `right - k + 1 ... right`. Any index `<= right - k` has left the window.
+
+For `nums = [5, 1, 2, 3, 4]`, `k = 3`:
+
+```text
+after the first window: q = [0, 2]       values [5, 2], length 2
+right = 3, value 3:
+  pop 2 because 2 < 3
+  append 3
+  q = [0, 3]                             values [5, 3], length 2
+```
+
+Index `0` is outside the current window `[1, 2, 3]`, but the deque length is only `2 <= 3`. A length check would not remove it, and reading `q[0]` would return `5` instead of `3`.
+
+Expire by index:
+
+```python
+while q and q[0] <= right - k:
+    q.popleft()
+```
+
+The index `right - k` is exactly one position before the current window, so use `<=`, not `<`. Under the invariant, at most one index newly expires per slide, so an `if` is enough; a `while` is also safe. Storing values instead of indices cannot tell which duplicate copy is old. See [Sliding Window Maximum](./77-sliding-window-maximum/).
+
+## Reading the window maximum before removing the expired front
+
+The order in [Sliding Window Maximum](./77-sliding-window-maximum/) is:
+
+```text
+prune back  ->  append current  ->  expire front  ->  read front
+```
+
+If the maximum is recorded before expiring the front, the front may be the index that just left the window. Reuse `nums = [5, 1, 2, 3, 4]`, `k = 3`, `right = 3`:
+
+```text
+after prune + append: q = [0, 3]       values [5, 3]
+q[0] = 0 <= 3 - 3 = 0                  index 0 is expired
+reading before expiry: nums[0] = 5     but window [1, 2, 3] has max 3
+expire first, then read: nums[3] = 3   correct
+```
+
+The same problem appears when carrying a previous window maximum forward. For `nums = [9, 1, 2, 3]`, `k = 3`, the first window maximum is `9`. The next window is `[1, 2, 3]`, whose maximum is `3`. Comparing with the previous maximum returns `max(9, 3) = 9` even though index `0` has left the window. A running maximum cannot decrease; the deque front after expiry is the current window maximum.
+
+See [Sliding Window Maximum](./77-sliding-window-maximum/).
+
+## Initializing the first-window maximum to zero
+
+A maximum needs a starting value that is less than or equal to every possible array value. If the array contains only negative numbers, `0` is too large.
+
+For `nums = [-5, -4, -3]`, `k = 2`:
+
+```text
+maximum = 0
+max(0, -5) = 0
+max(0, -4) = 0
+first window answer: 0      wrong; the real maximum is -4
+```
+
+Use `float("-inf")` as the sentinel, or build the deque and read `nums[q[0]]` directly. The first-window answer is `-4`; the later window `[-4, -3]` has maximum `-3`. See [Starting the best so far](./techniques/sentinel-initialization.md) and [Sliding Window Maximum](./77-sliding-window-maximum/).
+
+## Stopping the sliding window before the last windows
+
+In [Sliding Window Maximum](./77-sliding-window-maximum/), the first window is built separately, ending at index `k - 1`. The right pointer then starts at `k` and must visit every index through `n - 1`.
+
+For `nums` of length `n = 8` and `k = 3`:
+
+```text
+initial window: indices 0, 1, 2       (built before the loop)
+right values:   3, 4, 5, 6, 7        (one per remaining window)
+last window:    indices 5, 6, 7       (right = 7)
+```
+
+Using `n - k` as the bound stops too early:
+
+```python
+while right < n - k:   # right < 5: visits only 3 and 4
+    ...
+```
+
+That misses the windows ending at `5`, `6`, and `7`. Use:
+
+```python
+while right < n:
+    ...
+    right += 1
+```
+
+or `for right in range(k, n):`. Forgetting `right += 1` in the `while` version loops forever on the same window. See [Sliding Window Maximum](./77-sliding-window-maximum/).
