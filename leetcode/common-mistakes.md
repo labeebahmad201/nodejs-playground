@@ -118,6 +118,8 @@
 - [Reading the window maximum before removing the expired front](#reading-the-window-maximum-before-removing-the-expired-front)
 - [Initializing the first-window maximum to zero](#initializing-the-first-window-maximum-to-zero)
 - [Stopping the sliding window before the last windows](#stopping-the-sliding-window-before-the-last-windows)
+- [Using the wrong index mapping for a 90-degree matrix rotation](#using-the-wrong-index-mapping-for-a-90-degree-matrix-rotation)
+- [Including the closing cell in a rotation ring](#including-the-closing-cell-in-a-rotation-ring)
 
 ## Forgetting the stack check when popping
 
@@ -2725,3 +2727,63 @@ while right < n:
 ```
 
 or `for right in range(k, n):`. Forgetting `right += 1` in the `while` version loops forever on the same window. See [Sliding Window Maximum](./77-sliding-window-maximum/).
+## Using the wrong index mapping for a 90-degree matrix rotation
+
+For an `n x n` matrix, a 90-degree clockwise rotation sends:
+
+```text
+(r, c) -> (c, n - 1 - r)
+```
+
+The old column becomes the new row, and the old row counted from the other end becomes the new column. The `n - 1` is required because the matrix is zero-indexed.
+
+For `n = 3`:
+
+```text
+(0, 0) -> (0, 2)      top-left becomes top-right
+(0, 2) -> (2, 2)      top-right becomes bottom-right
+(2, 2) -> (2, 0)      bottom-right becomes bottom-left
+(2, 0) -> (0, 0)      bottom-left becomes top-left
+```
+
+Nearby formulas are easy to confuse:
+
+```text
+(c, r)           transpose, not a rotation
+(n - 1 - c, r)   90 degrees counterclockwise
+(r, n - 1 - c)   horizontal reflection
+```
+
+In [Rotate Image](./76-rotate-image/), the mapping is also used inside the cycle-carrying recursion:
+
+```python
+newRow, newCol = c, n - 1 - r
+```
+
+Using the wrong mapping rotates the values in the wrong direction, transposes the matrix, or produces a reflected image. The corners and the direction of the turn are the fastest way to check the formula.
+
+See [Rotate Image](./76-rotate-image/).
+
+## Including the closing cell in a rotation ring
+
+In [Rotate Image](./76-rotate-image/), the solution starts one cycle from each left-edge cell below the top-left. The loop must exclude the top-left cell because that cell is the destination that closes the bottom-left cycle:
+
+```python
+for row in range(bottomLeft, topLeft, -1):
+    ...
+```
+
+`range` excludes its stop value, so this starts at `bottomLeft` and stops at `topLeft + 1`.
+
+Writing the stop one step too far includes the top-left as another starting cell:
+
+```python
+for row in range(bottomLeft, topLeft - 1, -1):   # wrong: includes topLeft
+    ...
+```
+
+The top-left cell has already been written by the bottom-left cycle. Starting from the top-left rotates the same four cells a second time, so the ring ends up double-rotated instead of rotated once.
+
+For a 3x3 outer ring, the valid starts are rows `2` and `1`. Row `0` is the closing destination, not an independent cycle. The same rule applies to every inner ring after `topLeft` and `bottomLeft` move inward.
+
+See [Rotate Image](./76-rotate-image/).

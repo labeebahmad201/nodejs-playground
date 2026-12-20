@@ -22,6 +22,7 @@ The DSA track is deliberately separate from the topic notes: this is timed pract
 | 10 | 33 | [Search in Rotated Sorted Array](https://leetcode.com/problems/search-in-rotated-sorted-array/) | Find the sorted half | [10-search-in-rotated-sorted-array/](./10-search-in-rotated-sorted-array) ↻↻↻ |
 | 64 | 39 | [Combination Sum](https://leetcode.com/problems/combination-sum/) | Backtrack over candidate indices; reuse the same index, then let the loop advance | [64-combination-sum/](./64-combination-sum) |
 | 66 | 46 | [Permutations](https://leetcode.com/problems/permutations/) | Backtrack by choosing any unused value for the next position; undo both `path` and `selected` | [66-permutations/](./66-permutations) |
+| 76 | 48 | [Rotate Image](https://leetcode.com/problems/rotate-image/) | Rotate each four-cell cycle in place with `(r, c) -> (c, n - 1 - r)`; move rings inward | [76-rotate-image/](./76-rotate-image) |
 | 11 | 53 | [Maximum Subarray](https://leetcode.com/problems/maximum-subarray/) | Best suffix ending here: extend it or start fresh; drop negative prefixes | [46-maximum-subarray/](./46-maximum-subarray) |
 | 70 | 55 | [Jump Game](https://leetcode.com/problems/jump-game/) | Walk a goal backward from the end; any index that can reach it becomes the new goal | [70-jump-game/](./70-jump-game) |
 | 12 | 56 | [Merge Intervals](https://leetcode.com/problems/merge-intervals/) | Sort by start, absorb while the next start is inside, extend with the larger end | [41-merge-intervals/](./41-merge-intervals) |
