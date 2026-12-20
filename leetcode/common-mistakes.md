@@ -6,6 +6,9 @@
 - [Forgetting the left-bound check when incrementing left](#forgetting-the-left-bound-check-when-incrementing-left)
 - [Forgetting the right-bound check when decrementing right](#forgetting-the-right-bound-check-when-decrementing-right)
 - [Comparing before skipping ignored characters](#comparing-before-skipping-ignored-characters)
+- [Checking only odd-length palindrome centers](#checking-only-odd-length-palindrome-centers)
+- [Expanding a palindrome center inward](#expanding-a-palindrome-center-inward)
+- [Tracking the best length without saving the substring](#tracking-the-best-length-without-saving-the-substring)
 - [Misspelling deque or popleft](#misspelling-deque-or-popleft)
 - [Checking a grid neighbor before its bounds](#checking-a-grid-neighbor-before-its-bounds)
 - [Marking a BFS cell visited when popping](#marking-a-bfs-cell-visited-when-popping)
@@ -199,6 +202,58 @@ if left < n and right >= 0 and s[left].lower() != s[right].lower():
 In [Valid Palindrome](./27-valid-palindrome/), `"a, a"` becomes `"aa"` after cleanup and is a palindrome. If the outer `a`s are compared first, the next iteration compares the comma with the space and returns `False`. The skip has to happen before every comparison, not after a mismatch.
 
 After the skips, the pointers can meet or cross. Stop before comparing when `left >= right`; if you instead bound the skips by the string ends, keep the `left < n` and `right >= 0` guards before indexing. Bounding each skip by the opposite pointer is the tighter version. See [forgetting the left-bound check](#forgetting-the-left-bound-check-when-incrementing-left) and [forgetting the right-bound check](#forgetting-the-right-bound-check-when-decrementing-right).
+
+## Checking only odd-length palindrome centers
+
+Every palindrome has one of two center shapes. A single character center gives odd lengths; the gap between two adjacent characters gives even lengths. A scan that only initializes `left = right = i` never tests the even gaps.
+
+For `s = "cbbd"`:
+
+- odd centers find only one-character palindromes, so the best is `"b"` of length `1`;
+- the even center at the gap between indices `1` and `2` compares `"b" == "b"` and expands to `"bb"` of length `2`.
+
+There are `2n - 1` centers: one odd center per character and one even center per adjacent gap. Run both starts for every index:
+
+```python
+left = right = i       # odd length, centered on s[i]
+left, right = i, i + 1 # even length, centered between s[i] and s[i + 1]
+```
+
+The odd start immediately has a valid one-character palindrome; the even start must compare the two adjacent characters before it can expand. An odd-only scan fails on `"cbbd"` and on any longest answer of even length. See [Longest Palindromic Substring](./73-longest-palindromic-substring/).
+
+## Expanding a palindrome center inward
+
+When the candidate boundaries are already known, a palindrome check moves the pointers inward toward each other:
+
+```python
+left += 1
+right -= 1
+```
+
+When growing a palindrome from its center, the pointers must move outward instead:
+
+```python
+left -= 1
+right += 1
+```
+
+Using the inward move during expansion compares characters already inside the current palindrome and then crosses the center; it never reaches the next outer pair. For `"abba"` starting at the gap `(1, 2)`, the palindrome is `"bb"`. Outward expansion compares index `0` (`a`) with index `3` (`a`) and finds `"abba"`; inward movement moves toward index `2` and index `1` and cannot find the outer pair.
+
+The loop bounds stay `left >= 0` and `right < n`. See [Longest Palindromic Substring](./73-longest-palindromic-substring/).
+
+## Tracking the best length without saving the substring
+
+When a problem asks for a maximum or minimum **value**, a single metric may be enough. When it asks for the substring or object that achieves it, the answer and its metric must be updated together:
+
+```python
+if right - left + 1 > resLen:
+    resLen = right - left + 1
+    res = s[left:right + 1]
+```
+
+Updating only `resLen` leaves `res` stale or empty, so the function returns the wrong object. Updating `res` without comparing against the best length can overwrite a longer answer with a shorter one. The comparison and both assignments belong in the same `if` block.
+
+This is the pattern in [Longest Palindromic Substring](./73-longest-palindromic-substring/): the required result is the palindrome string, while `resLen` exists only to decide when a longer one has been found.
 
 ## Misspelling deque or popleft
 
