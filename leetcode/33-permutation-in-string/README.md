@@ -195,6 +195,8 @@ window length = right - left
 
 After the slide, both pointers advance by one, so the length stays the same.
 
+The explicit `left` pointer is optional because the window size is fixed. When `right` is the incoming index, the outgoing index is `right - len(s1)`. Using `s2[right - len(s1)]` instead of `s2[left]` removes the second pointer and the need to keep it synchronized with `right`. See [Maintaining a separate left pointer in a fixed sliding window](../common-mistakes.md#maintaining-a-separate-left-pointer-in-a-fixed-sliding-window).
+
 ## Why zero-count keys must be deleted
 
 `equalsHM` starts with:
