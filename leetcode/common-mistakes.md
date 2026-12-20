@@ -72,6 +72,9 @@
 - [Registering a cloned graph node after its neighbors](#registering-a-cloned-graph-node-after-its-neighbors)
 - [Shallow-copying a graph node's neighbor list](#shallow-copying-a-graph-nodes-neighbor-list)
 - [Calling a graph DFS on a null node](#calling-a-graph-dfs-on-a-null-node)
+- [Returning inside the neighbor loop](#returning-inside-the-neighbor-loop)
+- [Pushing already-visited neighbors into the heap](#pushing-already-visited-neighbors-into-the-heap)
+- [Using defaultdict without importing it](#using-defaultdict-without-importing-it)
 - [Returning the first timestamp at or before the query](#returning-the-first-timestamp-at-or-before-the-query)
 - [Using a strict loop bound in a binary search](#using-a-strict-loop-bound-in-a-binary-search)
 - [Reversing the bounds when binary searching timestamps](#reversing-the-bounds-when-binary-searching-timestamps)
@@ -1507,6 +1510,60 @@ Without the check, `dfs(None)` reaches `node.val` or `node.neighbors` and raises
 The same check is needed at the top level, not inside the recursive neighbor loop. If `node` is `None`, there are no neighbors to visit.
 
 See [Clone Graph](./53-clone-graph/).
+
+## Returning inside the neighbor loop
+
+In [Network Delay Time](./75-network-delay-time/), the Dijkstra loop must finish draining the min-heap before the answer is returned. The final `return` belongs after the `while` loop, at the method's indentation level:
+
+```python
+while minHeap:
+    time, node = heapq.heappop(minHeap)
+    ...
+    for nodeTime, target in graph[node]:
+        heapq.heappush(minHeap, (time + nodeTime, target))
+
+return longest if len(visited) == n else -1
+```
+
+If the return is indented inside the `for`, it returns after pushing the first neighbor of the first popped node. That is not after all nodes have been reached. If the popped node has no outgoing edges, the loop body never runs and the function can finish without returning anything (`None`). Python indentation is the block structure; check what scope the `return` is in, not just whether the logic looks right.
+
+## Pushing already-visited neighbors into the heap
+
+A node in Dijkstra's `visited` set is finalized: its shortest time is already known. Pushing edges to it is harmless because the pop-time check skips it, but it adds dead heap entries and work. Check before the push:
+
+```python
+for nodeTime, target in graph[node]:
+    if target in visited:
+        continue
+    heapq.heappush(minHeap, (time + nodeTime, target))
+```
+
+Keep the pop-time guard too:
+
+```python
+time, node = heapq.heappop(minHeap)
+if node in visited:
+    continue
+```
+
+The pre-push check only skips targets that are already finalized. Two frontier nodes can still push the same unvisited target before either path is popped, so duplicate tentative entries can exist and the pop-time guard is what discards the later, worse one.
+
+See [Network Delay Time](./75-network-delay-time/).
+
+## Using defaultdict without importing it
+
+`defaultdict` is in `collections`, not a built-in. A solution that starts with only `import heapq` and then calls `defaultdict(list)` raises `NameError: name 'defaultdict' is not defined` when it builds the graph:
+
+```python
+from collections import defaultdict
+import heapq
+...
+graph = defaultdict(list)
+```
+
+LeetCode's editor does not add this import for you. `heapq` needs its own import as well.
+
+See [Network Delay Time](./75-network-delay-time/).
 
 ## Returning the first timestamp at or before the query
 
