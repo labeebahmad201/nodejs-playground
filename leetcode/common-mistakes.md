@@ -1,5 +1,7 @@
 # Common Mistakes
 
+For choosing an approach before debugging a specific mistake, see the [problem-solving playbook](./problem-solving-playbook.md).
+
 ## Contents
 
 - [Forgetting the stack check when popping](#forgetting-the-stack-check-when-popping)
