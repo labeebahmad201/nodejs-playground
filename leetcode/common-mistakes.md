@@ -129,6 +129,11 @@
 - [Maintaining a separate left pointer in a fixed sliding window](#maintaining-a-separate-left-pointer-in-a-fixed-sliding-window)
 - [Using the wrong index mapping for a 90-degree matrix rotation](#using-the-wrong-index-mapping-for-a-90-degree-matrix-rotation)
 - [Including the closing cell in a rotation ring](#including-the-closing-cell-in-a-rotation-ring)
+- [Serializing a tree with preorder but no null markers](#serializing-a-tree-with-preorder-but-no-null-markers)
+- [Calling join before converting every serialized token to a string](#calling-join-before-converting-every-serialized-token-to-a-string)
+- [Treating serialized values as single characters](#treating-serialized-values-as-single-characters)
+- [Checking for a null node before reading the serialized token](#checking-for-a-null-node-before-reading-the-serialized-token)
+- [Returning the starting index instead of the consumed index in recursive parsing](#returning-the-starting-index-instead-of-the-consumed-index-in-recursive-parsing)
 
 ## Forgetting the stack check when popping
 
@@ -2990,3 +2995,146 @@ A common first reading of a 3x3 outer ring is that `(2, 0)`, `(1, 0)`, and `(0, 
 The valid starts are only `(2, 0)` and `(1, 0)`. Treating `(0, 0)` as another start rotates the same four cells a second time. The same rule applies to every inner ring after `topLeft` and `bottomLeft` move inward.
 
 See [Rotate Image](./76-rotate-image/).
+
+## Serializing a tree with preorder but no null markers
+
+Preorder visits `node, left, right`, so the root comes first. But a plain list of values does not say where a left subtree ends or where a missing child sits between two values.
+
+For example, both trees below have the same preorder values, `[1, 2, 3]`:
+
+```text
+     1            1
+    / \            \
+   2   3            2
+                    /
+                   3
+```
+
+The first tree has root `1`, left child `2`, and right child `3`. The second has root `1`, no left child, a right child `2`, and `2` has left child `3`. Preorder values alone cannot tell these shapes apart.
+
+When the serializer emits an explicit null marker for every missing child, the shapes become distinguishable:
+
+```text
+first tree:   1,2,N,N,3,N,N
+second tree:  1,N,2,3,N,N,N
+```
+
+The `N` tokens mark the end of the left subtree and the missing child positions, so the decoder knows where the next value belongs. Plain preorder does not have those boundaries; using preorder with inorder supplies them differently through the inorder index, as explained in [Assuming preorder alone identifies the left child](#assuming-preorder-alone-identifies-the-left-child).
+
+See [Serialize and Deserialize Binary Tree](./78-serialize-and-deserialize-binary-tree/).
+
+## Calling join before converting every serialized token to a string
+
+`str.join` expects an iterable of strings. A preorder list contains integers and `None`, so joining the raw list fails:
+
+```python
+",".join(preorder)
+# TypeError: sequence item 0: expected str instance, int found
+```
+
+Converting the whole list first is not the fix either:
+
+```python
+",".join(str(preorder))
+```
+
+`str(preorder)` produces one string such as `"[1, None, 12]"`. `join` then iterates over that string character by character, inserting commas between brackets, spaces, and individual digits. The result is not a comma-separated token stream.
+
+Convert each token on its own:
+
+```python
+",".join(
+    "N" if value is None else str(value)
+    for value in preorder
+)
+```
+
+`",".join(map(str, preorder))` also works if the deserializer checks for `"None"` instead of `"N"`. The sentinel is a choice, but every token must be converted to a string before joining.
+
+See [Serialize and Deserialize Binary Tree](./78-serialize-and-deserialize-binary-tree/).
+
+## Treating serialized values as single characters
+
+After `data.split(",")`, each element is a **token**: one complete unit of the serialized format. In this codec, a token is either the null marker `"N"` or an entire integer string such as `"12"` or `"-12"`. The split is the tokenizer step; the recursive parser then consumes these whole tokens one by one. A token can span several characters, and `"N"` carries tree shape rather than a node value, so the list is better named `tokens` than `dataArr`.
+
+```text
+serialized:  12,3,N
+tokens:      ["12", "3", "N"]
+```
+
+Reading the string one character at a time sees `1`, then `2`, then a comma, then `3`. It cannot tell whether `12` is one node value or two values `1` and `2`; without the separator there is no boundary to inspect.
+
+Split on the same delimiter used by the serializer, then parse complete tokens:
+
+```python
+tokens = data.split(",")
+node = TreeNode(int(tokens[i]))
+```
+
+`int` handles multi-digit and negative tokens. The null check compares the whole token with the sentinel (`tokens[i] == "N"` or `"None"`), not with a single character. See [Serialize and Deserialize Binary Tree](./78-serialize-and-deserialize-binary-tree/).
+
+## Checking for a null node before reading the serialized token
+
+`deserialize(data)` receives the serialized string, not a tree node. At the start of a recursive call, there is no `TreeNode` yet; only the token at the current index exists.
+
+```python
+def dfs(i):
+    if node is None:          # wrong: node has not been created yet
+        return None, i
+```
+
+The null marker comes from the serialized data, so check the next token before converting or constructing anything:
+
+```python
+def dfs(i):
+    if tokens[i] == "N":
+        return None, i
+
+    node = TreeNode(int(tokens[i]))
+    ...
+```
+
+Do not rely on the truthiness of the parsed value either. `0` is a valid node value, and `if not int(tokens[i])` would incorrectly treat it as null. Check the token text, then create the node. See [Serialize and Deserialize Binary Tree](./78-serialize-and-deserialize-binary-tree/).
+
+## Returning the starting index instead of the consumed index in recursive parsing
+
+In a recursive decoder for a preorder token stream, `dfs(i)` receives the index where its subtree starts and must return both the subtree root and the index where that subtree ended:
+
+```text
+dfs(i) -> (subtree_root, last_consumed_index)
+```
+
+If the non-null branch ends with:
+
+```python
+return node, i       # wrong: starting index, not the consumed index
+```
+
+the parent receives the node, but believes the subtree consumed only its own root token. Using the tokens from [Serialize and Deserialize Binary Tree](./78-serialize-and-deserialize-binary-tree/):
+
+```text
+index:   0  1  2  3  4  5  6  7  8  9 10
+token:   1  2  N  N  3  4  N  N  5  N  N
+```
+
+The call for node `2` starts at index `1` and consumes tokens `1` through `3`. If it returns `1` instead of `3`, the parent starts its right subtree at index `2`, sees `N`, and drops node `3` and its children. The reconstructed tree is only `1` with left child `2`.
+
+The correct return value is the last token consumed by the right subtree:
+
+```python
+def dfs(i):
+    if tokens[i] == "N":
+        return None, i
+
+    node = TreeNode(int(tokens[i]))
+
+    left, leftIndex = dfs(i + 1)
+    node.left = left
+
+    right, rightIndex = dfs(leftIndex + 1)
+    node.right = right
+
+    return node, rightIndex
+```
+
+The left call returns `leftIndex`, so the right call starts at `leftIndex + 1`. The right call returns `rightIndex`, which is the end of the whole subtree and the only index the parent needs. The null base case must also return its index (`None, i`); omitting it or dropping the return in any branch loses the reading position. If you instead choose a convention that returns the next unread index, every caller must stop adding `1`; mixing the two conventions causes off-by-one parsing. See [Serialize and Deserialize Binary Tree](./78-serialize-and-deserialize-binary-tree/) and [Expecting a deep recursive return to propagate without each frame returning it](#expecting-a-deep-recursive-return-to-propagate-without-each-frame-returning-it).
