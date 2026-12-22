@@ -3055,7 +3055,7 @@ See [Serialize and Deserialize Binary Tree](./78-serialize-and-deserialize-binar
 
 ## Treating serialized values as single characters
 
-After serialization, the data is a sequence of tokens, not a sequence of one-character node values. A node value can be `12`, `-12`, or `1000`, and each of those occupies several characters.
+After `data.split(",")`, each element is a **token**: one complete unit of the serialized format. In this codec, a token is either the null marker `"N"` or an entire integer string such as `"12"` or `"-12"`. The split is the tokenizer step; the recursive parser then consumes these whole tokens one by one. A token can span several characters, and `"N"` carries tree shape rather than a node value, so the list is better named `tokens` than `dataArr`.
 
 ```text
 serialized:  12,3,N
