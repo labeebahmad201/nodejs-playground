@@ -93,7 +93,7 @@ The `Id` column numbers the rows in order, so its last value is how many problem
 
 `↻` in the Notes column marks a problem I want to re-solve later. `↻↻↻` marks one that needs repeated revision — more marks, more often.
 
-Recurring mistakes that span problems are collected in the [common mistakes key](./common-mistakes.md).
+Recurring mistakes that span problems are collected in the [common mistakes key](./common-mistakes.md). Revision observations — what went wrong, what clicked, and which edge cases need another pass — are recorded in [revision notes](./revision.md).
 
 ## Techniques
 

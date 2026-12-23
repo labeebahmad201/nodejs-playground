@@ -2,6 +2,8 @@
 
 *Counting brackets tells you how many, not whether they nest. A hash map tells you which opening bracket matches a closing one, but not which occurrence is currently owed. Validity is a property of order — and order is what a stack preserves.*
 
+Revision observations for this problem are in [Valid Parentheses revision notes](../revision.md#leetcode-20-valid-parentheses).
+
 ---
 
 ## The problem
