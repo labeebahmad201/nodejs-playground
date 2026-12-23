@@ -5,6 +5,8 @@
 Part of the [`leetcode/`](../) section. The division half is the concrete case behind
 [`fundamentals/44-truncation-vs-floor`](../../fundamentals/44-truncation-vs-floor).
 
+Revision observations for this problem are in [Evaluate RPN revision notes](../revision.md#leetcode-150-evaluate-reverse-polish-notation).
+
 ## The problem
 
 Evaluate an expression written in **Reverse Polish Notation** (postfix). The input is an array of
