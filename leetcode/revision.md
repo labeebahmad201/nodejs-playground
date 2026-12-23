@@ -4,6 +4,15 @@ Quick observations from revision passes: the mistake, the fix, and the useful de
 
 ## LeetCode 20: Valid Parentheses
 
+Problem: [Valid Parentheses](./02-valid-parentheses/)
+
+```python
+elif stack[-1] != close_to_open[char]:
+    return False
+else:
+    stack.pop()  # omitted in my attempt
+```
+
 - **Mistake:** Forgot `stack.pop()` in the matching branch. Matched openings stayed on the stack, so even `"()"` returned `False`.
 - **Cause:** The plan mentioned popping, but the code only checked the top match. Under time pressure I skipped the small dry run that would have caught it.
 - **Fix:** Pop on every match. Recheck the four outcomes: `"()"` pops cleanly, `")"` fails on an empty stack, `"([)]"` fails on a top mismatch, and `"("` fails on a leftover stack.
