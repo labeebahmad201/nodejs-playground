@@ -2,6 +2,8 @@
 
 *`getMin()` looks like it should be a single variable. It isn't. The minimum is a fact about the whole collection at a point in time, and the moment you undo a push, you need the value it had before that push — not the value it has now. The stack is incidental. What you're actually learning is how to keep history for a property that is derived from data.*
 
+Revision observations for this problem are in [Min Stack revision notes](../revision.md#leetcode-155-min-stack).
+
 ---
 
 ## The problem
