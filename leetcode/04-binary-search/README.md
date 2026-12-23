@@ -4,6 +4,8 @@
 
 Part of the [`leetcode/`](../) section. The midpoint's `//` is the same floor-division operator discussed in [`fundamentals/44-truncation-vs-floor`](../../fundamentals/44-truncation-vs-floor).
 
+Revision observations for this problem are in [Binary Search revision notes](../revision.md#leetcode-704-binary-search).
+
 ---
 
 ## The problem
