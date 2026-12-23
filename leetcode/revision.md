@@ -48,3 +48,20 @@ for token in tokens:                 # iterate input, not stack
 - **Good insight — `set` from a list:** `set(['+', '/', '-', '*'])` works: `set()` accepts any iterable, so no repeated `add` calls are needed. The set literal `{'+', '/', '-', '*'}` is shorter and avoids the temporary list; membership is average O(1).
 - **Good insight — division truncates toward zero:** `int(left / right)` truncates (`int(2.6) == 2`, `int(-2.6) == -2`), while `//` floors (`-7 // 2 == -4`). `math.ceil` is not truncation (`ceil(2.6) == 3`, `ceil(-2.6) == -2`), and `ceil(int(x))` is redundant. Use `int(left / right)` or `math.trunc(left / right)`.
 - **Check next time:** Trace the first token, test a negative division, and test a non-commutative expression like `["5", "3", "-"]`.
+
+## LeetCode 704: Binary Search
+
+Problem: [Binary Search](./04-binary-search/)
+
+```python
+while left <= right:          # inclusive range: check the last candidate
+    mid = (left + right) // 2
+    ...
+    left = mid + 1            # skip tested mid; else right = mid - 1
+```
+
+- **Good insight — sortedness buys halving:** sorted `nums` plus O(log n) means compare `nums[mid]` and discard one side. Return the **index**, not the value, or `-1` after the loop if absent.
+- **Loop condition matches the interval:** `right = len(nums) - 1` makes `[left, right]` inclusive, so use `left <= right`; a single remaining element still gets checked.
+- **Exclude the checked midpoint:** `left = mid + 1` and `right = mid - 1` skip the tested `mid` and keep the range shrinking; keeping `mid` is only for variants that require it.
+- **Python syntax:** I reached for `else if`; Python uses `elif`.
+- **Check next time:** Trace `[5]` with target `5` and `3`, and test targets at the first and last indices.
