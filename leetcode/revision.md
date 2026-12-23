@@ -10,6 +10,8 @@ Quick observations from revision passes: the mistake, the fix, and the useful de
 - **Stack for RPN/postfix evaluation:** operands can pile up before their operator appears, and the latest two are consumed first. Push each operand; on an operator, pop `right` then `left`, compute, and push the result. A valid expression leaves one value on the stack. See [Evaluate RPN](./03-evaluate-rpn/).
 - **Precompute on write, not on query:** when we own incremental accumulation, store the derived answer as data arrives so queries don't rescan history. In Min Stack, each frame stores `(value, min_so_far)`; `getMin()` reads the top snapshot and `pop()` restores the previous one. See [Min Stack](./01-min-stack/).
 - **Update a running optimum from the previous best:** to get a new min/max/optimum as values arrive, compare only the new value with the previous best, not all prior values; if there is no previous best, the new value is the best. In Min Stack, save that prefix best with each frame so popping restores it. See [Min Stack](./01-min-stack/).
+- **Spiral matrix — shrink four boundaries:** keep `top`, `bottom`, `left`, and `right` around the unvisited rectangle; walk each edge, then move that boundary inward. Guard `if top <= bottom` before the bottom row and `if left <= right` before the left column so single rows or columns are not visited twice. See [Spiral Matrix](./79-spiral-matrix/).
+- **Python `range` direction:** `stop` is exclusive. Forward passes use `range(start, end + 1)`; backward passes use `range(start, low - 1, -1)` to include the low endpoint. See [Spiral Matrix](./79-spiral-matrix/).
 
 ## LeetCode 20: Valid Parentheses
 
@@ -74,3 +76,20 @@ while left <= right:          # inclusive range: check the last candidate
 - **Exclude the checked midpoint:** `left = mid + 1` and `right = mid - 1` skip the tested `mid` and keep the range shrinking; keeping `mid` is only for variants that require it.
 - **Python syntax:** I reached for `else if`; Python uses `elif`.
 - **Check next time:** Trace `[5]` with target `5` and `3`, and test targets at the first and last indices.
+
+## LeetCode 54: Spiral Matrix
+
+Problem: [Spiral Matrix](./79-spiral-matrix/)
+
+```python
+while left <= right and top <= bottom:   # rectangle has a row and a column
+    ...
+    if top <= bottom: ...                # skip bottom row if no rows left
+    if left <= right: ...                # skip left column if no cols left
+```
+
+- **Good insight — shrink boundaries:** walk the top row, right column, bottom row, then left column; after each pass move that boundary inward (`top += 1`, `right -= 1`, `bottom -= 1`, `left += 1`).
+- **Outer condition:** `left <= right and top <= bottom` means the unvisited rectangle still has at least one column and one row; if either pair crosses, no cells remain.
+- **Inner guards:** `if top <= bottom` before the bottom row skips it when the top row was the last row; `if left <= right` before the left column skips it when the right column was the last column. This prevents duplicate visits on single-row and single-column inputs.
+- **Range direction:** forward passes use `range(left, right + 1)` / `range(top, bottom + 1)`; backward passes use `range(right, left - 1, -1)` / `range(bottom, top - 1, -1)` because `stop` is exclusive.
+- **Check next time:** Test `1x1`, single row, single column, `2x2`, and a rectangular matrix; verify every cell appears once.
