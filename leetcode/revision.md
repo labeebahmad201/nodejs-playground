@@ -12,6 +12,9 @@ Quick observations from revision passes: the mistake, the fix, and the useful de
 - **Update a running optimum from the previous best:** to get a new min/max/optimum as values arrive, compare only the new value with the previous best, not all prior values; if there is no previous best, the new value is the best. In Min Stack, save that prefix best with each frame so popping restores it. See [Min Stack](./01-min-stack/).
 - **Floyd's cycle detection — relative speed closes the gap:** once both pointers are inside a cycle, `fast` gains one node on `slow` per iteration, so the forward distance from `fast` to `slow` shrinks by 1 until it reaches 0 and they meet. Without a cycle, `fast` reaches `None`. This uses O(1) extra space; when checking before moving, start `slow = head` and `fast = head.next` so they are not already equal. See [Linked List Cycle](./05-linked-list-cycle/).
 - **Visited set for cycle detection:** the non-Floyd alternative walks the list and stores node references in a set; revisiting the same node means a cycle. It is O(n) time and O(n) space; store node identities, not `.val`, because duplicate values are not cycles. See [Linked List Cycle](./05-linked-list-cycle/).
+- **In-place linked-list reversal (prev / curr / next):** start `prev = None`, `curr = head`; while `curr`, save `next_node = curr.next`, reverse `curr.next = prev`, then advance `prev = curr` and `curr = next_node`. `prev` starts as the old head's new successor and ends as the new head; return `prev`. O(n) time, O(1) extra space. See [Reverse Linked List](./06-reverse-linked-list/).
+- **Save a reference before overwriting it:** before mutating a pointer or field, store any reference still needed under a clear name (`next_node = curr.next`). This makes the transition explicit and prevents losing the rest of the list; `next_node` also avoids shadowing Python's built-in `next()`. See [Reverse Linked List](./06-reverse-linked-list/).
+- **Stack-based linked-list reversal:** push every node onto a stack, then pop and relink in reverse order (commonly with a dummy node and tail pointer). It is O(n) extra space, compared with O(1) for in-place rewiring. See [Reverse Linked List](./06-reverse-linked-list/).
 
 ## LeetCode 20: Valid Parentheses
 
@@ -97,3 +100,24 @@ while fast:
 - **Safe two-step:** `while fast` ensures `fast` exists; `fast.next.next if fast.next else None` guards the last node and also serves as the no-cycle exit.
 - **Alternative — visited set:** store node references in a set; a repeat means a cycle. O(n) time/O(n) space; values can repeat in an acyclic list, so never track `.val`.
 - **Check next time:** Test empty, single node without a cycle, single-node self-loop, `[1,2]` cycle, and duplicate values without a cycle; verify the meeting branch returns `True`.
+
+## LeetCode 206: Reverse Linked List
+
+Problem: [Reverse Linked List](./06-reverse-linked-list/)
+
+```python
+prev = None
+curr = head
+while curr:
+    next_node = curr.next   # save before breaking the link
+    curr.next = prev
+    prev = curr
+    curr = next_node
+return prev                 # new head
+```
+
+- **In-place idea:** reverse one arrow at a time. `prev` is the head of the already-reversed prefix (the next target for `curr.next`), `curr` is the node being processed; after the loop `prev` points at the old tail, the new head, and `curr` is `None`.
+- **Why `prev = None`:** the original head becomes the new tail, so its `next` becomes `None`; `prev` starts as that missing successor.
+- **Micro technique — save before overwrite:** `next_node = curr.next` must happen before `curr.next = prev`, or the unprocessed suffix is lost. Naming the saved reference makes the transition explicit (`next_node` also avoids shadowing Python's `next`).
+- **Alternative — stack reversal:** push every node, then pop and relink (typically with a dummy node and tail pointer); O(n) extra space versus O(1) for in-place rewiring.
+- **Check next time:** Return `prev` (not `head` or `curr`); test empty, single node, two nodes, and confirm the old head's `next` is `None`.
