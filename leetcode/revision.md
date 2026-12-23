@@ -2,6 +2,12 @@
 
 Quick observations from revision passes: the mistake, the fix, and the useful detail to remember. Full explanations stay in each problem's README.
 
+## Techniques
+
+- **Binary search template (inclusive bounds):** set `left = 0`, `right = len(nums) - 1`; loop `while left <= right`; compute `mid = (left + right) // 2`. If `nums[mid] < target`, move `left = mid + 1`; if `nums[mid] > target`, move `right = mid - 1`. Sortedness is why each pointer moves: the comparison rules out `mid` and that entire side, and `mid ± 1` guarantees progress. Return `-1` after the loop. See [Binary Search](./04-binary-search/).
+- **Truncate toward zero:** use `int(a / b)` or `math.trunc(a / b)` when the result must round toward zero for both signs (`int(2.6) == 2`, `int(-2.6) == -2`). `//` floors (`-7 // 2 == -4`) and `math.ceil` is not truncation. See [Evaluate RPN](./03-evaluate-rpn/).
+- **Stack for RPN/postfix evaluation:** operands can pile up before their operator appears, and the latest two are consumed first. Push each operand; on an operator, pop `right` then `left`, compute, and push the result. A valid expression leaves one value on the stack. See [Evaluate RPN](./03-evaluate-rpn/).
+
 ## LeetCode 20: Valid Parentheses
 
 Problem: [Valid Parentheses](./02-valid-parentheses/)
