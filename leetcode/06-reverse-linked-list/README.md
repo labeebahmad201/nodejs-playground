@@ -4,6 +4,8 @@
 
 Part of the [`leetcode/`](../) section.
 
+Revision observations for this problem are in [Reverse Linked List revision notes](../revision.md#leetcode-206-reverse-linked-list).
+
 ---
 
 ## The problem
