@@ -10,6 +10,8 @@ Quick observations from revision passes: the mistake, the fix, and the useful de
 - **Stack for RPN/postfix evaluation:** operands can pile up before their operator appears, and the latest two are consumed first. Push each operand; on an operator, pop `right` then `left`, compute, and push the result. A valid expression leaves one value on the stack. See [Evaluate RPN](./03-evaluate-rpn/).
 - **Precompute on write, not on query:** when we own incremental accumulation, store the derived answer as data arrives so queries don't rescan history. In Min Stack, each frame stores `(value, min_so_far)`; `getMin()` reads the top snapshot and `pop()` restores the previous one. See [Min Stack](./01-min-stack/).
 - **Update a running optimum from the previous best:** to get a new min/max/optimum as values arrive, compare only the new value with the previous best, not all prior values; if there is no previous best, the new value is the best. In Min Stack, save that prefix best with each frame so popping restores it. See [Min Stack](./01-min-stack/).
+- **Floyd's cycle detection — relative speed closes the gap:** once both pointers are inside a cycle, `fast` gains one node on `slow` per iteration, so the forward distance from `fast` to `slow` shrinks by 1 until it reaches 0 and they meet. Without a cycle, `fast` reaches `None`. This uses O(1) extra space; when checking before moving, start `slow = head` and `fast = head.next` so they are not already equal. See [Linked List Cycle](./05-linked-list-cycle/).
+- **Visited set for cycle detection:** the non-Floyd alternative walks the list and stores node references in a set; revisiting the same node means a cycle. It is O(n) time and O(n) space; store node identities, not `.val`, because duplicate values are not cycles. See [Linked List Cycle](./05-linked-list-cycle/).
 
 ## LeetCode 20: Valid Parentheses
 
@@ -74,3 +76,24 @@ while left <= right:          # inclusive range: check the last candidate
 - **Exclude the checked midpoint:** `left = mid + 1` and `right = mid - 1` skip the tested `mid` and keep the range shrinking; keeping `mid` is only for variants that require it.
 - **Python syntax:** I reached for `else if`; Python uses `elif`.
 - **Check next time:** Trace `[5]` with target `5` and `3`, and test targets at the first and last indices.
+
+## LeetCode 141: Linked List Cycle
+
+Problem: [Linked List Cycle](./05-linked-list-cycle/)
+
+```python
+slow = head
+fast = slow.next          # distinct: equality is checked before moving
+while fast:
+    if slow == fast:
+        return True       # mistakenly returned False here
+    slow = slow.next
+    fast = fast.next.next if fast.next else None
+```
+
+- **Mistake:** Returned `False` in the `slow == fast` branch — a truthy-branch slip, not a pointer-logic error. Fix: return `True` when they meet; return `False` only when the loop ends.
+- **Start on different nodes:** because this variant checks equality at the top before moving, starting both at `head` would falsely flag every non-empty list; use `fast = slow.next` (or check after moving).
+- **Why they meet in a cycle:** once both enter the cycle, `fast` gains one node per iteration; the forward gap from `fast` to `slow` shrinks by 1 each step until 0. Without a cycle, `fast` reaches `None` and the loop exits.
+- **Safe two-step:** `while fast` ensures `fast` exists; `fast.next.next if fast.next else None` guards the last node and also serves as the no-cycle exit.
+- **Alternative — visited set:** store node references in a set; a repeat means a cycle. O(n) time/O(n) space; values can repeat in an acyclic list, so never track `.val`.
+- **Check next time:** Test empty, single node without a cycle, single-node self-loop, `[1,2]` cycle, and duplicate values without a cycle; verify the meeting branch returns `True`.

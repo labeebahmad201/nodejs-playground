@@ -4,6 +4,8 @@
 
 Part of the [`leetcode/`](../) section.
 
+Revision observations for this problem are in [Linked List Cycle revision notes](../revision.md#leetcode-141-linked-list-cycle).
+
 ---
 
 ## The problem

@@ -4,8 +4,6 @@
 
 Part of the [`leetcode/`](../) section.
 
-Revision observations for this problem are in [Spiral Matrix revision notes](../revision.md#leetcode-54-spiral-matrix).
-
 ## The problem
 
 Given an `m x n` matrix, return all elements in spiral order: left to right along the top row, then
