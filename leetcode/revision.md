@@ -2,6 +2,15 @@
 
 Quick observations from revision passes: the mistake, the fix, and the useful detail to remember. Full explanations stay in each problem's README.
 
+## Techniques
+
+- **Binary search template (inclusive bounds):** set `left = 0`, `right = len(nums) - 1`; loop `while left <= right`; compute `mid = (left + right) // 2`. If `nums[mid] < target`, move `left = mid + 1`; if `nums[mid] > target`, move `right = mid - 1`. Sortedness is why each pointer moves: the comparison rules out `mid` and that entire side, and `mid ± 1` guarantees progress. Return `-1` after the loop. See [Binary Search](./04-binary-search/).
+- **Truncate toward zero:** use `int(a / b)` or `math.trunc(a / b)` when the result must round toward zero for both signs (`int(2.6) == 2`, `int(-2.6) == -2`). `//` floors (`-7 // 2 == -4`) and `math.ceil` is not truncation. See [Evaluate RPN](./03-evaluate-rpn/).
+- **LIFO matching — use a stack:** when the most recently opened item must be resolved first, scan left to right and keep unmatched items on a stack. In Valid Parentheses, the last opening bracket must close first, so each closing bracket only needs to match and pop the top. See [Valid Parentheses](./02-valid-parentheses/).
+- **Stack for RPN/postfix evaluation:** operands can pile up before their operator appears, and the latest two are consumed first. Push each operand; on an operator, pop `right` then `left`, compute, and push the result. A valid expression leaves one value on the stack. See [Evaluate RPN](./03-evaluate-rpn/).
+- **Precompute on write, not on query:** when we own incremental accumulation, store the derived answer as data arrives so queries don't rescan history. In Min Stack, each frame stores `(value, min_so_far)`; `getMin()` reads the top snapshot and `pop()` restores the previous one. See [Min Stack](./01-min-stack/).
+- **Update a running optimum from the previous best:** to get a new min/max/optimum as values arrive, compare only the new value with the previous best, not all prior values; if there is no previous best, the new value is the best. In Min Stack, save that prefix best with each frame so popping restores it. See [Min Stack](./01-min-stack/).
+
 ## LeetCode 20: Valid Parentheses
 
 Problem: [Valid Parentheses](./02-valid-parentheses/)
