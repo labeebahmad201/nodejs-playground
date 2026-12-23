@@ -111,15 +111,33 @@ After the top row is consumed, `top += 1` moves to the next row. If `top > botto
 row below the one that was just consumed. Running the bottom row anyway would read the same row
 again.
 
-Take the single-row matrix `[[1,2,3]]`:
+**Scenario 1 — single row:** `matrix = [[1, 2, 3]]`
 
 ```text
-top row     -> 1,2,3     top becomes 1, bottom is 0
-right col   -> (empty)   right becomes 1
+Before the top-row pass
+  +------+------+------+
+  |  1   |  2   |  3   |  row 0  (top = 0, bottom = 0)
+  +------+------+------+
+  left = 0, right = 2
+
+  top row walks left -> right: append 1, 2, 3
+  top += 1  ->  top = 1, bottom = 0
+  right column range(1, 1) is empty; right becomes 1
+
+After the top row
+  +------+------+------+
+  |  1   |  2   |  3   |  row 0  already consumed
+  +------+------+------+
+  left = 0, right = 1
+  top = 1  >  bottom = 0
+
+  if top <= bottom: 1 <= 0 is false  ->  skip bottom row
+  without guard: bottom row walks row 0 right -> left,
+  appending 2, 1 again
 ```
 
-At this point `top > bottom`, so the bottom-row pass is skipped. Without the guard, it would walk
-`matrix[0]` backward and append `2, 1` again.
+At this point `top > bottom`, so there is no new row below the one the top-row pass consumed. The
+guard skips the bottom-row pass instead of walking `matrix[0]` backward and appending `2, 1` again.
 
 ### `if left <= right` before the left column
 
@@ -127,16 +145,42 @@ After the right column is consumed, `right -= 1` moves to the next column inward
 there is no column to the left of the one that was just consumed. Running the left column anyway
 would revisit cells that were already taken by the top row and right column.
 
-Take the single-column matrix `[[1],[2],[3]]`:
+**Scenario 2 — single column:** `matrix = [[1], [2], [3]]`
 
 ```text
-top row     -> 1         top becomes 1
-right col   -> 2,3       right becomes -1
-bottom row  -> (empty)   bottom becomes 1
+Before any passes
+  +------+
+  |  1   |  row 0  (top = 0)
+  +------+
+  |  2   |  row 1
+  +------+
+  |  3   |  row 2  (bottom = 2)
+  +------+
+  left = 0, right = 0
+
+  top row:    append 1       -> top becomes 1
+  right col:  append 2, 3    -> right becomes -1
+  bottom row: empty range    -> bottom becomes 1
+
+Before the left-column pass
+  +------+
+  |  1   |  row 0  consumed by the top row
+  +------+
+  |  2   |  row 1  consumed by the right column
+  +------+
+  |  3   |  row 2  consumed by the right column
+  +------+
+  left = 0, right = -1  ->  left > right
+  top = 1, bottom = 1
+
+  if left <= right: 0 <= -1 is false  ->  skip left column
+  without guard: left column walks row 1 bottom -> top,
+  appending 2 again
 ```
 
-Now `left > right`, so the left-column pass is skipped. Without the guard, it would walk that same
-column upward and append `2` again.
+Now `left > right`: after the right column decrement, the only column (column `0`) has already been
+consumed by the top row and right column. The guard skips the left-column pass instead of walking
+that same column from bottom to top and re-reading cell `2`.
 
 The guards are checked **after** the preceding passes have updated their boundaries, so they ask the
 right question: "Is there still another row/column left?" They are not extra copies of the outer
