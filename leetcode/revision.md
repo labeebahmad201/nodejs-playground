@@ -263,3 +263,24 @@ return dummy.next
 - **Dummy node:** `dummy.next = head` gives the head a predecessor, so removing the head, the last node, or the only node uses the same code. Discard dummy at the end by returning `dummy.next`.
 - **Off-by-one and stop condition:** advance `fast` n nodes from `dummy`, then move both until `fast` is the last node (`fast.next is None`). The gap stays n, so `slow` is the predecessor. When `n == length`, the initial advance lands `fast` on the last node and `slow` stays at `dummy`; `while fast and fast.next` stops there and guards against reading `.next` on `None`. Going past the last node would move `slow` onto the target.
 - **Complexity and checks:** O(L) time (n advance steps plus at most L - n pair steps), O(1) extra space. Test middle, last (`n = 1`), head (`n = length`), and single-node cases; confirm `slow` is before the target and `dummy.next` is returned.
+
+## LeetCode 153: Find Minimum in Rotated Sorted Array
+
+Problem: [Find Minimum in Rotated Sorted Array](./11-find-minimum-in-rotated-sorted-array/)
+
+```python
+left, right = 0, len(nums) - 1
+while left < right:                  # stop at one remaining candidate
+    mid = (left + right) // 2
+    if nums[mid] > nums[right]:
+        left = mid + 1               # mid cannot be the minimum
+    else:
+        right = mid                  # keep mid: it may be the minimum
+return nums[left]                    # left == right, the pivot
+```
+
+- **Good insight — stop when one candidate remains:** the loop condition `left < right` is not about being unable to tell which half remains once `left == right`. The point is that no half-selection decision is needed anymore: the single remaining index has never been ruled out, so it is already guaranteed to be the minimum. The comparison is only for shrinking the candidate range while more than one candidate exists.
+- **Why not `left <= right`:** at `left == right`, `mid == left == right`, so `nums[mid] > nums[right]` is false, the `else` branch sets `right = mid`, and the range does not change — infinite loop. We should not run another elimination decision when only one candidate is left.
+- **Why `right = mid` (not `mid - 1`):** in the `else` branch, `nums[mid] <= nums[right]`, so `mid` itself may be the minimum and must remain in the inclusive range. In the other branch, `nums[mid] > nums[right]` proves `mid` is not the minimum, so `left = mid + 1` is safe.
+- **Return `nums[left]` or `nums[right]`:** both are equivalent. When the loop ends, `left == right`, and both pointers have converged on the pivot (the minimum index). Returning `nums[left]` is just convention, not because `left` is more reliable.
+- **Complexity:** O(log n) time because each iteration discards roughly half the range; O(1) space.
