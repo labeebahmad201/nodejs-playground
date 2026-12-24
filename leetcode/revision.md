@@ -402,10 +402,35 @@ backtrack(0, 0, [])
 return ans
 ```
 
+Alternative version using the choices-loop template:
+
+```python
+ans = []
+
+def backtrack(openB: int, closeB: int, path: list[str]) -> None:
+    if openB == closeB == n:
+        ans.append("".join(path))
+        return
+
+    for choice in ["(", ")"]:
+        if choice == "(" and openB < n:
+            path.append("(")
+            backtrack(openB + 1, closeB, path)
+            path.pop()
+        elif choice == ")" and openB > closeB:
+            path.append(")")
+            backtrack(openB, closeB + 1, path)
+            path.pop()
+
+backtrack(0, 0, [])
+return ans
+```
+
 - **Generation, not optimization or counting:** the problem asks for every well-formed string of `n` pairs, not the best one and not how many there are. Think in terms of a decision tree: each node is a prefix/state `(openB, closeB)`, each edge appends one bracket, and each valid leaf is one answer. Backtracking is just a depth-first walk that refuses to extend a prefix that can never become valid.
-- **Two conditions with two different jobs:** `openB < n` bounds openings so the tree is finite and no more than `n` pairs are produced; `openB > closeB` keeps the balance so a `)` is only placed when there is an unmatched `(`. One is a budget, the other is correctness. Both can be true at the same node (e.g. `openB = 1, closeB = 0` with `n >= 2`), so the branches must be two independent `if` statements — using `elif`/`else` drops valid children. The earlier loop attempt failed for the same reason: each choice needed its own validity check, not a shared `if/else`.
+- **Two conditions with two different jobs:** `openB < n` bounds openings so the tree is finite and no more than `n` pairs are produced; `openB > closeB` keeps the balance so a `)` is only placed when there is an unmatched `(`. One is a budget, the other is correctness. Both can be true at the same node (e.g. `openB = 1, closeB = 0` with `n >= 2`), so both choices must be reachable. In the direct version that means two independent `if`s; in the choices loop, `if choice == "(" and openB < n` / `elif choice == ")" and openB > closeB` is fine because the `choice` guards are mutually exclusive per iteration. What fails is a shared state-only `if/else` (for example, "if can close, close; else open") that never checks each choice's own validity.
+- **Choices loop still needs validity checks:** iterating `for choice in ["(", ")"]` is not enough by itself; the `openB < n` and `openB > closeB` checks are what reject invalid choices. When a choice fails its check, the loop simply skips it — no append, no recursive call — which is the intended pruning.
 - **One choice per branch; always undo `path`:** each branch appends exactly one bracket, recurses, then `path.pop()` restores the parent prefix before the sibling branch runs. Forgetting a `pop` leaves stale characters in `path` and corrupts every later branch. The counts do not need restoring because they are passed by value as arguments; only the mutable shared `path` needs undo.
 - **Base case and path copy:** `openB == closeB == n` uses Python's chained comparison and means all `n` opens and `n` closes were used. Record `"".join(path)` — a new immutable string snapshot — not `path` itself; storing the list would keep a reference that later `pop()` calls mutate. `path` holds characters, so its annotation should be `list[str]`.
-- **Backtracking template:** this follows the choose → recurse → undo template stored in [Techniques](#techniques); the two independent `if`s are equivalent to iterating choices `["(", ")"]` and checking `valid(choice)` for each.
+- **Backtracking template:** both versions follow the choose → recurse → undo template stored in [Techniques](#techniques); the two independent `if`s and the choices loop are equivalent ways to express it.
 - **Complexity — base and exponent:** a naive full binary tree has at most 2 choices at each of the `2n` character positions, so it has `2^(2n) = 4^n` leaves: base = branching factor (`2` choices), exponent = decision depth (`2n` characters, because `n` pairs = `2n` brackets — not `n`). Validity pruning removes most branches; the number of valid answers is the `n`-th Catalan number `C(n) = C(2n, n) / (n + 1)`, which grows like `4^n / (n^(3/2) √π)`. Each answer has length `2n` and is joined in O(n), so total time is O(n · C(n)); recursion stack and path are O(n), plus the O(n · C(n)) output.
 - **Check next time:** test `n = 1` → `["()"]`, `n = 2` → `["(())", "()()"]`, `n = 3` → 5 Catalan strings, and `n = 0` → `[""]`; verify both choices are explored when both are valid, every branch has its `pop()`, and the recorded answer is copied.
