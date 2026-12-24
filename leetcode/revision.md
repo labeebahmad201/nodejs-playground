@@ -20,6 +20,8 @@ Quick observations from revision passes: the mistake, the fix, and the useful de
 - **Dense array + index map for O(1) set operations:** keep a duplicate-free list of values and a dictionary that records where each value lives in that list. The dictionary gives O(1) membership checks and index lookup; the list gives O(1) indexing so a random index can pick any value uniformly. Keep the dictionary's index and the list slot in sync on every insert and remove. Costs O(n) space and average O(1) time per operation. See [Insert Delete GetRandom O(1)](./08-insert-delete-getrandom-o1/).
 - **Swap-with-last deletion:** when an unordered array-backed collection must remove an element in O(1), move the last value into the removed value's slot, then pop the end. Update the moved value's stored index and delete the removed value's map entry. If the value is already last, just pop it. This avoids shifting the rest of the array or leaving a hole. See [Insert Delete GetRandom O(1)](./08-insert-delete-getrandom-o1/).
 - **Random sampling from a dense list:** random helpers return a position, not an element from a set, so keep values in a dense list with no duplicates. Pick a random valid index and return the value at that position; every element then has equal probability. Python's `random.randint(a, b)` includes both endpoints, while `random.randrange(a, b)` excludes `b`. See [Insert Delete GetRandom O(1)](./08-insert-delete-getrandom-o1/).
+- **Find the rotation pivot with binary search:** in a rotated sorted array of distinct values, compare `nums[mid]` with `nums[right]`. If `nums[mid] > nums[right]`, `mid` is in the upper/first part, so the minimum is to the right: set `left = mid + 1`. Otherwise `mid` is in the lower/second part and may be the minimum itself: set `right = mid`, keeping `mid`. Loop `while left < right` so the range closes to one index and cannot get stuck when `left == right`; return `left`. O(log n) time, O(1) space. See [Search in Rotated Sorted Array](./10-search-in-rotated-sorted-array/).
+- **Search a rotated sorted array after finding the pivot:** the pivot is the rotation point (the minimum index) where the lower sorted half starts. It splits a rotated array into sorted halves `[0, pivot - 1]` and `[pivot, len(nums) - 1]`; if the array is unrotated, `nums[0] < nums[-1]` and the whole array is sorted. Check the target against a half's inclusive endpoints to choose which half to binary search, and return `-1` when no range matches or the search misses. Pivot search plus binary search stays O(log n) with O(1) space. See [Search in Rotated Sorted Array](./10-search-in-rotated-sorted-array/).
 
 ## LeetCode 20: Valid Parentheses
 
@@ -156,6 +158,31 @@ return False
 - **Range pre-check:** at `mid`, compare the target with `row[0]` and `row[-1]`: `row[0] == target` is an immediate hit; `row[0] <= target <= row[-1]` makes this the only candidate row, so only then run the inner binary search (a miss there is conclusive because row ranges are disjoint); `target < row[0]` sets `bottom = mid - 1`, and `target > row[-1]` sets `top = mid + 1`. Endpoints are inclusive.
 - **Inclusive loops:** use `top <= bottom` and `left <= right`; when only one row, column, or cell remains, the interval still contains a candidate and must be checked.
 - **Complexity:** O(log m) outer + O(log n) inner = O(log(m · n)) using `log(m · n) = log m + log n`; O(1) extra space.
+
+## LeetCode 33: Search in Rotated Sorted Array
+
+Problem: [Search in Rotated Sorted Array](./10-search-in-rotated-sorted-array/)
+
+```python
+left, right = 0, len(nums) - 1
+while left < right:                  # not <=: stop when pointers meet
+    mid = (left + right) // 2
+    if nums[mid] > nums[right]:
+        left = mid + 1               # mid is in the upper half; minimum is right
+    else:
+        right = mid                  # keep mid: it may be the minimum
+pivot = left                         # start of the lower sorted half
+...
+# rotated: search [pivot, n - 1] if nums[pivot] <= target <= nums[-1],
+# otherwise search [0, pivot - 1]; return -1 fallback
+```
+
+- **Mistake — wrong loop bound and skipping `mid`:** first used `while left <= right` with `right = mid - 1`, which discards `mid` even though it may be the minimum; keeping `right = mid` with `left <= right` instead never ends when `left == right` because `mid == right` and `right` stops moving. Fix: use `while left < right`, keep `mid` on the lower-half branch, skip it on the upper-half branch, and return `left` when the pointers meet.
+- **Why each branch moves that way:** if `nums[mid] > nums[right]`, `mid` sits in the upper/first half and `nums[right]` is already smaller, so the minimum is strictly to the right and `left = mid + 1` is safe. Otherwise `mid` is in the lower/second half, so the minimum is at `mid` or to its left; `right = mid` preserves the candidate.
+- **Detect whether rotation happened:** in an ascending distinct array, `nums[0] < nums[-1]` means it is unrotated, so the whole array is sorted. A rotated array has a smaller value moved to the end, so `nums[0] > nums[-1]`; use the pivot to distinguish the two sorted halves.
+- **Search the relevant sorted half:** `pivot = findPivot(nums)` is the index where the lower/second sorted half starts. If `nums[pivot] <= target <= nums[-1]`, binary search `[pivot, len(nums) - 1]`; otherwise binary search the upper half `[0, pivot - 1]`. Range checks choose the half without guessing, and binary search returns `-1` if the target is absent.
+- **Nested if trap and fallback:** an `if` for the unrotated case with a nested range `if`, but no `else`, can fall off the end and return `None` for a target outside the range. Combining the conditions with `and` avoids the nested branch, but the range check then skips binary search, so keep an explicit final `return -1` (or a return on every branch) to satisfy the `int` return contract.
+- **Complexity and checks:** O(log n) for pivot search plus O(log n) for the half search, O(1) extra space. Test targets in each half, missing targets, unrotated arrays (target inside and outside range), and single-element arrays; trace the pivot loop at `left == right` to confirm termination.
 
 ## LeetCode 380: Insert Delete GetRandom O(1)
 

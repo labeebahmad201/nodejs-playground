@@ -4,6 +4,8 @@
 
 Part of the [`leetcode/`](../) section.
 
+Revision observations for this problem are in [Search in Rotated Sorted Array revision notes](../revision.md#leetcode-33-search-in-rotated-sorted-array).
+
 > **Revisit later.** ↻↻↻ Worth solving more than once.
 
 ---
