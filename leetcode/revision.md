@@ -17,6 +17,9 @@ Quick observations from revision passes: the mistake, the fix, and the useful de
 - **In-place linked-list reversal (prev / curr / next):** start `prev = None`, `curr = head`; while `curr`, save `next_node = curr.next`, reverse `curr.next = prev`, then advance `prev = curr` and `curr = next_node`. `prev` starts as the old head's new successor and ends as the new head; return `prev`. O(n) time, O(1) extra space. See [Reverse Linked List](./06-reverse-linked-list/).
 - **Save pointers by role before rewiring:** in linked-list problems, whenever you update a pointer, first name and save each reference you still need according to its role (`next_node = curr.next`, `prev`, etc.). Explicit variables make pointer flips easy to follow and avoid `node.next.next` chains that add cognitive load; `next_node` also avoids shadowing Python's built-in `next()`. See [Reverse Linked List](./06-reverse-linked-list/).
 - **Stack-based linked-list reversal:** push every node onto a stack, then pop and relink in reverse order (commonly with a dummy node and tail pointer). It is O(n) extra space, compared with O(1) for in-place rewiring. See [Reverse Linked List](./06-reverse-linked-list/).
+- **Dense array + index map (O(1) set with random sampling):** pair a duplicate-free list (index → value) with a dict (value → index); the dict answers membership and locates deletion targets in O(1), while the list supplies dense indices for O(1) uniform random sampling. Maintain `list[map[v]] == v`; update both structures on every insert/remove. O(n) space, average O(1) operations. See [Insert Delete GetRandom O(1)](./08-insert-delete-getrandom-o1/).
+- **Swap-with-last deletion:** for an unordered array-backed collection, delete an arbitrary element in O(1) by popping the last element and overwriting the target slot; update the moved element's stored index and delete the removed key. If the target is already the last element, just pop it—no shifting or hole. See [Insert Delete GetRandom O(1)](./08-insert-delete-getrandom-o1/).
+- **Random sampling needs a dense indexable sequence:** random helpers produce indices, not arbitrary set elements; keep one copy of each value in a dense list so sampling a random index is uniform. `random.randint(a, b)` is inclusive on both ends (`random.randrange(a, b)` excludes `b`). See [Insert Delete GetRandom O(1)](./08-insert-delete-getrandom-o1/).
 
 ## LeetCode 20: Valid Parentheses
 
@@ -153,3 +156,25 @@ return False
 - **Range pre-check:** at `mid`, compare the target with `row[0]` and `row[-1]`: `row[0] == target` is an immediate hit; `row[0] <= target <= row[-1]` makes this the only candidate row, so only then run the inner binary search (a miss there is conclusive because row ranges are disjoint); `target < row[0]` sets `bottom = mid - 1`, and `target > row[-1]` sets `top = mid + 1`. Endpoints are inclusive.
 - **Inclusive loops:** use `top <= bottom` and `left <= right`; when only one row, column, or cell remains, the interval still contains a candidate and must be checked.
 - **Complexity:** O(log m) outer + O(log n) inner = O(log(m · n)) using `log(m · n) = log m + log n`; O(1) extra space.
+
+## LeetCode 380: Insert Delete GetRandom O(1)
+
+Problem: [Insert Delete GetRandom O(1)](./08-insert-delete-getrandom-o1/)
+
+```python
+self.list.append(val)
+self.map[val] = len(self.list) - 1      # insert: value -> index
+
+# remove non-last: pop last, fill the hole, update moved index, delete key
+last_val = self.list.pop()
+idx = self.map[val]
+self.list[idx] = last_val
+self.map[last_val] = idx
+del self.map[val]
+```
+
+- **Good insight — two structures for two jobs:** the map gives O(1) membership and index lookup; the list gives O(1) index-based random sampling. Keep the invariant `self.list[self.map[v]] == v` and matching lengths. Because the list is dense and duplicate-free, a uniform random index gives every value equal probability.
+- **Swap-with-last removal:** if `idx == len(self.list) - 1`, simply pop and `del self.map[val]`. Otherwise pop the last value, write it into the removed value's index, update `self.map[last_val] = idx`, then delete the removed key. This avoids O(n) shifting and wasted holes; set order does not matter.
+- **Map consistency:** after moving `last_val`, its old index is stale—update its map entry. Also delete the removed value's key, or future `insert`/`remove` calls report the wrong result.
+- **Python detail — `random.randint` is inclusive:** import `random` (not `math`); `random.randint(0, len(self.list) - 1)` includes both endpoints and picks uniformly from valid indices. `random.randrange(0, len(self.list))` is the equivalent half-open call. `getRandom` is guaranteed to be called when the set is non-empty.
+- **Complexity and checks:** average O(1) per operation, O(n) space. Test removing a middle element, the last element, and the only element; verify the moved value's map entry and both return-value paths (`False` for duplicate insert or missing removal).
