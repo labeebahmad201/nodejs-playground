@@ -17,6 +17,8 @@ Quick observations from revision passes: the mistake, the fix, and the useful de
 - **In-place linked-list reversal (prev / curr / next):** start `prev = None`, `curr = head`; while `curr`, save `next_node = curr.next`, reverse `curr.next = prev`, then advance `prev = curr` and `curr = next_node`. `prev` starts as the old head's new successor and ends as the new head; return `prev`. O(n) time, O(1) extra space. See [Reverse Linked List](./06-reverse-linked-list/).
 - **Save pointers by role before rewiring:** in linked-list problems, whenever you update a pointer, first name and save each reference you still need according to its role (`next_node = curr.next`, `prev`, etc.). Explicit variables make pointer flips easy to follow and avoid `node.next.next` chains that add cognitive load; `next_node` also avoids shadowing Python's built-in `next()`. See [Reverse Linked List](./06-reverse-linked-list/).
 - **Stack-based linked-list reversal:** push every node onto a stack, then pop and relink in reverse order (commonly with a dummy node and tail pointer). It is O(n) extra space, compared with O(1) for in-place rewiring. See [Reverse Linked List](./06-reverse-linked-list/).
+- **Fixed-gap two pointers for nth from end:** when a singly linked list has no backward links, keep two pointers a fixed n steps apart. Advance `fast` n nodes first, then move both together until `fast` reaches the last node. The gap never changes, so `slow` stops immediately before the target; stopping at the last node (rather than past it) preserves that predecessor. Count the initial steps and loop condition together, because different variants put `slow` on the target instead. See [Remove Nth Node From End of List](./09-remove-nth-node-from-end/).
+- **Dummy node for head mutations:** removing a singly linked node requires updating its predecessor, which the head does not have. Put a dummy node before the head and start the pointers at `dummy`; then removing the head uses the same assignment (`slow.next = slow.next.next`) as removing a middle node, and returning `dummy.next` gives the new head (or `None` if the only node was removed). See [Remove Nth Node From End of List](./09-remove-nth-node-from-end/).
 - **Dense array + index map for O(1) set operations:** keep a duplicate-free list of values and a dictionary that records where each value lives in that list. The dictionary gives O(1) membership checks and index lookup; the list gives O(1) indexing so a random index can pick any value uniformly. Keep the dictionary's index and the list slot in sync on every insert and remove. Costs O(n) space and average O(1) time per operation. See [Insert Delete GetRandom O(1)](./08-insert-delete-getrandom-o1/).
 - **Swap-with-last deletion:** when an unordered array-backed collection must remove an element in O(1), move the last value into the removed value's slot, then pop the end. Update the moved value's stored index and delete the removed value's map entry. If the value is already last, just pop it. This avoids shifting the rest of the array or leaving a hole. See [Insert Delete GetRandom O(1)](./08-insert-delete-getrandom-o1/).
 - **Random sampling from a dense list:** random helpers return a position, not an element from a set, so keep values in a dense list with no duplicates. Pick a random valid index and return the value at that position; every element then has equal probability. Python's `random.randint(a, b)` includes both endpoints, while `random.randrange(a, b)` excludes `b`. See [Insert Delete GetRandom O(1)](./08-insert-delete-getrandom-o1/).
@@ -178,3 +180,26 @@ del self.map[val]
 - **Map consistency:** after moving `last_val`, its old index is stale—update its map entry. Also delete the removed value's key, or future `insert`/`remove` calls report the wrong result.
 - **Python detail — `random.randint` is inclusive:** import `random` (not `math`); `random.randint(0, len(self.list) - 1)` includes both endpoints and picks uniformly from valid indices. `random.randrange(0, len(self.list))` is the equivalent half-open call. `getRandom` is guaranteed to be called when the set is non-empty.
 - **Complexity and checks:** average O(1) per operation, O(n) space. Test removing a middle element, the last element, and the only element; verify the moved value's map entry and both return-value paths (`False` for duplicate insert or missing removal).
+
+## LeetCode 19: Remove Nth Node From End of List
+
+Problem: [Remove Nth Node From End of List](./09-remove-nth-node-from-end/)
+
+```python
+dummy = ListNode(0)
+dummy.next = head
+slow = fast = dummy          # start at dummy, not head
+for _ in range(n):
+    fast = fast.next
+while fast and fast.next:    # stop when fast is last; slow stays before target
+    slow = slow.next
+    fast = fast.next
+slow.next = slow.next.next if slow.next else None
+return dummy.next
+```
+
+- **Mistake — wrong starting node:** Initially wrote `slow = fast = head` (left commented in the code), contradicting the planned variant. With the dummy predecessor variant, starting at `head` shifts the gap when `n == list length`, so head removal (and the one-node list) fails. Fix: start both at `dummy`. **Check next time:** match pointer start to the variant; test removing the head and the only node.
+- **Deletion needs the predecessor:** a singly linked node is removed by changing the node before it, so `slow` must stop one node before the target. `slow.next = slow.next.next` skips the target; the `if slow.next else None` guard is defensive for a missing successor.
+- **Dummy node:** `dummy.next = head` gives the head a predecessor, so removing the head, the last node, or the only node uses the same code. Discard dummy at the end by returning `dummy.next`.
+- **Off-by-one and stop condition:** advance `fast` n nodes from `dummy`, then move both until `fast` is the last node (`fast.next is None`). The gap stays n, so `slow` is the predecessor. When `n == length`, the initial advance lands `fast` on the last node and `slow` stays at `dummy`; `while fast and fast.next` stops there and guards against reading `.next` on `None`. Going past the last node would move `slow` onto the target.
+- **Complexity and checks:** O(L) time (n advance steps plus at most L - n pair steps), O(1) extra space. Test middle, last (`n = 1`), head (`n = length`), and single-node cases; confirm `slow` is before the target and `dummy.next` is returned.
