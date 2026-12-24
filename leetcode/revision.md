@@ -164,6 +164,15 @@ return False
 Problem: [Search in Rotated Sorted Array](./10-search-in-rotated-sorted-array/)
 
 ```python
+# WRONG: right = mid - 1 skips mid, which may be the minimum
+while left <= right:
+    mid = (left + right) // 2
+    if nums[mid] > nums[right]:
+        left = mid + 1
+    else:
+        right = mid - 1
+
+# RIGHT: stop at left == right; keep mid when it may be the minimum
 left, right = 0, len(nums) - 1
 while left < right:                  # not <=: stop when pointers meet
     mid = (left + right) // 2
@@ -178,6 +187,7 @@ pivot = left                         # start of the lower sorted half
 ```
 
 - **Mistake — wrong loop bound and skipping `mid`:** first used `while left <= right` with `right = mid - 1`, which discards `mid` even though it may be the minimum; keeping `right = mid` with `left <= right` instead never ends when `left == right` because `mid == right` and `right` stops moving. Fix: use `while left < right`, keep `mid` on the lower-half branch, skip it on the upper-half branch, and return `left` when the pointers meet.
+- **Wrong-code trace:** on `[4, 5, 0, 1, 2]`, the wrong loop lands on `mid = 2` (value `0`), takes `else` because `0 <= nums[4]`, sets `right = 1`, and discards the minimum; it returns index `0` (value `4`) instead of index `2` (value `0`).
 - **Why each branch moves that way:** if `nums[mid] > nums[right]`, `mid` sits in the upper/first half and `nums[right]` is already smaller, so the minimum is strictly to the right and `left = mid + 1` is safe. Otherwise `mid` is in the lower/second half, so the minimum is at `mid` or to its left; `right = mid` preserves the candidate.
 - **Detect whether rotation happened:** in an ascending distinct array, `nums[0] < nums[-1]` means it is unrotated, so the whole array is sorted. A rotated array has a smaller value moved to the end, so `nums[0] > nums[-1]`; use the pivot to distinguish the two sorted halves.
 - **Search the relevant sorted half:** `pivot = findPivot(nums)` is the index where the lower/second sorted half starts. If `nums[pivot] <= target <= nums[-1]`, binary search `[pivot, len(nums) - 1]`; otherwise binary search the upper half `[0, pivot - 1]`. Range checks choose the half without guessing, and binary search returns `-1` if the target is absent.
