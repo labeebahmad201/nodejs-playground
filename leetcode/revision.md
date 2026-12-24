@@ -25,6 +25,7 @@ Quick observations from revision passes: the mistake, the fix, and the useful de
 - **Find the rotation pivot with binary search:** in a rotated sorted array of distinct values, compare `nums[mid]` with `nums[right]`. If `nums[mid] > nums[right]`, `mid` is in the upper/first part, so the minimum is to the right: set `left = mid + 1`. Otherwise `mid` is in the lower/second part and may be the minimum itself: set `right = mid`, keeping `mid`. Loop `while left < right` so the range closes to one index and cannot get stuck when `left == right`; return `left`. O(log n) time, O(1) space. See [Search in Rotated Sorted Array](./10-search-in-rotated-sorted-array/).
 - **Search a rotated sorted array after finding the pivot:** the pivot is the rotation point (the minimum index) where the lower sorted half starts. It splits a rotated array into sorted halves `[0, pivot - 1]` and `[pivot, len(nums) - 1]`; if the array is unrotated, `nums[0] < nums[-1]` and the whole array is sorted. Check the target against a half's inclusive endpoints to choose which half to binary search, and return `-1` when no range matches or the search misses. Pivot search plus binary search stays O(log n) with O(1) space. See [Search in Rotated Sorted Array](./10-search-in-rotated-sorted-array/).
 - **Order terminology — non-decreasing vs. strictly increasing:** *non-decreasing* allows equal neighbors (`nums[i] <= nums[i + 1]`, duplicates allowed); *strictly increasing* forbids equality (`nums[i] < nums[i + 1]`, all distinct). Similarly, *non-increasing* allows equality (`>=`) and *strictly decreasing* forbids it (`>`). Say "non-decreasing" when duplicates are permitted, as in Merge Two Sorted Lists; "sorted" alone is ambiguous. See [Merge Two Sorted Lists](./12-merge-two-sorted-lists/).
+- **Defer dependencies with a two-pass build:** when creating objects that link to objects not created yet, don't chase dependencies during creation — that turns a simple pass into a recursive walk and can create duplicates. First create every object and store an identity map (`original -> copy`), then wire the cross-links in a second pass using the completed map. Copy List with Random Pointer uses this to resolve `random` in O(n) instead of chasing a chain of not-yet-created nodes. See [Copy List with Random Pointer](./13-copy-list-with-random-pointer/).
 
 ## LeetCode 20: Valid Parentheses
 
@@ -319,3 +320,40 @@ return dummy.next
 - **Why `tail.next = curr1 or curr2` is safe — one-by-one consumption:** each loop iteration consumes exactly one node from exactly one list, and the loop only runs while both `curr1` and `curr2` are non-null. The moment one pointer becomes `None`, the loop stops; the other pointer was non-null to enter that iteration and was not advanced, so it still points at its non-null remainder. Both pointers cannot become `None` on the same iteration because one append advances only one list. Thus, after the loop at least one list remains to attach. Since that remainder is already sorted and its head is at least the last appended value, attaching the whole chain preserves order.
 - **Good insight — `or` is safe even if both lists are exhausted:** `tail.next = curr1 or curr2` does not require one remainder to be non-null. Python's `or` returns the first truthy operand, or the last operand if all are falsy, so `None or None` evaluates to `None` — no error. Assigning `tail.next = None` correctly terminates the merged list, and `return dummy.next` yields `None` for the empty result. This covers the case where both inputs are empty (the only way both are `None` there); a node is truthy, so `curr1 or curr2` means "`curr1` if not `None`, otherwise `curr2`", not a boolean.
 - **Check next time:** test one list empty, both lists empty, lists of different lengths, ties/duplicates, and list1 entirely smaller or larger than list2; confirm `node.next = None`, `tail = tail.next`, and `return dummy.next`.
+
+## LeetCode 138: Copy List with Random Pointer
+
+Problem: [Copy List with Random Pointer](./13-copy-list-with-random-pointer/)
+
+```python
+dummy = Node(0)
+tail = dummy
+curr = head
+original_to_copy = {}
+
+# Pass 1: create every copy and chain `next`; record original -> copy.
+while curr:
+    tail.next = Node(curr.val)
+    original_to_copy[curr] = tail.next
+    tail = tail.next
+    curr = curr.next
+
+# Pass 2: wire randoms now that every copy exists.
+curr = head
+copy = dummy.next
+while curr:
+    copy.random = original_to_copy[curr.random] if curr.random else None
+    curr = curr.next
+    copy = copy.next
+
+return dummy.next
+```
+
+- **Main idea — separate creating from connecting:** a copy's `random` can point at a node that has not been created yet. Resolving that immediately turns the copy loop into a walk that chases dependencies, risks creating the same node more than once, and blows up the logic. Instead, pass 1 creates every copied node and chains `next`; pass 2 connects all `random` pointers once every copy already exists. This is the general pattern for building objects with dependencies: create all objects first, wire references later.
+- **Identity map `original_to_copy`:** the key is the original node object, not its value. Duplicate values exist in the list, so a value-keyed map cannot distinguish two different nodes with the same `val`. With object-identity hashing (Python's default when `__eq__`/`__hash__` are not overridden), `original_to_copy[curr.random]` finds the exact copy for that node in O(1). Fill the map as each copy is created so pass 2 never creates a duplicate copy.
+- **Dummy and tail:** `dummy` anchors the new list so the head is always `dummy.next`; `tail` is the append point (`tail.next = Node(curr.val); tail = tail.next`). Remember to move `tail`, or the next append overwrites the previous link. Keep `curr` on the original list to drive traversal.
+- **Second pass moves both pointers together:** reset `curr = head` and start `copy = dummy.next`. Copies were appended in the same order and count as originals, so advancing `curr` and `copy` in lockstep keeps each copy paired with its original while setting `copy.random`. The result's pointers reference copies (never original nodes), which is what makes the copy deep.
+- **Edge case — `random` can be `None`:** guard with `original_to_copy[curr.random] if curr.random else None`. Doing `original_to_copy[curr.random]` when `curr.random is None` raises `KeyError` because `None` was never inserted as a key. An empty input (`head is None`) skips both loops and returns `dummy.next`, which is `None`.
+- **Edge cases to test:** empty list; single node whose `random` is `None` or points to itself; random pointers pointing forward, backward, and to duplicates; all randoms `None`; verify every result `random` points at a copy, not an original node.
+- **Habit — always consider `None` in lookups:** whenever looking something up (map, array, pointer), consciously ask whether the result or key can be missing/`None` and handle that branch before using it. This is a general defensive-programming check, not specific to this problem. The missing-`None` guard here was caught by a read-through/dry run of the finished code — the second pass after writing is where subtle null and naming bugs surface; copying variable names exactly instead of retyping also avoids silent typos.
+- **Complexity:** O(n) time — two linear passes over the list — and O(n) space for the n copied nodes plus the `original_to_copy` map.
