@@ -26,6 +26,22 @@ Quick observations from revision passes: the mistake, the fix, and the useful de
 - **Search a rotated sorted array after finding the pivot:** the pivot is the rotation point (the minimum index) where the lower sorted half starts. It splits a rotated array into sorted halves `[0, pivot - 1]` and `[pivot, len(nums) - 1]`; if the array is unrotated, `nums[0] < nums[-1]` and the whole array is sorted. Check the target against a half's inclusive endpoints to choose which half to binary search, and return `-1` when no range matches or the search misses. Pivot search plus binary search stays O(log n) with O(1) space. See [Search in Rotated Sorted Array](./10-search-in-rotated-sorted-array/).
 - **Order terminology — non-decreasing vs. strictly increasing:** *non-decreasing* allows equal neighbors (`nums[i] <= nums[i + 1]`, duplicates allowed); *strictly increasing* forbids equality (`nums[i] < nums[i + 1]`, all distinct). Similarly, *non-increasing* allows equality (`>=`) and *strictly decreasing* forbids it (`>`). Say "non-decreasing" when duplicates are permitted, as in Merge Two Sorted Lists; "sorted" alone is ambiguous. See [Merge Two Sorted Lists](./12-merge-two-sorted-lists/).
 - **Defer dependencies with a two-pass build:** when creating objects that link to objects not created yet, don't chase dependencies during creation — that turns a simple pass into a recursive walk and can create duplicates. First create every object and store an identity map (`original -> copy`), then wire the cross-links in a second pass using the completed map. Copy List with Random Pointer uses this to resolve `random` in O(n) instead of chasing a chain of not-yet-created nodes. See [Copy List with Random Pointer](./13-copy-list-with-random-pointer/).
+- **Backtracking template (choose → recurse → undo):** record the path when a solution is found, otherwise try each valid choice by appending it, recursing with the updated state, and popping it so sibling branches see the parent state again. A call may have multiple independent choices, so validate each choice separately rather than collapsing them into `if/else`.
+
+  ```python
+  def backtrack(state, path):
+      if solution_found:
+          ans.append(...)
+          return
+
+      for choice in choices:
+          if valid(choice):
+              path.append(choice)
+              backtrack(updated_state, path)
+              path.pop()
+  ```
+
+  See [Generate Parentheses](./14-generate-parentheses/).
 
 ## LeetCode 20: Valid Parentheses
 
@@ -357,3 +373,64 @@ return dummy.next
 - **Edge cases to test:** empty list; single node whose `random` is `None` or points to itself; random pointers pointing forward, backward, and to duplicates; all randoms `None`; verify every result `random` points at a copy, not an original node.
 - **Habit — always consider `None` in lookups:** whenever looking something up (map, array, pointer), consciously ask whether the result or key can be missing/`None` and handle that branch before using it. This is a general defensive-programming check, not specific to this problem. The missing-`None` guard here was caught by a read-through/dry run of the finished code — the second pass after writing is where subtle null and naming bugs surface; copying variable names exactly instead of retyping also avoids silent typos.
 - **Complexity:** O(n) time — two linear passes over the list — and O(n) space for the n copied nodes plus the `original_to_copy` map.
+
+## LeetCode 22: Generate Parentheses
+
+Problem: [Generate Parentheses](./14-generate-parentheses/)
+
+**High importance:** this is the core backtracking/generation pattern — enumerate all valid choices by walking a decision tree and pruning invalid prefixes early.
+
+```python
+ans = []
+
+def backtrack(openB: int, closeB: int, path: list[str]) -> None:
+    if openB == closeB == n:
+        ans.append("".join(path))    # snapshot the path
+        return
+
+    if openB < n:                    # budget: at most n opening brackets
+        path.append("(")
+        backtrack(openB + 1, closeB, path)
+        path.pop()
+
+    if openB > closeB:               # balance: never close without an open
+        path.append(")")
+        backtrack(openB, closeB + 1, path)
+        path.pop()
+
+backtrack(0, 0, [])
+return ans
+```
+
+Alternative version using the choices-loop template:
+
+```python
+ans = []
+
+def backtrack(openB: int, closeB: int, path: list[str]) -> None:
+    if openB == closeB == n:
+        ans.append("".join(path))
+        return
+
+    for choice in ["(", ")"]:
+        if choice == "(" and openB < n:
+            path.append("(")
+            backtrack(openB + 1, closeB, path)
+            path.pop()
+        elif choice == ")" and openB > closeB:
+            path.append(")")
+            backtrack(openB, closeB + 1, path)
+            path.pop()
+
+backtrack(0, 0, [])
+return ans
+```
+
+- **Generation, not optimization or counting:** the problem asks for every well-formed string of `n` pairs, not the best one and not how many there are. Think in terms of a decision tree: each node is a prefix/state `(openB, closeB)`, each edge appends one bracket, and each valid leaf is one answer. Backtracking is just a depth-first walk that refuses to extend a prefix that can never become valid.
+- **Two conditions with two different jobs:** `openB < n` bounds openings so the tree is finite and no more than `n` pairs are produced; `openB > closeB` keeps the balance so a `)` is only placed when there is an unmatched `(`. One is a budget, the other is correctness. Both can be true at the same node (e.g. `openB = 1, closeB = 0` with `n >= 2`), so both choices must be reachable. In the direct version that means two independent `if`s; in the choices loop, `if choice == "(" and openB < n` / `elif choice == ")" and openB > closeB` is fine because the `choice` guards are mutually exclusive per iteration. What fails is a shared state-only `if/else` (for example, "if can close, close; else open") that never checks each choice's own validity.
+- **Choices loop still needs validity checks:** iterating `for choice in ["(", ")"]` is not enough by itself; the `openB < n` and `openB > closeB` checks are what reject invalid choices. When a choice fails its check, the loop simply skips it — no append, no recursive call — which is the intended pruning.
+- **One choice per branch; always undo `path`:** each branch appends exactly one bracket, recurses, then `path.pop()` restores the parent prefix before the sibling branch runs. Forgetting a `pop` leaves stale characters in `path` and corrupts every later branch. The counts do not need restoring because they are passed by value as arguments; only the mutable shared `path` needs undo.
+- **Base case and path copy:** `openB == closeB == n` uses Python's chained comparison and means all `n` opens and `n` closes were used. Record `"".join(path)` — a new immutable string snapshot — not `path` itself; storing the list would keep a reference that later `pop()` calls mutate. `path` holds characters, so its annotation should be `list[str]`.
+- **Backtracking template:** both versions follow the choose → recurse → undo template stored in [Techniques](#techniques); the two independent `if`s and the choices loop are equivalent ways to express it.
+- **Complexity — base and exponent:** a naive full binary tree has at most 2 choices at each of the `2n` character positions, so it has `2^(2n) = 4^n` leaves: base = branching factor (`2` choices), exponent = decision depth (`2n` characters, because `n` pairs = `2n` brackets — not `n`). Validity pruning removes most branches; the number of valid answers is the `n`-th Catalan number `C(n) = C(2n, n) / (n + 1)`, which grows like `4^n / (n^(3/2) √π)`. Each answer has length `2n` and is joined in O(n), so total time is O(n · C(n)); recursion stack and path are O(n), plus the O(n · C(n)) output.
+- **Check next time:** test `n = 1` → `["()"]`, `n = 2` → `["(())", "()()"]`, `n = 3` → 5 Catalan strings, and `n = 0` → `[""]`; verify both choices are explored when both are valid, every branch has its `pop()`, and the recorded answer is copied.
