@@ -24,6 +24,7 @@ Quick observations from revision passes: the mistake, the fix, and the useful de
 - **Random sampling from a dense list:** random helpers return a position, not an element from a set, so keep values in a dense list with no duplicates. Pick a random valid index and return the value at that position; every element then has equal probability. Python's `random.randint(a, b)` includes both endpoints, while `random.randrange(a, b)` excludes `b`. See [Insert Delete GetRandom O(1)](./08-insert-delete-getrandom-o1/).
 - **Find the rotation pivot with binary search:** in a rotated sorted array of distinct values, compare `nums[mid]` with `nums[right]`. If `nums[mid] > nums[right]`, `mid` is in the upper/first part, so the minimum is to the right: set `left = mid + 1`. Otherwise `mid` is in the lower/second part and may be the minimum itself: set `right = mid`, keeping `mid`. Loop `while left < right` so the range closes to one index and cannot get stuck when `left == right`; return `left`. O(log n) time, O(1) space. See [Search in Rotated Sorted Array](./10-search-in-rotated-sorted-array/).
 - **Search a rotated sorted array after finding the pivot:** the pivot is the rotation point (the minimum index) where the lower sorted half starts. It splits a rotated array into sorted halves `[0, pivot - 1]` and `[pivot, len(nums) - 1]`; if the array is unrotated, `nums[0] < nums[-1]` and the whole array is sorted. Check the target against a half's inclusive endpoints to choose which half to binary search, and return `-1` when no range matches or the search misses. Pivot search plus binary search stays O(log n) with O(1) space. See [Search in Rotated Sorted Array](./10-search-in-rotated-sorted-array/).
+- **Order terminology — non-decreasing vs. strictly increasing:** *non-decreasing* allows equal neighbors (`nums[i] <= nums[i + 1]`, duplicates allowed); *strictly increasing* forbids equality (`nums[i] < nums[i + 1]`, all distinct). Similarly, *non-increasing* allows equality (`>=`) and *strictly decreasing* forbids it (`>`). Say "non-decreasing" when duplicates are permitted, as in Merge Two Sorted Lists; "sorted" alone is ambiguous. See [Merge Two Sorted Lists](./12-merge-two-sorted-lists/).
 
 ## LeetCode 20: Valid Parentheses
 
@@ -284,3 +285,37 @@ return nums[left]                    # left == right, the pivot
 - **Why `right = mid` (not `mid - 1`):** in the `else` branch, `nums[mid] <= nums[right]`, so `mid` itself may be the minimum and must remain in the inclusive range. In the other branch, `nums[mid] > nums[right]` proves `mid` is not the minimum, so `left = mid + 1` is safe.
 - **Return `nums[left]` or `nums[right]`:** both are equivalent. When the loop ends, `left == right`, and both pointers have converged on the pivot (the minimum index). Returning `nums[left]` is just convention, not because `left` is more reliable.
 - **Complexity:** O(log n) time because each iteration discards roughly half the range; O(1) space.
+
+## LeetCode 21: Merge Two Sorted Lists
+
+Problem: [Merge Two Sorted Lists](./12-merge-two-sorted-lists/)
+
+```python
+curr1, curr2 = list1, list2
+dummy = ListNode(0)
+tail = dummy
+
+while curr1 and curr2:
+    if curr1.val < curr2.val:
+        next_node = curr1.next
+        node = curr1
+        curr1 = next_node
+    else:
+        next_node = curr2.next
+        node = curr2
+        curr2 = next_node
+
+    tail.next = node
+    node.next = None          # break the old link before appending
+    tail = tail.next
+
+tail.next = curr1 or curr2    # one remainder is guaranteed
+return dummy.next
+```
+
+- **Problem shape:** both input lists are sorted non-decreasing (equal values allowed), and the output must reuse the original nodes in non-decreasing order. Reusing nodes avoids allocations: O(m + n) time, O(1) auxiliary space for the dummy/tail/pointers.
+- **Dummy node removes the head special case:** with `dummy = ListNode(0)` and `tail = dummy`, every append is the same `tail.next = node`; without a dummy, the first node has no predecessor and needs a separate `head = node` branch. Return `dummy.next`, not `tail` (which ends at the last node).
+- **Pick one node, detach it, append it, advance `tail`:** save `next_node = curr.next` before moving `curr` forward, attach the chosen node with `tail.next = node`, set `node.next = None` to sever its old connection to the rest of its list, then `tail = tail.next`. Forgetting to save `next` loses the remainder; forgetting `node.next = None` leaves the appended node pointing into the untaken suffix, causing duplicates/cycles or a broken chain. Ties go to the `else` branch (`curr2`), which is fine because either equal node preserves non-decreasing order.
+- **Why `tail.next = curr1 or curr2` is safe — one-by-one consumption:** each loop iteration consumes exactly one node from exactly one list, and the loop only runs while both `curr1` and `curr2` are non-null. The moment one pointer becomes `None`, the loop stops; the other pointer was non-null to enter that iteration and was not advanced, so it still points at its non-null remainder. Both pointers cannot become `None` on the same iteration because one append advances only one list. Thus, after the loop at least one list remains to attach. Since that remainder is already sorted and its head is at least the last appended value, attaching the whole chain preserves order.
+- **Good insight — `or` is safe even if both lists are exhausted:** `tail.next = curr1 or curr2` does not require one remainder to be non-null. Python's `or` returns the first truthy operand, or the last operand if all are falsy, so `None or None` evaluates to `None` — no error. Assigning `tail.next = None` correctly terminates the merged list, and `return dummy.next` yields `None` for the empty result. This covers the case where both inputs are empty (the only way both are `None` there); a node is truthy, so `curr1 or curr2` means "`curr1` if not `None`, otherwise `curr2`", not a boolean.
+- **Check next time:** test one list empty, both lists empty, lists of different lengths, ties/duplicates, and list1 entirely smaller or larger than list2; confirm `node.next = None`, `tail = tail.next`, and `return dummy.next`.
