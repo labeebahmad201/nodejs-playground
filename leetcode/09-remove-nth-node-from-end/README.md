@@ -4,6 +4,8 @@
 
 Part of the [`leetcode/`](../) section.
 
+Revision observations for this problem are in [Remove Nth Node From End of List revision notes](../revision.md#leetcode-19-remove-nth-node-from-end-of-list).
+
 > **Revisit later.** This one is worth re-solving cold. The list of edge cases is short, but the pointer roles are easy to mix up.
 
 ---
