@@ -5,6 +5,8 @@
 Part of the [`leetcode/`](../) section. The inner helper is the binary search from
 [`04-binary-search`](../04-binary-search), applied to a single row.
 
+Revision observations for this problem are in [Search a 2D Matrix revision notes](../revision.md#leetcode-74-search-a-2d-matrix).
+
 ---
 
 ## The problem

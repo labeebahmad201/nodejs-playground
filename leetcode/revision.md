@@ -5,6 +5,8 @@ Quick observations from revision passes: the mistake, the fix, and the useful de
 ## Techniques
 
 - **Binary search template (inclusive bounds):** set `left = 0`, `right = len(nums) - 1`; loop `while left <= right`; compute `mid = (left + right) // 2`. If `nums[mid] < target`, move `left = mid + 1`; if `nums[mid] > target`, move `right = mid - 1`. Sortedness is why each pointer moves: the comparison rules out `mid` and that entire side, and `mid ± 1` guarantees progress. Return `-1` after the loop. See [Binary Search](./04-binary-search/).
+- **Range pre-check before binary search:** before searching a sorted range or candidate row, test whether the target lies within its inclusive endpoints (`first <= target <= last`); if it is outside, skip the binary search and eliminate that range. In Search a 2D Matrix, a row's first and last values both select the row and decide whether the inner binary search is worth calling; an equality check with the first value is an immediate shortcut. See [Search a 2D Matrix](./07-search-a-2d-matrix/).
+- **Two-level binary search on a sorted matrix:** if rows are non-decreasing and each row's first value is greater than the previous row's last, row ranges are disjoint and increasing (and the first column is sorted too). Binary search the rows using each row's endpoints, then binary search inside the single candidate row. With `m` rows and `n` columns (a row has `n` values, a column has `m`), the cost is `O(log m) + O(log n) = O(log(m · n))` because `log(m · n) = log m + log n`, with O(1) extra space. See [Search a 2D Matrix](./07-search-a-2d-matrix/).
 - **Truncate toward zero:** use `int(a / b)` or `math.trunc(a / b)` when the result must round toward zero for both signs (`int(2.6) == 2`, `int(-2.6) == -2`). `//` floors (`-7 // 2 == -4`) and `math.ceil` is not truncation. See [Evaluate RPN](./03-evaluate-rpn/).
 - **LIFO matching — use a stack:** when the most recently opened item must be resolved first, scan left to right and keep unmatched items on a stack. In Valid Parentheses, the last opening bracket must close first, so each closing bracket only needs to match and pop the top. See [Valid Parentheses](./02-valid-parentheses/).
 - **Stack for RPN/postfix evaluation:** operands can pile up before their operator appears, and the latest two are consumed first. Push each operand; on an operator, pop `right` then `left`, compute, and push the result. A valid expression leaves one value on the stack. See [Evaluate RPN](./03-evaluate-rpn/).
@@ -121,3 +123,33 @@ return prev                 # new head
 - **Micro technique — save pointers by role:** Name and save each reference before rewiring (`next_node = curr.next`, `prev`). Explicit variables make the pointer flips easy to follow and avoid cognitive load from `node.next.next` chains; here `next_node` must be saved before `curr.next = prev` or the unprocessed suffix is lost (`next_node` also avoids shadowing Python's `next`).
 - **Alternative — stack reversal:** push every node, then pop and relink (typically with a dummy node and tail pointer); O(n) extra space versus O(1) for in-place rewiring.
 - **Check next time:** Return `prev` (not `head` or `curr`); test empty, single node, two nodes, and confirm the old head's `next` is `None`.
+
+## LeetCode 74: Search a 2D Matrix
+
+Problem: [Search a 2D Matrix](./07-search-a-2d-matrix/)
+
+```python
+top = 0
+bottom = len(matrix) - 1   # last index, not the row count
+cols = len(matrix[0])
+
+while top <= bottom:       # inclusive: still check one remaining row
+    mid = (top + bottom) // 2
+    row = matrix[mid]
+    if row[0] == target:
+        return True
+    if row[0] <= target <= row[-1] and self.binarySearch(row, target, 0, cols - 1):
+        return True
+    if row[0] < target:
+        top = mid + 1       # target can only be in later rows
+    else:
+        bottom = mid - 1    # target can only be in earlier rows
+return False
+```
+
+- **Mistake — count vs. zero-based index:** set `bottom = len(matrix)` instead of `len(matrix) - 1`, treating the row count as the last row index and risking a probe past the final row. Fix: initialize both outer `bottom` and inner `right` to `len - 1`. **Check next time:** test a single-row matrix and a target beyond the last row.
+- **Observation — dimensions:** with `m = len(matrix)` rows and `n = len(matrix[0])` columns, a row has `n` values, a column has `m` values, and there are `m · n` cells.
+- **Why rows are binary-searchable:** rows are sorted **non-decreasing** (equal or increasing; duplicates allowed, not strictly increasing), and each row's first value is greater than the previous row's last, so row ranges are disjoint and increasing and the first column is sorted. Binary search the rows first, then the selected row.
+- **Range pre-check:** at `mid`, compare the target with `row[0]` and `row[-1]`: `row[0] == target` is an immediate hit; `row[0] <= target <= row[-1]` makes this the only candidate row, so only then run the inner binary search (a miss there is conclusive because row ranges are disjoint); `target < row[0]` sets `bottom = mid - 1`, and `target > row[-1]` sets `top = mid + 1`. Endpoints are inclusive.
+- **Inclusive loops:** use `top <= bottom` and `left <= right`; when only one row, column, or cell remains, the interval still contains a candidate and must be checked.
+- **Complexity:** O(log m) outer + O(log n) inner = O(log(m · n)) using `log(m · n) = log m + log n`; O(1) extra space.
