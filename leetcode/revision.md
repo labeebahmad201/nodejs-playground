@@ -42,6 +42,7 @@ Quick observations from revision passes: the mistake, the fix, and the useful de
   ```
 
   See [Generate Parentheses](./14-generate-parentheses/).
+- **Monotonic stack for pending "next greater/smaller" questions:** when every element is looking for its own next qualifying element, rescanning the array for each one repeats work (O(n²)). Keep unresolved candidates on a stack and let each new arrival resolve all of them it can: pop and record answers, then push the current element as a new pending question. Store `(value, index)` when comparison needs the value and the answer needs the distance; stop at the first top that does not qualify because the stack invariant guarantees entries below are even less likely to qualify. Each index is pushed once and popped at most once, so the total is O(n) time and O(n) space. See [Daily Temperatures](./15-daily-temperatures/).
 
 ## LeetCode 20: Valid Parentheses
 
@@ -434,3 +435,34 @@ return ans
 - **Backtracking template:** both versions follow the choose → recurse → undo template stored in [Techniques](#techniques); the two independent `if`s and the choices loop are equivalent ways to express it.
 - **Complexity — base and exponent:** a naive full binary tree has at most 2 choices at each of the `2n` character positions, so it has `2^(2n) = 4^n` leaves: base = branching factor (`2` choices), exponent = decision depth (`2n` characters, because `n` pairs = `2n` brackets — not `n`). Validity pruning removes most branches; the number of valid answers is the `n`-th Catalan number `C(n) = C(2n, n) / (n + 1)`, which grows like `4^n / (n^(3/2) √π)`. Each answer has length `2n` and is joined in O(n), so total time is O(n · C(n)); recursion stack and path are O(n), plus the O(n · C(n)) output.
 - **Check next time:** test `n = 1` → `["()"]`, `n = 2` → `["(())", "()()"]`, `n = 3` → 5 Catalan strings, and `n = 0` → `[""]`; verify both choices are explored when both are valid, every branch has its `pop()`, and the recorded answer is copied.
+
+## LeetCode 739: Daily Temperatures
+
+Problem: [Daily Temperatures](./15-daily-temperatures/)
+
+```python
+stack = []                       # pending (temperature, index) pairs
+ans = [0] * n
+
+for i in range(n):
+    temp = temperatures[i]
+    if not stack or stack[-1][0] >= temp:
+        stack.append((temp, i))
+    elif stack[-1][0] < temp:
+        while stack and stack[-1][0] < temp:   # `stack and` is required
+            _, index = stack.pop()
+            ans[index] = i - index
+        stack.append((temp, i))                # current also needs an answer
+
+return ans
+```
+
+- **Main insight — keep pending questions instead of rescanning:** the brute-force version scans right from every day to find the next warmer temperature, which is O(n²) when temperatures keep dropping. Notice that one new temperature can answer several earlier days at once (for example, day `72` resolves `71` and `69`). Put all unresolved days on a stack and let each arriving temperature pop and resolve every pending day it beats. This is the monotonic-stack framework for "next greater element" problems: pending candidates stay on the stack until something resolves them.
+- **Stack stores both value and index:** comparison needs the temperature (`stack[-1][0] < temp`), while the answer needs the distance `i - index`. Tuples `(temp, i)` carry both. Keep the stack temperatures non-increasing from bottom to top: push when the stack is empty or top `>= temp`; only a strictly warmer current temperature (`top < temp`) resolves waiting days. An equal temperature is not warmer, so it waits on the stack too.
+- **Resolve the old, then push the new:** when the arriving temperature resolves several days, pop each in a loop and set `ans[index] = i - index`. After the loop, push the current day anyway — resolving previous days does not answer the current day's own question, so it still needs a future warmer temperature. Every day is pushed exactly once.
+- **Why the inner loop stops when it does:** if the current temperature beats the top, pop and continue checking the next top. If `top >= temp`, stop: because the stack is non-increasing bottom to top, every entry below the top is at least as warm, so none of them can be beaten by `temp` either. This is what makes the total work linear.
+- **Common mistake — guard the stack before indexing:** the inner loop must be `while stack and stack[-1][0] < temp`, not `while stack[-1][0] < temp`. After popping the last pending element, `stack` is empty, and the next condition evaluation would raise `IndexError` on `stack[-1]`. Python short-circuits `and`, so once `stack` is empty the right side is never evaluated. The outer `if not stack or ...` guard exists for the same reason.
+- **Branch structure:** `if not stack or stack[-1][0] >= temp` pushes; `elif stack[-1][0] < temp` resolves and then pushes. The two branches are mutually exclusive because the top is either `>= temp` (wait) or `< temp` (resolve); `if/elif` makes that clear and avoids re-testing the element just pushed.
+- **Good insight — cleanup loop is redundant:** `ans` starts as `[0] * n`, so any indices still on the stack at the end have no warmer future day and are already `0`. The explicit `while stack: ans[index] = 0` loop is unnecessary; leaving the stack non-empty does not affect the result. Removing it simplifies the implementation without changing behavior.
+- **Complexity:** O(n) time — each index is pushed once and popped at most once, so the inner `while` does at most `n` pops across the entire outer loop; O(n) space for the stack and result array.
+- **Check next time:** test a single day, strictly increasing temperatures (every day resolves the previous one, last stays `0`), strictly decreasing or all-equal temperatures (everything stays `0`, stack holds all entries), and duplicates (equal is not warmer); verify `ans` is initialized to zeros and the current day is pushed after popping.
