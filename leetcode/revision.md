@@ -43,6 +43,8 @@ Quick observations from revision passes: the mistake, the fix, and the useful de
 
   See [Generate Parentheses](./14-generate-parentheses/).
 - **Monotonic stack for pending "next greater/smaller" questions:** when every element is looking for its own next qualifying element, rescanning the array for each one repeats work (O(n²)). Keep unresolved candidates on a stack and let each new arrival resolve all of them it can: pop and record answers, then push the current element as a new pending question. Store `(value, index)` when comparison needs the value and the answer needs the distance; stop at the first top that does not qualify because the stack invariant guarantees entries below are even less likely to qualify. Each index is pushed once and popped at most once, so the total is O(n) time and O(n) space. See [Daily Temperatures](./15-daily-temperatures/).
+- **Three-way comparison around the top/current value:** when processing a new value against a stack top or pivot, enumerate all three relations — less, equal, greater — and decide the action for each. This derives behavior and edge cases beyond the given example; examples can hide equal-value cases. In Online Stock Span, `top > price` starts a new block while `top <= price` absorbs (equality is included because the span is "less than or equal"). See [Online Stock Span](./16-online-stock-span/).
+- **Monotonic stack with consolidated blocks:** when each stack entry summarizes a contiguous block as `(value, span)`, a new value that dominates the top (`top <= value`) pops and adds the block's span, then pushes the combined block. Popped blocks are never needed again because any future span reaching them must pass through the new block, which already contains their counts. Amortized O(1) per call, O(n) space. See [Online Stock Span](./16-online-stock-span/).
 
 ## LeetCode 20: Valid Parentheses
 
@@ -466,3 +468,36 @@ return ans
 - **Good insight — cleanup loop is redundant:** `ans` starts as `[0] * n`, so any indices still on the stack at the end have no warmer future day and are already `0`. The explicit `while stack: ans[index] = 0` loop is unnecessary; leaving the stack non-empty does not affect the result. Removing it simplifies the implementation without changing behavior.
 - **Complexity:** O(n) time — each index is pushed once and popped at most once, so the inner `while` does at most `n` pops across the entire outer loop; O(n) space for the stack and result array.
 - **Check next time:** test a single day, strictly increasing temperatures (every day resolves the previous one, last stays `0`), strictly decreasing or all-equal temperatures (everything stays `0`, stack holds all entries), and duplicates (equal is not warmer); verify `ans` is initialized to zeros and the current day is pushed after popping.
+
+## LeetCode 901: Online Stock Span
+
+Problem: [Online Stock Span](./16-online-stock-span/)
+
+```python
+class StockSpanner:
+    def __init__(self):
+        self.stack = []          # (price, span), prices strictly decreasing
+
+    def next(self, price: int) -> int:
+        if not self.stack or self.stack[-1][0] > price:
+            self.stack.append((price, 1))
+            return 1
+
+        total_span = 1
+        while self.stack and self.stack[-1][0] <= price:
+            _, span = self.stack.pop()
+            total_span += span
+        self.stack.append((price, total_span))
+        return total_span
+```
+
+- **Problem shape:** the span of today is the number of consecutive days ending today (including today) whose price is `<=` today's price. Walking backward on every `next` call rescans the same history and costs O(n) per call, O(n²) total. The stack compresses history into blocks `(price, span)`: each entry summarizes a contiguous run of days ending at that price, with every price in the block `<=` that price.
+- **Three-way comparison relative to the top:** for a new price against the stack top, only three cases exist — `top > price` (the new price starts its own block of span 1), `top == price` (equal counts as `<=`, so it is absorbed), and `top < price` (absorbed). Equality must be absorbed because the span definition is "less than or equal"; the loop condition is therefore `<=`. This is a useful general habit: enumerate less/equal/greater relative to the current/top value instead of tracing only the given example, because examples can be traps that hide equal-value and boundary cases.
+- **Consolidate popped spans:** when `top <= price`, pop each block and add its span to `total_span`, which starts at `1` for today itself. Keep popping while `stack` is non-empty and the new top is also `<= price`; then push `(price, total_span)` and return it. A single `if` is not enough — one price can absorb several blocks. For `7, 2, 1, 2`, the last `2` absorbs `(1, 1)` and `(2, 1)`, giving span `3`, not `2`.
+- **Why popped blocks never need to be revisited:** any future price that could reach a popped block must first pass through the current block. If the future price is below the current price, it stops at the current block and never sees the popped ones; if it is at or above the current price, it absorbs the current block, whose span already includes the popped blocks. So the stack is a compressed history and the old entries can be discarded.
+- **Stack invariant:** prices in the stack strictly decrease from bottom to top (equal prices are absorbed). The first top with `top > price` is the blocker where the backward run stops; everything below it is even higher and cannot be absorbed either.
+- **Empty stack, guards, and `self`:** the first call has an empty stack and returns `1`. The inner loop must be `while self.stack and self.stack[-1][0] <= price`; after popping the last block, `self.stack[-1]` would raise `IndexError` without the `self.stack` guard (short-circuit `and` prevents it). The outer `if not self.stack or ...` guard does the same. Remember `self.` on every attribute/method access inside the class — forgetting `self` is a common Python class mistake.
+- **Simplification and typing:** the original first two branches (empty stack and `top > price`) perform the same action, so they combine into `if not self.stack or self.stack[-1][0] > price`. The branches are exhaustive: either the stack is empty, `top > price`, or `top <= price`, so no extra `else` is needed. Returning the local `total_span` is equivalent to returning `self.stack[-1][1]` and is simpler. The stack stores tuples, so its annotation should be `list[tuple[int, int]]`, not `list[int]`.
+- **Complexity:** amortized O(1) per `next` call and O(n) total across `n` calls — each block is pushed once and popped at most once; O(n) space in the worst case (strictly decreasing prices keep every day as its own block).
+- **Edge cases and comparison with Daily Temperatures:** first call → `1`; strictly decreasing prices → every span `1`, stack grows to `n`; strictly increasing prices → spans `1, 2, 3, ...`, stack stays at one entry; equal prices → spans `1, 2, 3, ...` because equality is absorbed. Daily Temperatures asks for the first *strictly* warmer day, so equal values wait and the comparison is `>`; here the span is "less than or equal", so equal values are absorbed and the comparison is `<=`. The boundary condition must come from the definition, not from the pattern.
+- **Check next time:** test the first call on an empty stack, strictly decreasing/increasing/equal prices, and a price that absorbs multiple blocks; verify the `while` loop (not `if`), the `self.stack` guard, `self.` usage, and that the returned span matches the pushed block's span.
