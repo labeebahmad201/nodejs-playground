@@ -56,6 +56,7 @@ Quick observations from revision passes: the mistake, the fix, and the useful de
 - **Sort records together when fields belong to one item:** if parallel arrays describe the same objects (e.g. `position[i]` and `speed[i]`), pair them into tuples/records before sorting so associated values travel with the sort key. Sorting one array alone silently misaligns every other field. See [Car Fleet](./19-car-fleet/).
 - **Duplicate check — set for speed, sort for lower extra memory:** a set remembers values seen so far; membership is `O(1)` average, so one pass is `O(n)` expected time and `O(n)` space, exits early on the first repeat, and leaves the input untouched. Sorting instead groups duplicates next to each other, so a neighbor scan detects any repeat; total time is dominated by `O(n log n)` sort, it mutates the input, and Python's Timsort still uses temporary pointers but less extra memory than a set. Choose the set when time/no-mutation matters (usually preferred), sort when memory is tight or data is already nearly sorted; `sorted(nums)` keeps the input intact but costs `O(n)` space like the set. See [Contains Duplicate](./21-contains-duplicate/).
 - **Neighbor comparisons need a boundary — start at index 1 or guard `i - 1 >= 0`:** comparing `nums[i]` with `nums[i - 1]` at `i = 0` has no previous element. Python's `nums[-1]` silently wraps to the last element: on a single-element list it compares the element with itself and returns a false duplicate. Other languages raise out-of-bounds. Use `for i in range(1, len(nums))` (cleanest), keep the `i - 1 >= 0` guard, or loop the forward form over `range(len(nums) - 1)`. See [Contains Duplicate](./21-contains-duplicate/).
+- **Multiple candidates with unknown end? Keep them on a stack until an ending event resolves them:** when each element can start a range/rectangle whose right endpoint is unknown, don't discard older starts when a new one arrives — both are still open candidates. Store unresolved `(value, start)` entries on a monotonic stack. An incoming element that breaks the stack's order (shorter bar) closes every waiting start taller than it: pop them in LIFO order, compute each area with `height * (current_index - start)` (the current index is the first one outside), and let the new element inherit the earliest popped `start` so the smaller-height rectangle still covers the same span. Leftover entries drain at the end using the array length as the closing boundary. Each entry is pushed once and popped once, so this replaces an `O(n²)` scan of all ranges with `O(n)` time and `O(n)` space. See [Largest Rectangle in Histogram](./20-largest-rectangle-in-histogram/).
 
 ## LeetCode 20: Valid Parentheses
 
@@ -696,3 +697,42 @@ return False
 - **Don't assign `nums = nums.sort()`:** `list.sort()` returns `None`; calling it on its own line sorts in place and keeps `nums` as the list.
 - **Complexity:** sorting `O(n log n)` time and `O(1)`–`O(n)` auxiliary (Timsort temporaries); the scan is `O(n)` time. Set version is `O(n)` expected time and `O(n)` space.
 - **Check next time:** test empty `[]` → `False`, single `[1]` → `False` (the wraparound trap), `[1, 2, 3, 1]` → `True`, `[1, 2, 3]` → `False`, and all-equal values; verify `return False` is after the loop and neighbors are compared only when a previous index exists.
+
+## LeetCode 84: Largest Rectangle in Histogram
+
+Problem: [Largest Rectangle in Histogram](./20-largest-rectangle-in-histogram/)
+
+```python
+stack = []          # (height, earliest start index) — heights non-decreasing
+maximum = 0
+n = len(heights)
+
+for i, h in enumerate(heights):
+    maximum = max(maximum, h)      # width-1 rectangle from this bar alone
+    start = i
+
+    while stack and stack[-1][0] > h:
+        height, idx = stack.pop()
+        area = height * (i - idx)  # i is the first column outside the rectangle
+        maximum = max(maximum, area)
+        start = idx                # inherit earliest start for the shorter bar
+
+    stack.append((h, start))       # push once, after closing taller rectangles
+
+while stack:
+    height, idx = stack.pop()
+    maximum = max(maximum, height * (n - idx))  # n = lastIndex + 1
+
+return maximum
+```
+
+- **Why a stack — unresolved starts with unknown ends:** the brute-force view starts at every index and extends right (`O(n²)`). Watching that scan reveals the key fact: older starting points cannot be discarded when a new bar arrives, because every one of them is still a candidate whose right end is unknown. The moment a bar drops below a waiting height, that waiting rectangle cannot extend any further; the current index is its ending boundary. Many waiting starts can close at once, so keep them on a stack and resolve them together when the ending bar shows up.
+- **Stack invariant and what `(height, start)` means:** entries hold the height and the leftmost start index the rectangle can cover. Heights are non-decreasing from bottom to top. While the current height is at least the top height, the top rectangle can still extend, so the current bar is just another candidate. When the current height is smaller, pop every taller entry, compute its area, and move `start` left.
+- **Why the last popped start is inherited:** multiple pops happen for one drop: pop the most recent start first, then older ones, so the last `start` set is the earliest left edge among all rectangles just closed. The current shorter bar can cover that entire span at its lower height, so it is pushed as `(current_height, earliest_start)`. Starting it at its own index would lose all the width gained leftward.
+- **Push the current bar once, and only after the while loop:** in an earlier version I appended the tuple before processing the drop; then the top was the current bar itself, so the comparison essentially compared the bar with itself and hid the taller entries below. I also appended both `(h, start)` and `(h, i)` when a pop happened; the `(h, i)` entry is a redundant narrower duplicate. Initializing `start = i`, updating it on each pop, and appending once is the clean form.
+- **Equal heights:** the strict `>` check leaves equal bars as separate stack entries. The earliest equal bar eventually yields the widest rectangle; later equal entries only yield narrower ones. Using `>=` also works only if the current bar inherits the popped equal bar's `start`; popping equal heights without inheriting loses width.
+- **Final drain:** bars still in the stack never met a shorter bar, so their right edge is the last index. Pop every remaining entry and compute width `n - idx` (since `n == lastIndex + 1`, equivalent to `lastIndex - idx + 1`). Dropping the drain misses most rectangles in an increasing histogram.
+- **Width off-by-one:** inside the main loop `i` is already the first column outside the closed rectangle, so width is `i - idx` with no `+1`. In the drain, `n` is one past the last index, so `n - idx` gives the inclusive width.
+- **Single-bar candidate and zero sentinel:** `maximum = 0` is safe because areas are non-negative; `maximum = max(maximum, h)` makes the one-bar rectangle explicit, though pop/drain calculations also cover it. The explicit check is cheap insurance and handles a single-bar input cleanly.
+- **Complexity:** `O(n)` time — each bar is pushed once and popped at most once across the main loop plus drain, so the nested `while` is amortized linear. `O(n)` space for the stack.
+- **Check next time:** test `[2, 1, 5, 6, 2, 3]` → `10` (one drop at `2` closes both `6` and `5`), increasing `[1, 2, 3, 4]`, equal `[5, 5, 5]`, zeros `[2, 0, 2]`, and a single bar; verify the inherited earliest `start`, the append-after-loop order, a single push per bar, and the different width formulas for the main loop vs. drain.
