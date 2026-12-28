@@ -54,6 +54,8 @@ Quick observations from revision passes: the mistake, the fix, and the useful de
 - **When distance and speed both vary, compare the derived arrival time:** for catch-up/convergence problems, collapse each object to the single quantity that answers "when does it get there?" In Car Fleet, a car's solo time to the target is `(target - position) / speed`; speed alone is insufficient because a faster car farther behind can arrive later than a slow car near the target. Sort by position so "ahead" and "behind" are ordered, then scan from the target backwards: the front car starts a fleet, and every car behind whose time is `<=` the fleet's time joins that fleet (equal time means arriving together). Only when time is larger does it start a new fleet. Sorting drives the `O(n log n)` cost; the scan is `O(n)`. See [Car Fleet](./19-car-fleet/).
 - **Read inequalities left to right, in the same order as the roles:** when writing or checking a comparison, put the subject first and read it in that direction with role-named variables — e.g. `behind_time <= lead_time` reads "the car behind arrives no later than the lead, so it catches up." Mentally flipping the operands reverses the inequality (`behind >= lead`) and leads to the wrong branch. State the condition once in the direction that matches the domain fact. See [Car Fleet](./19-car-fleet/).
 - **Sort records together when fields belong to one item:** if parallel arrays describe the same objects (e.g. `position[i]` and `speed[i]`), pair them into tuples/records before sorting so associated values travel with the sort key. Sorting one array alone silently misaligns every other field. See [Car Fleet](./19-car-fleet/).
+- **Duplicate check — set for speed, sort for lower extra memory:** a set remembers values seen so far; membership is `O(1)` average, so one pass is `O(n)` expected time and `O(n)` space, exits early on the first repeat, and leaves the input untouched. Sorting instead groups duplicates next to each other, so a neighbor scan detects any repeat; total time is dominated by `O(n log n)` sort, it mutates the input, and Python's Timsort still uses temporary pointers but less extra memory than a set. Choose the set when time/no-mutation matters (usually preferred), sort when memory is tight or data is already nearly sorted; `sorted(nums)` keeps the input intact but costs `O(n)` space like the set. See [Contains Duplicate](./21-contains-duplicate/).
+- **Neighbor comparisons need a boundary — start at index 1 or guard `i - 1 >= 0`:** comparing `nums[i]` with `nums[i - 1]` at `i = 0` has no previous element. Python's `nums[-1]` silently wraps to the last element: on a single-element list it compares the element with itself and returns a false duplicate. Other languages raise out-of-bounds. Use `for i in range(1, len(nums))` (cleanest), keep the `i - 1 >= 0` guard, or loop the forward form over `range(len(nums) - 1)`. See [Contains Duplicate](./21-contains-duplicate/).
 
 ## LeetCode 20: Valid Parentheses
 
@@ -670,3 +672,27 @@ return fleetCount
 - **Mechanical slips to watch:** I misspelled `len` as `lens` and once dropped a parenthesis when appending a tuple. Slow down slightly on syntax and double-check parentheses/function names before running.
 - **Complexity:** sorting is `O(n log n)`, the scan is `O(n)` (each car is visited once by the outer/inner pointer movement), and the paired array is `O(n)` space.
 - **Check next time:** test a single car → `1`; all cars same speed → `n`; faster cars all stuck behind a slow leader → `1`; equal arrival times join the same fleet; verify the `k >= 0` guard on the final fleet, compare arrival times rather than speeds, and keep speeds paired with positions while sorting.
+
+## LeetCode 217: Contains Duplicate
+
+Problem: [Contains Duplicate](./21-contains-duplicate/)
+
+Sorting approach:
+
+```python
+nums.sort()
+
+for i in range(len(nums)):
+    if i - 1 >= 0 and nums[i - 1] == nums[i]:
+        return True
+
+return False
+```
+
+- **Two valid techniques — set vs. sort:** the set approach stores seen values; checking `if num in seen` before `seen.add(num)` finds duplicates in one pass. Expected time is `O(n)` with `O(n)` space, and it exits at the first duplicate without changing the input. Sorting brings equal values adjacent, then a neighbor scan finds them: `O(n log n)` time (dominated by the sort), lower extra memory (in-place mutation, though Timsort may still allocate temporary pointers), and no early exit before sorting finishes. The set is usually superior for speed and non-mutation; sorting is worth choosing when extra memory is tight or the data is nearly sorted. I chose sorting here for practice with the less direct approach.
+- **Why the backward check with a guard is clean:** comparing `nums[i]` with `nums[i - 1]` avoids indexing `nums[i + 1]` at the last element, which would go out of bounds in languages that do not wrap. The first element has no previous value, so the guard `i - 1 >= 0` skips it. Even cleaner is `for i in range(1, len(nums))`, which starts at the second element and needs no guard.
+- **Negative-index trap:** without the guard, at `i = 0` Python evaluates `nums[-1]`, wrapping to the last element. On a single-element list that compares the element with itself and falsely returns `True`; on larger lists it checks the wrong pair. Avoid relying on Python's wraparound for neighbor comparisons.
+- **Forward comparison alternative:** `for i in range(len(nums) - 1): if nums[i] == nums[i + 1]` also works, but the loop must stop at `len(nums) - 1` or the final iteration goes out of bounds. Backward comparison with `range(1, len(nums))` avoids thinking about the last index.
+- **Don't assign `nums = nums.sort()`:** `list.sort()` returns `None`; calling it on its own line sorts in place and keeps `nums` as the list.
+- **Complexity:** sorting `O(n log n)` time and `O(1)`–`O(n)` auxiliary (Timsort temporaries); the scan is `O(n)` time. Set version is `O(n)` expected time and `O(n)` space.
+- **Check next time:** test empty `[]` → `False`, single `[1]` → `False` (the wraparound trap), `[1, 2, 3, 1]` → `True`, `[1, 2, 3]` → `False`, and all-equal values; verify `return False` is after the loop and neighbors are compared only when a previous index exists.
