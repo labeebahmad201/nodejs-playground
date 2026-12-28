@@ -64,6 +64,8 @@ Quick observations from revision passes: the mistake, the fix, and the useful de
 - **Top-k selection — a size-k heap avoids sorting everything:** when only the k largest/smallest are needed, sorting all n candidates does `O(n log n)` work to position elements that will be discarded. Maintain a heap of size k instead: push each candidate, and if size exceeds k pop the root. For "k most frequent" use a **min-heap** keyed by frequency so the root is the least frequent candidate and is the one evicted; a max-heap exposes the best candidate, not the worst. Heap operations cost `O(log k)`, giving `O(n + u log k)` total (`u` unique candidates) and `O(k)` heap space beyond the frequency map. See [Top K Frequent Elements](./24-top-k-frequent-elements/).
 - **Aggregate duplicates into unique keys before top-k selection:** the heap should receive one entry per distinct candidate with its aggregate weight, not one entry per raw occurrence. Iterating the original array pushes duplicates of the same key, which can fill the k slots and crowd out other valid answers — e.g. `[1,1,1,2,2,3]` with `k=2` would push `1` three times and could return `[1,1]` instead of `[1,2]`. Build the frequency map first, then iterate its items. See [Top K Frequent Elements](./24-top-k-frequent-elements/).
 - **Return the heap payload, not the heap tuple:** heap entries are tuples like `(priority, item)`. Returning the heap directly (`[x for x in heap]`) yields tuples; unpack the payload: `[item for priority, item in heap]` (or `heappop(heap)[1]`). Check the container's element shape before returning. See [Top K Frequent Elements](./24-top-k-frequent-elements/).
+- **Product except self = left product × right product, with no division:** the product of everything except index `i` splits into the product of all elements before `i` times the product of all elements after `i`. Compute both sides with running products in two passes. The empty product at the boundaries is `1`, the multiplicative identity; initializing running products to `0` would zero every result. This automatically handles zeros, where division fails (`[0, 1, 2]` → `[2, 0, 0]`). Time is `O(n)`, and storing one side in the output array then folding the other side into it during the second pass uses `O(1)` extra space beyond the required output. See [Product of Array Except Self](./25-product-of-array-except-self/).
+- **Capture the running aggregate before updating it:** in each sweep, write the current running product into the answer slot first (`ans[i] = product`), then multiply by `nums[i]` for the next index. Updating first includes the current element on both sides and makes every answer the full product. Before starting the reverse sweep, reset the running product to the identity `1`; it must not reuse the finished total from the forward pass. See [Product of Array Except Self](./25-product-of-array-except-self/).
 
 ## LeetCode 20: Valid Parentheses
 
@@ -876,3 +878,31 @@ class Solution:
 - **Common mistake — returning tuples instead of numbers:** `minHeap` contains `(freq, num)` pairs, so `[num for num in minHeap]` returns `[(3, 1), (2, 2)]`, not `[1, 2]`. Unpack the payload: `[num for freq, num in minHeap]`, or pop and take index `1`: `heapq.heappop(minHeap)[1]`. Match the return type to the problem (`list[int]` here).
 - **Complexity:** building `freqMap` is `O(n)`; each of the `u` unique elements is pushed once and popped at most once in `O(log k)`, so total time is `O(n + u log k)` (worst-case `O(n log n)` when `k ≈ u`). Space is `O(u)` for the frequency map plus `O(k)` for the heap, i.e. `O(n)` worst case.
 - **Alternatives and edge cases:** `collections.Counter` plus `heapq.nlargest(k, freqMap, key=freqMap.get)` is a compact alternative, and bucket sort by frequency can achieve `O(n)`; the size-k heap is the standard interview trade-off. Test `[1,1,1,2,2,3]`, `k=2` → `[1,2]` in any order; `k=1`; all elements identical; `k` equal to the number of unique values; negative numbers; and ties in frequency. Verify duplicate keys were not pushed multiple times and the result contains integers, not tuples.
+
+## LeetCode 238: Product of Array Except Self
+
+Problem: [Product of Array Except Self](./25-product-of-array-except-self/)
+
+```python
+product = 1
+ans = [1] * len(nums)
+
+for i, num in enumerate(nums):
+    ans[i] = product        # product of everything left of i
+    product *= num
+
+product = 1
+
+for i in range(len(nums) - 1, -1, -1):
+    ans[i] *= product       # multiply by product of everything right of i
+    product *= nums[i]
+
+return ans
+```
+
+- **The decomposition:** every other index is either left of `i` or right of `i`, so `answer[i] = left_product[i] * right_product[i]`. Write the boundary products as `1` because the empty product is the multiplicative identity (`left[0] = 1`, `right[n-1] = 1`). For `[1, 2, 3, 4]`, left products are `1, 1, 2, 6`, right products are `24, 12, 4, 1`, and the answers are `24, 12, 8, 6`.
+- **Two sweeps with running products:** the forward sweep stores the product of everything before `i` in `ans[i]`, then multiplies `nums[i]` in for the next index. The backward sweep starts with `product = 1`, multiplies `ans[i]` by the right-side product, then updates with `nums[i]`. Capture before update is essential: updating first puts `nums[i]` into both sides. Reset `product` to `1` before the backward sweep for the same reason; do not reuse the forward total or initialize to `0`.
+- **O(1) extra space by reusing the output:** `ans` first holds the left products, then each slot is overwritten with `left[i] * right[i]` during the backward pass. Each index is read before its old value is overwritten, and only a scalar `product` is needed besides the required output array. Building a separate suffix array still works in `O(n)` time but uses `O(n)` extra space; the output array itself is not counted toward the follow-up's space bound.
+- **Zeros come for free:** no division is used. A zero anywhere on a side makes that side's product `0`, which propagates naturally: `[0, 1, 2]` → `[2, 0, 0]` (only the zero's own index has no zero on either side), and `[0, 0, 3]` → `[0, 0, 0]`. The division approach would raise or require zero-count branches, and the problem forbids division anyway.
+- **Reverse-loop boundary:** `range(len(nums) - 1, -1, -1)` includes both the last index and index `0`. `range(len(nums) - 1, 0, -1)` stops before `0`, leaving `ans[0]` with only its left product `1`; `range(len(nums) - 2, -1, -1)` skips the last index. `enumerate` handles the forward sweep cleanly.
+- **Complexity and edge cases:** two linear passes, `O(n)` time; `O(1)` extra space beyond the `O(n)` output. Test `[1, 2, 3, 4]` → `[24, 12, 8, 6]`, `[0, 1, 2]` → `[2, 0, 0]`, `[0, 0, 3]` → `[0, 0, 0]`, `[a, b]` → `[b, a]`, negative values, and all ones; verify both passes capture before updating and the backward running product resets to `1`.
