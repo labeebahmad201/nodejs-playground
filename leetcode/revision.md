@@ -66,6 +66,10 @@ Quick observations from revision passes: the mistake, the fix, and the useful de
 - **Return the heap payload, not the heap tuple:** heap entries are tuples like `(priority, item)`. Returning the heap directly (`[x for x in heap]`) yields tuples; unpack the payload: `[item for priority, item in heap]` (or `heappop(heap)[1]`). Check the container's element shape before returning. See [Top K Frequent Elements](./24-top-k-frequent-elements/).
 - **Product except self = left product × right product, with no division:** the product of everything except index `i` splits into the product of all elements before `i` times the product of all elements after `i`. Compute both sides with running products in two passes. The empty product at the boundaries is `1`, the multiplicative identity; initializing running products to `0` would zero every result. This automatically handles zeros, where division fails (`[0, 1, 2]` → `[2, 0, 0]`). Time is `O(n)`, and storing one side in the output array then folding the other side into it during the second pass uses `O(1)` extra space beyond the required output. See [Product of Array Except Self](./25-product-of-array-except-self/).
 - **Capture the running aggregate before updating it:** in each sweep, write the current running product into the answer slot first (`ans[i] = product`), then multiply by `nums[i]` for the next index. Updating first includes the current element on both sides and makes every answer the full product. Before starting the reverse sweep, reset the running product to the identity `1`; it must not reuse the finished total from the forward pass. See [Product of Array Except Self](./25-product-of-array-except-self/).
+- **What “monotonic” means:** a function is **monotonically increasing** (non-decreasing) if `x1 < x2` implies `f(x1) <= f(x2)`; **strictly increasing** if `f(x1) < f(x2)`. It is **monotonically decreasing** (non-increasing) if `x1 < x2` implies `f(x1) >= f(x2)`; **strictly decreasing** if `f(x1) > f(x2)`. Flat regions are allowed for the non-strict forms, and a constant function is both non-decreasing and non-increasing. Strictly increasing/decreasing is automatically monotonic. In search problems, a boolean check is monotonic when it flips direction at most once over an ordered range, e.g. `False, False, True, True`: once true, all later values stay true (or the reverse). See [Koko Eating Bananas](./26-koko-eating-bananas/).
+- **Binary search on the answer — one test must send you one way:** if the problem asks for the minimum/maximum value satisfying a check that is monotonic over an ordered candidate range, binary-search the range directly instead of listing candidates. The range can be implicit (`1..max(piles)`), so `left`, `right`, and `mid` are values, not array indices; `mid` is tested with the check. If `mid` works for a minimization question, record it and search lower (faster speeds cannot improve on it); if it fails, search higher (slower values will fail too). When the check costs `O(n)` over the input, total is `O(n log range)` — the check runs each iteration, so costs multiply, not add. See [Koko Eating Bananas](./26-koko-eating-bananas/).
+- **Use integer division `//` for binary-search midpoints:** `mid = (left + right) // 2` (or `left + (right - left) // 2` to avoid overflow in fixed-width languages). Single `/` produces a float candidate, which corrupts value-based searches: `best` can become non-integer, and pointer updates (`mid ± 1`) drift into fractional bounds. See [Koko Eating Bananas](./26-koko-eating-bananas/).
+- **Record the candidate answer, not the predicate's measurement:** in binary search on the answer, `best` stores the candidate value being tested (e.g. speed `mid`), not the feasibility metric computed for it (e.g. total hours). `best = min(best, hours)` compares speeds against hours and records the wrong units; use `best = min(best, mid)`. See [Koko Eating Bananas](./26-koko-eating-bananas/).
 
 ## LeetCode 20: Valid Parentheses
 
@@ -906,3 +910,43 @@ return ans
 - **Zeros come for free:** no division is used. A zero anywhere on a side makes that side's product `0`, which propagates naturally: `[0, 1, 2]` → `[2, 0, 0]` (only the zero's own index has no zero on either side), and `[0, 0, 3]` → `[0, 0, 0]`. The division approach would raise or require zero-count branches, and the problem forbids division anyway.
 - **Reverse-loop boundary:** `range(len(nums) - 1, -1, -1)` includes both the last index and index `0`. `range(len(nums) - 1, 0, -1)` stops before `0`, leaving `ans[0]` with only its left product `1`; `range(len(nums) - 2, -1, -1)` skips the last index. `enumerate` handles the forward sweep cleanly.
 - **Complexity and edge cases:** two linear passes, `O(n)` time; `O(1)` extra space beyond the `O(n)` output. Test `[1, 2, 3, 4]` → `[24, 12, 8, 6]`, `[0, 1, 2]` → `[2, 0, 0]`, `[0, 0, 3]` → `[0, 0, 0]`, `[a, b]` → `[b, a]`, negative values, and all ones; verify both passes capture before updating and the backward running product resets to `1`.
+
+## LeetCode 875: Koko Eating Bananas
+
+Problem: [Koko Eating Bananas](./26-koko-eating-bananas/)
+
+```python
+import math
+
+
+class Solution:
+    def minEatingSpeed(self, piles: list[int], h: int) -> int:
+        maximum = max(piles)
+        left = 1
+        right = maximum
+        best = maximum
+
+        while left <= right:
+            mid = (left + right) // 2          # integer candidate speed
+
+            hours = 0
+            for pile in piles:
+                hours += math.ceil(pile / mid)  # partial hour counts as full
+
+            if hours <= h:
+                best = min(best, mid)           # record the speed, not hours
+                right = mid - 1                 # feasible: try slower
+            else:
+                left = mid + 1                  # too slow: try faster
+
+        return best
+```
+
+- **Binary-search the speed — each test tells you which way to go:** there is no formula for the speed, so pick a candidate `k` and simulate: each pile takes `ceil(pile / k)` hours (a partial hour still costs a full hour and cannot spill into the next pile), total = sum over piles. If total `<= h`, speed `mid` works. Since a faster speed can only take the same or fewer hours (`ceil(pile / k)` never rises with `k`), every faster speed also works — but we want the **minimum** speed, so no faster speed can beat `mid`: record `best = min(best, mid)` and move `right = mid - 1` to try something slower. If total `> h`, `mid` is too slow, and every slower speed would take at least as long: move `left = mid + 1` to try faster. Nothing faster or slower can surprise you in the other direction; that one-way behavior is the monotonicity property, and it is why we can discard half the speed range on every check.
+- **Candidate range and bounds:** `left = 1` (speed 0 makes no progress) and `right = max(piles)` (at that speed every pile takes one hour, and faster than the largest pile cannot reduce any pile below one hour). `best` starts at `max(piles)`, which is feasible under the constraints `h >= len(piles)`, and is replaced by smaller feasible speeds. Use inclusive `while left <= right` so the final remaining candidate is tested rather than skipped.
+- **Example and invariant:** for `[3, 6, 7, 11]`, `h = 8`, speed 3 takes `1 + 2 + 3 + 4 = 10` hours (too slow → go faster), speed 4 takes `1 + 2 + 2 + 3 = 8` (works → record 4 and look slower). At every step the unchosen half cannot contain a better answer, so when the pointers cross `best` is the minimum feasible speed.
+- **Complexity — outer iterations times inner cost:** binary search over `1..max(piles)` takes `O(log(maxPile))` iterations, and each feasibility check scans all `n` piles in `O(n)`, so total time is `O(n log(maxPile))` — the costs multiply because the `O(n)` check runs inside each `O(log M)` iteration, it is not `O(n + log M)`. Extra space is `O(1)`. Testing speeds linearly would be `O(n · maxPile)`.
+- **Common mistake — non-integer midpoint:** `mid = (left + right) / 2` gives a float. In a value-based search that can make `best` fractional, and `right = mid - 1` / `left = mid + 1` become fractional bounds. Always use `mid = (left + right) // 2` (or `left + (right - left) // 2`).
+- **Common mistake — recording hours instead of speed:** `best = min(best, hours)` compares total hours against candidate speeds, wrong units. The answer is a speed, so record `best = min(best, mid)`. Similarly, updating the pointer direction based on the wrong comparison (`hours <= h` is feasible → go slower) flips the answer.
+- **Ceiling detail and optional tweaks:** the ceiling is per pile — `ceil(30 / 18) + ceil(11 / 18) + ... = 2 + 1 + 2 + 1 + 2 = 8`, not `ceil(88 / 18)`. `math.ceil(pile / mid)` works for the constraints; `(pile + mid - 1) // mid` avoids float division entirely and removes the `math` import. Breaking the loop once `hours > h` is a constant-factor optimization only.
+- **Check next time:** test `[3, 6, 7, 11]`, `h = 8` → `4`; `[30, 11, 23, 4, 20]`, `h = 5` → `30`; same piles with `h = 6` → `23`; a single pile; all piles equal; `h == len(piles)` (answer is max pile); verify `//` for `mid`, `best` records `mid` not `hours`, feasible moves `right = mid - 1`, and the inclusive loop tests the last candidate.
