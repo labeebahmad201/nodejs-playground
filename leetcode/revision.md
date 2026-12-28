@@ -702,6 +702,8 @@ return False
 
 Problem: [Largest Rectangle in Histogram](./20-largest-rectangle-in-histogram/)
 
+**Version 1 — every column keeps its own start candidate (my original):**
+
 ```python
 stack = []
 maximum = 0
@@ -730,14 +732,43 @@ while stack:
 return maximum
 ```
 
+**Version 2 — single push (recommended implementation):**
+
+```python
+stack = []
+maximum = 0
+n = len(heights)
+
+for i in range(n):
+    maximum = max(maximum, heights[i])
+
+    start = i
+    while stack and stack[-1][0] > heights[i]:
+        h, idx = stack.pop()
+        area = (i - idx) * h
+        maximum = max(maximum, area)
+        start = idx                # earliest start among the popped taller bars
+
+    stack.append((heights[i], start))  # own index if no pop, inherited start otherwise
+
+while stack:
+    h, idx = stack.pop()
+    area = (n - idx) * h
+    maximum = max(area, maximum)
+
+return maximum
+```
+
 - **Why a stack — unresolved starts with unknown ends:** the brute-force view starts at every index and extends right (`O(n²)`). Watching that scan reveals the key fact: older starting points cannot be discarded when a new bar arrives, because every one of them is still a candidate whose right end is unknown. The moment a bar drops below a waiting height, that waiting rectangle cannot extend any further; the current index is its ending boundary. Many waiting starts can close at once, so keep them on a stack and resolve them together when the ending bar shows up.
-- **Every column is a start candidate, plus an inherited bottleneck candidate:** each current bar is pushed once at its own index as `(h, i)`, because the column itself can start a rectangle. When it also closes taller rectangles, it is pushed additionally as `(h, earliest_start)` to represent the lower rectangle spanning all popped bars. Both are genuine candidates; the own-index one is narrower at the same height and will not beat the wider inherited one, but keeping it matches the mental model that every column can be a starting point.
+- **Both versions are correct — the dominance nuance:** when a bar closes taller bars, Version 1 pushes `(h, earliest_start)` and also `(h, i)`. Same height, with `earliest_start < i`; for any future right boundary, the inherited candidate is always wider, so its area is `>=` the area of the own-index candidate. Therefore the `(h, i)` entry can never be the unique maximum. Keeping it is still correct and matches the mental model that every column can start a rectangle, but it is a dominated duplicate.
+- **How Version 2 collapses the two pushes:** initialize `start = i`, overwrite it with each popped `idx`, then append `(heights[i], start)` once after the loop. If nothing was popped, `start = i` is the column's own candidate; if taller bars were popped, `start` is the earliest popped index and the inherited candidate already dominates the own-index one at the same height. One entry carries both ideas.
+- **Which implementation to use:** Version 2 is better as code — one entry per unresolved height/start, fewer pushes/pops, and no dominated duplicates. Version 1 still `O(n)` (at most two pushes per index, each entry popped once), but duplicate equal-height entries can accumulate on patterns like `[1, 2, 1, 2, ...]`, adding unnecessary work and stack space. Both are `O(n)` time and `O(n)` space; Version 2 has the tighter constant and cleaner invariant.
 - **Stack invariant and what `(height, start)` means:** entries hold the height and the leftmost start index the rectangle can cover. Heights are non-decreasing from bottom to top. While the current height is at least the top height, the top rectangle can still extend, so the current bar is just another candidate. When the current height is smaller, pop every taller entry, compute its area, and move `start` left.
-- **Why the last popped start is inherited:** multiple pops happen for one drop: pop the most recent start first, then older ones, so the last `start` set is the earliest left edge among all rectangles just closed. The current shorter bar can cover that entire span at its lower height, so it is pushed as `(current_height, earliest_start)`. Starting the inherited candidate at the current index would lose all the width gained leftward.
-- **Append only after the while loop:** in the first attempt I appended the tuple before processing the drop; then the top was the current bar itself, so the comparison essentially compared the bar with itself and hid the taller entries below. Process all pops first, then push the inherited candidate (if any) and the current column's own candidate.
+- **Why the last popped start is inherited:** multiple pops happen for one drop: pop the most recent start first, then older ones, so the last `start` set is the earliest left edge among all rectangles just closed. The current shorter bar can cover that entire span at its lower height. Starting the inherited candidate at the current index would lose all the width gained leftward.
+- **Append only after the while loop:** in the first attempt I appended the tuple before processing the drop; then the top was the current bar itself, so the comparison essentially compared the bar with itself and hid the taller entries below. Process all pops first, then push: Version 1 pushes the inherited candidate (if any) and the column's own candidate; Version 2 pushes once with `start`.
 - **Equal heights:** the strict `>` check leaves equal bars as separate stack entries. The earliest equal bar eventually yields the widest rectangle; later equal entries only yield narrower ones. Using `>=` also works only if the current bar inherits the popped equal bar's `start`; popping equal heights without inheriting loses width.
 - **Final drain:** bars still in the stack never met a shorter bar, so their right edge is the last index. Pop every remaining entry and compute width `n - idx` (since `n == lastIndex + 1`, equivalent to `lastIndex - idx + 1`). Dropping the drain misses most rectangles in an increasing histogram.
 - **Width off-by-one:** inside the main loop `i` is already the first column outside the closed rectangle, so width is `i - idx` with no `+1`. In the drain, `n` is one past the last index, so `n - idx` gives the inclusive width.
-- **Single-bar candidate and zero sentinel:** `maximum = 0` is safe because areas are non-negative; `maximum = max(maximum, h)` makes the one-bar rectangle explicit, though pop/drain calculations also cover it. The explicit check is cheap insurance and handles a single-bar input cleanly.
-- **Complexity:** `O(n)` time — each iteration pushes at most two entries (the inherited bottleneck candidate and the current column's own candidate), and every entry is popped at most once, so the nested `while` is amortized linear. `O(n)` space for the stack.
-- **Check next time:** test `[2, 1, 5, 6, 2, 3]` → `10` (one drop at `2` closes both `6` and `5`), increasing `[1, 2, 3, 4]`, equal `[5, 5, 5]`, zeros `[2, 0, 2]`, and a single bar; verify the inherited earliest `start`, the append-after-while order, both candidate pushes when a pop occurs, and the different width formulas for the main loop vs. drain.
+- **Single-bar candidate and zero sentinel:** `maximum = 0` is safe because areas are non-negative; `maximum = max(maximum, heights[i])` makes the one-bar rectangle explicit, though pop/drain calculations also cover it. The explicit check is cheap insurance and handles a single-bar input cleanly.
+- **Complexity:** both are `O(n)` time. Version 2 pushes and pops each bar once; Version 1 pushes at most two entries per index (inherited + own candidate) and each entry is popped at most once. Both use `O(n)` space, with Version 1 possibly holding extra dominated entries.
+- **Check next time:** test `[2, 1, 5, 6, 2, 3]` → `10` (one drop at `2` closes both `6` and `5`), increasing `[1, 2, 3, 4]`, equal `[5, 5, 5]`, zeros `[2, 0, 2]`, and a single bar; verify both versions agree, the inherited earliest `start`, the append-after-while order, and the different width formulas for the main loop vs. drain.
