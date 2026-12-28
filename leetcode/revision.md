@@ -47,6 +47,8 @@ Quick observations from revision passes: the mistake, the fix, and the useful de
 - **Monotonic stack for pending "next greater/smaller" questions:** when every element is looking for its own next qualifying element, rescanning the array for each one repeats work (O(n²)). Keep unresolved candidates on a stack and let each new arrival resolve all of them it can: pop and record answers, then push the current element as a new pending question. Store `(value, index)` when comparison needs the value and the answer needs the distance; stop at the first top that does not qualify because the stack invariant guarantees entries below are even less likely to qualify. Each index is pushed once and popped at most once, so the total is O(n) time and O(n) space. See [Daily Temperatures](./15-daily-temperatures/).
 - **Three-way comparison around the top/current value:** when processing a new value against a stack top or pivot, enumerate all three relations — less, equal, greater — and decide the action for each. This derives behavior and edge cases beyond the given example; examples can hide equal-value cases. In Online Stock Span, `top > price` starts a new block while `top <= price` absorbs (equality is included because the span is "less than or equal"). See [Online Stock Span](./16-online-stock-span/).
 - **Monotonic stack with consolidated blocks:** when each stack entry summarizes a contiguous block as `(value, span)`, a new value that dominates the top (`top <= value`) pops and adds the block's span, then pushes the combined block. Popped blocks are never needed again because any future span reaching them must pass through the new block, which already contains their counts. Amortized O(1) per call, O(n) space. See [Online Stock Span](./16-online-stock-span/).
+- **Need both ends of a singly linked list? Index the nodes in an array so two pointers can work:** the clue is needing to alternate elements from the front and back (e.g. `L0 → Ln → L1 → Ln-1`). A singly linked list only walks forward, so store the node references in an array — not their values, because you still relink the original nodes — and run `left`/`right` pointers inward. Guard the odd middle so the same node is not appended twice. Cost is O(n) time and O(n) space; mutating the input saves memory, while a pure version must duplicate nodes, which is not feasible for large inputs. See [Reorder List](./17-reorder-list/).
+- **Alternatively, split at the middle, reverse the second half, then interleave — O(1) extra space:** same "need the back" clue, but instead of storing, reverse the second half so its elements are reachable from the front. Find the middle with slow/fast, keep the node before `slow`, and cut `prev.next = None` so the first half stops before the second (that node before `slow` is required to delink). Reverse with `prev = None`, `curr = slow`: save `curr.next` before rewiring `curr.next = prev`, then advance `prev = curr`, `curr = next`; when the loop ends `prev` is the new head. Merge the two halves with a dummy/tail node so the head is not a special case, interleaving one node from each and attaching the remainder with `curr1 or curr2`. On even lengths the middle node can belong to either half without changing the result. See [Reorder List](./17-reorder-list/).
 
 ## LeetCode 20: Valid Parentheses
 
@@ -506,3 +508,85 @@ class StockSpanner:
 - **Complexity:** amortized O(1) per `next` call and O(n) total across `n` calls — each block is pushed once and popped at most once; O(n) space in the worst case (strictly decreasing prices keep every day as its own block).
 - **Edge cases and comparison with Daily Temperatures:** first call → `1`; strictly decreasing prices → every span `1`, stack grows to `n`; strictly increasing prices → spans `1, 2, 3, ...`, stack stays at one entry; equal prices → spans `1, 2, 3, ...` because equality is absorbed. Daily Temperatures asks for the first *strictly* warmer day, so equal values wait and the comparison is `>`; here the span is "less than or equal", so equal values are absorbed and the comparison is `<=`. The boundary condition must come from the definition, not from the pattern.
 - **Check next time:** test the first call on an empty stack, strictly decreasing/increasing/equal prices, and a price that absorbs multiple blocks; verify the `while` loop (not `if`), the `self.stack` guard, `self.` usage, and that the returned span matches the pushed block's span.
+
+## LeetCode 143: Reorder List
+
+Problem: [Reorder List](./17-reorder-list/)
+
+`O(n)` space — collect the nodes in an array, then pick from both ends:
+
+```python
+nodes = []
+curr = head
+while curr:
+    nodes.append(curr)
+    curr = curr.next
+
+left, right = 0, len(nodes) - 1
+dummy = tail = ListNode(0)
+
+while left <= right:
+    tail.next = nodes[left]
+    tail = tail.next
+    left += 1
+
+    if left <= right:
+        tail.next = nodes[right]
+        tail = tail.next
+        right -= 1
+
+tail.next = None
+return dummy.next
+```
+
+`O(1)` extra space — split at the middle, reverse the second half, then interleave:
+
+```python
+slow = fast = head
+prev = None
+
+while fast:
+    prev = slow
+    slow = slow.next
+    fast = fast.next.next if fast.next else None
+
+if prev:
+    prev.next = None                 # cut the link before slow
+
+prev = None
+curr = slow
+while curr:
+    nxt = curr.next                  # save before rewiring
+    curr.next = prev
+    prev = curr
+    curr = nxt                       # prev is the reversed head
+
+curr1, curr2 = head, prev
+dummy = tail = ListNode(0)
+
+while curr1 and curr2:
+    tail.next = curr1
+    next1 = curr1.next
+    curr1.next = None
+    curr1 = next1
+    tail = tail.next
+
+    tail.next = curr2
+    next2 = curr2.next
+    curr2.next = None
+    curr2 = next2
+    tail = tail.next
+
+tail.next = curr1 or curr2
+return dummy.next
+```
+
+- **Clue — two ends of a singly linked list:** the target alternates between the first and last remaining nodes, which is naturally a two-pointer problem (`left` from the front, `right` from the back). A singly linked list only moves forward, so either give yourself random access (array of nodes) or turn the back into the front (reverse the second half).
+- **Why the array works:** store the node objects, not their values, so relinking still changes the original list. After collecting, `left`/`right` move inward and a dummy/tail chain builds the answer. The odd middle is why the right pick is guarded after advancing `left`: once `left == right`, that node was just consumed as the left pick and must not be appended a second time. Time `O(n)`, space `O(n)`.
+- **Why the reverse works in O(1) space:** the same "take from the back" clue, but reversing the second half turns its back into its front, so two forward-walking pointers can interleave the halves. Time `O(n)`, extra space `O(1)`.
+- **Delinking needs the node before `slow`:** the split is not just finding the middle; the first half must stop there. Track `prev` as the node before `slow` while fast/slow walk, then cut `prev.next = None`. Without the cut, walking `curr1` through the first half runs into the second half. (`slow` need not be null-checked while `fast` is truthy because `slow` is behind `fast`; `fast.next` may be null, so guard the second fast step.)
+- **Reversal invariants:** `prev` starts as `None` so the old head becomes the new tail; save `curr.next` before overwriting it with `prev`; after moving `curr` forward, update `prev = curr`. When the loop ends, `curr` is `None` and `prev` is the head of the reversed half — that is the pointer used as `curr2`.
+- **Merge details:** a dummy node plus `tail` removes the head-is-special case. For each picked node, save its `next` first, break its old link, then advance `curr1`/`curr2` and `tail`. The loop stops when either half is empty; `tail.next = curr1 or curr2` attaches the remaining chain (already in the right order).
+- **Even-length middle can belong to either half:** with the `prev`-cut split above, even lengths get balanced halves (e.g. `1 2 3 4` splits into `1 2` and `3 4`); splitting at `slow.next` after a right-middle loop leaves the first half longer. Both still interleave correctly because leftover nodes are appended at the end; I checked on paper that the middle node can go to either side without changing the result.
+- **Purity vs mutation:** changing the input in place saves memory; a pure version would need to duplicate nodes, which is not feasible for large inputs. The problem expects in-place modification; `return dummy.next` is only a convenience for local testing and is ignored by LeetCode.
+- **Check next time:** test `[1]`, `[1, 2]`, `[1, 2, 3]`, `[1, 2, 3, 4]`, `[1..5]`, and empty; verify the split actually cuts the link, the reversed head is `prev` (not `curr`), the final tail terminates, and the middle of an odd list appears exactly once.
