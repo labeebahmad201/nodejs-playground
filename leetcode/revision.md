@@ -51,6 +51,9 @@ Quick observations from revision passes: the mistake, the fix, and the useful de
 - **Alternatively, split at the middle, reverse the second half, then interleave — O(1) extra space:** same "need the back" clue, but instead of storing, reverse the second half so its elements are reachable from the front. Find the middle with slow/fast, keep the node before `slow`, and cut `prev.next = None` so the first half stops before the second (that node before `slow` is required to delink). Reverse with `prev = None`, `curr = slow`: save `curr.next` before rewiring `curr.next = prev`, then advance `prev = curr`, `curr = next`; when the loop ends `prev` is the new head. Merge the two halves with a dummy/tail node so the head is not a special case, interleaving one node from each and attaching the remainder with `curr1 or curr2`. On even lengths the middle node can belong to either half without changing the result. See [Reorder List](./17-reorder-list/).
 - **Merging k sorted lists? Use a min-heap for the next smallest head:** the two-list merge compares two heads; with k lists the next output node is the minimum of k current heads. Scanning all k heads per output is `O(Nk)`. A min-heap turns extract-min into `O(log k)`, and after popping one list's head you only need to push that list's next node, so every node is pushed/popped once: `O(N log k)` time and `O(k)` space (one node per non-empty list in the heap). Store `(node.val, counter, node)` — the counter is a unique tiebreaker so equal values never make Python compare `ListNode` objects (`TypeError`), and the node payload lets you append it and push `node.next`. Build the output with dummy/tail. See [Merge k Sorted Lists](./18-merge-k-sorted-lists/).
 - **Check nullability of every value at runtime, not just what the editor suggests:** a variable annotated `ListNode | None` — or read from `list[ListNode | None]` — can actually be `None` even if autocomplete treats it like a node. Before dereferencing, ask "can this be null here?" and guard accordingly (e.g. `if l:` before pushing a list head; `if node.next:` before reading `node.next.val`). A missing null check fails at runtime, so make checking possible values a habit while writing. See [Merge k Sorted Lists](./18-merge-k-sorted-lists/).
+- **When distance and speed both vary, compare the derived arrival time:** for catch-up/convergence problems, collapse each object to the single quantity that answers "when does it get there?" In Car Fleet, a car's solo time to the target is `(target - position) / speed`; speed alone is insufficient because a faster car farther behind can arrive later than a slow car near the target. Sort by position so "ahead" and "behind" are ordered, then scan from the target backwards: the front car starts a fleet, and every car behind whose time is `<=` the fleet's time joins that fleet (equal time means arriving together). Only when time is larger does it start a new fleet. Sorting drives the `O(n log n)` cost; the scan is `O(n)`. See [Car Fleet](./19-car-fleet/).
+- **Read inequalities left to right, in the same order as the roles:** when writing or checking a comparison, put the subject first and read it in that direction with role-named variables — e.g. `behind_time <= lead_time` reads "the car behind arrives no later than the lead, so it catches up." Mentally flipping the operands reverses the inequality (`behind >= lead`) and leads to the wrong branch. State the condition once in the direction that matches the domain fact. See [Car Fleet](./19-car-fleet/).
+- **Sort records together when fields belong to one item:** if parallel arrays describe the same objects (e.g. `position[i]` and `speed[i]`), pair them into tuples/records before sorting so associated values travel with the sort key. Sorting one array alone silently misaligns every other field. See [Car Fleet](./19-car-fleet/).
 
 ## LeetCode 20: Valid Parentheses
 
@@ -633,3 +636,37 @@ class Solution:
 - **Common mistake — missing the `None` check when seeding the heap:** `lists` has type `list[ListNode | None]`, so an entry can be `None` (or the lists array can be empty). Without `if l:` before `l.val`, the first loop crashes on a null head. Check what values a variable can actually hold, not what the editor/autocomplete implies.
 - **Dummy/tail and the final cut:** the dummy keeps the first append from being special; `tail = tail.next` after each append is required or every append overwrites `dummy.next`. `tail.next = None` ends the result and is harmless; the invariant already implies the last popped node has no successor (otherwise it would have been pushed), so the cut is not strictly necessary.
 - **Check next time:** test `lists = []` → `None`, `lists = [None]` → `None`, a single list, multiple lists with empty/`None` entries, duplicate values across lists (counter tiebreaker), and negative values; verify the heap empties and no node is re-pushed endlessly.
+
+## LeetCode 853: Car Fleet
+
+Problem: [Car Fleet](./19-car-fleet/)
+
+```python
+cars = [(position[i], speed[i]) for i in range(len(position))]
+cars.sort(key=lambda x: x[0])
+
+fleetCount = 0
+i = len(cars) - 1
+
+while i >= 0:
+    fleetCount += 1
+    k = i - 1
+    ttaForLead = (target - cars[i][0]) / cars[i][1]
+
+    while k >= 0 and ttaForLead >= (target - cars[k][0]) / cars[k][1]:
+        k -= 1
+
+    i = k
+
+return fleetCount
+```
+
+- **Crucial insight — compare time to target, not speed:** each car's solo arrival time is `(target - position) / speed`, which folds distance and speed into one number. Two cars with different speeds and distances (e.g. 4 away at speed 4 and 2 away at speed 2) both take 1 hour, so they are in the same fleet. A car behind joins the fleet ahead iff its arrival time is `<=` the fleet's arrival time (equal counts: it catches up at the target). A larger time cannot catch up and starts a new fleet.
+- **Why sorting is required:** "ahead" and "behind" are defined by position, not by input order. Sorting by position puts every car's potential followers directly before it and the cars ahead after it, so scanning from the target backwards sees all candidates for the current fleet contiguously. Unsorted input would force checking scattered cars behind/ahead; plotting on a number line is already sorting. Pair `(position, speed)` before sorting so the speed stays with its car.
+- **How the scan works:** start at the car closest to the target (`i = len(cars) - 1`) and count one fleet for it. The inner loop skips every car behind whose time is `<=` the lead car's time (`ttaForLead >= ttaBehind`); when it stops, `k` points at the first car that cannot catch this fleet, so setting `i = k` makes it the next fleet's lead. The fleet's arrival time is its frontmost car's time (the maximum in the group). The same rule can be written with a running maximum: scan from the target backwards, and start a new fleet only when `time > fleet_time` (then set `fleet_time = time`).
+- **Inequality-direction mistake:** `ttaForLead >= ttaForCars[k]` reads left to right as "the lead's time is at least the follower's time", i.e. the follower arrives earlier or at the same time and joins the fleet. Reading it backwards as "the car behind must take greater time" flips the condition and breaks the logic. Write role-named values and read the inequality in the order written.
+- **Bounds guard is required:** the inner loop must check `k >= 0` before indexing `cars[k]`. When a fleet absorbs every car down to index 0, `k` becomes `-1`; without the guard the next iteration indexes outside the logical range (`cars[-1]` silently wraps in Python, and eventually raises `IndexError`) and can loop/crash. This was a common mistake.
+- **Duplicate positions / tiebreaker:** all positions are unique under the problem constraints, so no tiebreaker is needed. Sorting by `position` alone is sufficient; `(position, speed)` tuples still keep the pair intact.
+- **Mechanical slips to watch:** I misspelled `len` as `lens` and once dropped a parenthesis when appending a tuple. Slow down slightly on syntax and double-check parentheses/function names before running.
+- **Complexity:** sorting is `O(n log n)`, the scan is `O(n)` (each car is visited once by the outer/inner pointer movement), and the paired array is `O(n)` space.
+- **Check next time:** test a single car → `1`; all cars same speed → `n`; faster cars all stuck behind a slow leader → `1`; equal arrival times join the same fleet; verify the `k >= 0` guard on the final fleet, compare arrival times rather than speeds, and keep speeds paired with positions while sorting.
