@@ -703,21 +703,24 @@ return False
 Problem: [Largest Rectangle in Histogram](./20-largest-rectangle-in-histogram/)
 
 ```python
-stack = []          # (height, earliest start index) — heights non-decreasing
+stack = []          # (height, start index)
 maximum = 0
 n = len(heights)
 
 for i, h in enumerate(heights):
     maximum = max(maximum, h)      # width-1 rectangle from this bar alone
-    start = i
 
+    start = -1
     while stack and stack[-1][0] > h:
         height, idx = stack.pop()
         area = height * (i - idx)  # i is the first column outside the rectangle
         maximum = max(maximum, area)
-        start = idx                # inherit earliest start for the shorter bar
+        start = idx                # earliest start from the last popped taller bar
 
-    stack.append((h, start))       # push once, after closing taller rectangles
+    if start != -1:
+        stack.append((h, start))   # bottleneck rectangle extends over popped bars
+
+    stack.append((h, i))           # every column is also a candidate starting point
 
 while stack:
     height, idx = stack.pop()
@@ -727,12 +730,13 @@ return maximum
 ```
 
 - **Why a stack — unresolved starts with unknown ends:** the brute-force view starts at every index and extends right (`O(n²)`). Watching that scan reveals the key fact: older starting points cannot be discarded when a new bar arrives, because every one of them is still a candidate whose right end is unknown. The moment a bar drops below a waiting height, that waiting rectangle cannot extend any further; the current index is its ending boundary. Many waiting starts can close at once, so keep them on a stack and resolve them together when the ending bar shows up.
+- **Every column is a start candidate, plus an inherited bottleneck candidate:** each current bar is pushed once at its own index as `(h, i)`, because the column itself can start a rectangle. When it also closes taller rectangles, it is pushed additionally as `(h, earliest_start)` to represent the lower rectangle spanning all popped bars. Both are genuine candidates; the own-index one is narrower at the same height and will not beat the wider inherited one, but keeping it matches the mental model that every column can be a starting point.
 - **Stack invariant and what `(height, start)` means:** entries hold the height and the leftmost start index the rectangle can cover. Heights are non-decreasing from bottom to top. While the current height is at least the top height, the top rectangle can still extend, so the current bar is just another candidate. When the current height is smaller, pop every taller entry, compute its area, and move `start` left.
-- **Why the last popped start is inherited:** multiple pops happen for one drop: pop the most recent start first, then older ones, so the last `start` set is the earliest left edge among all rectangles just closed. The current shorter bar can cover that entire span at its lower height, so it is pushed as `(current_height, earliest_start)`. Starting it at its own index would lose all the width gained leftward.
-- **Push the current bar once, and only after the while loop:** in an earlier version I appended the tuple before processing the drop; then the top was the current bar itself, so the comparison essentially compared the bar with itself and hid the taller entries below. I also appended both `(h, start)` and `(h, i)` when a pop happened; the `(h, i)` entry is a redundant narrower duplicate. Initializing `start = i`, updating it on each pop, and appending once is the clean form.
+- **Why the last popped start is inherited:** multiple pops happen for one drop: pop the most recent start first, then older ones, so the last `start` set is the earliest left edge among all rectangles just closed. The current shorter bar can cover that entire span at its lower height, so it is pushed as `(current_height, earliest_start)`. Starting the inherited candidate at the current index would lose all the width gained leftward.
+- **Append only after the while loop:** in the first attempt I appended the tuple before processing the drop; then the top was the current bar itself, so the comparison essentially compared the bar with itself and hid the taller entries below. Process all pops first, then push the inherited candidate (if any) and the current column's own candidate.
 - **Equal heights:** the strict `>` check leaves equal bars as separate stack entries. The earliest equal bar eventually yields the widest rectangle; later equal entries only yield narrower ones. Using `>=` also works only if the current bar inherits the popped equal bar's `start`; popping equal heights without inheriting loses width.
 - **Final drain:** bars still in the stack never met a shorter bar, so their right edge is the last index. Pop every remaining entry and compute width `n - idx` (since `n == lastIndex + 1`, equivalent to `lastIndex - idx + 1`). Dropping the drain misses most rectangles in an increasing histogram.
 - **Width off-by-one:** inside the main loop `i` is already the first column outside the closed rectangle, so width is `i - idx` with no `+1`. In the drain, `n` is one past the last index, so `n - idx` gives the inclusive width.
 - **Single-bar candidate and zero sentinel:** `maximum = 0` is safe because areas are non-negative; `maximum = max(maximum, h)` makes the one-bar rectangle explicit, though pop/drain calculations also cover it. The explicit check is cheap insurance and handles a single-bar input cleanly.
-- **Complexity:** `O(n)` time — each bar is pushed once and popped at most once across the main loop plus drain, so the nested `while` is amortized linear. `O(n)` space for the stack.
-- **Check next time:** test `[2, 1, 5, 6, 2, 3]` → `10` (one drop at `2` closes both `6` and `5`), increasing `[1, 2, 3, 4]`, equal `[5, 5, 5]`, zeros `[2, 0, 2]`, and a single bar; verify the inherited earliest `start`, the append-after-loop order, a single push per bar, and the different width formulas for the main loop vs. drain.
+- **Complexity:** `O(n)` time — each iteration pushes at most two entries (the inherited bottleneck candidate and the current column's own candidate), and every entry is popped at most once, so the nested `while` is amortized linear. `O(n)` space for the stack.
+- **Check next time:** test `[2, 1, 5, 6, 2, 3]` → `10` (one drop at `2` closes both `6` and `5`), increasing `[1, 2, 3, 4]`, equal `[5, 5, 5]`, zeros `[2, 0, 2]`, and a single bar; verify the inherited earliest `start`, the append-after-while order, both candidate pushes when a pop occurs, and the different width formulas for the main loop vs. drain.
