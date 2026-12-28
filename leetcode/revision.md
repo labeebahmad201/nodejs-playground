@@ -61,6 +61,9 @@ Quick observations from revision passes: the mistake, the fix, and the useful de
 - **Membership checks need `in` or an explicit sentinel:** check `if complement in seen`, not the truthiness of `seen.get(complement)`, because a valid stored index `0` is falsy and would be treated as missing. `defaultdict` is also dangerous here: indexing `seen[complement]` on a missing key fabricates a default entry (`0`), making an absent complement look present. Plain `dict` with `in` avoids both traps. See [Two Sum](./22-two-sum/).
 - **Anagram = equal frequency counts, not equal order:** sorting both strings exposes counts by grouping equal characters, costing `O(n log n)`. Counting characters in one pass gives `O(n)` expected time with space proportional to distinct characters (`O(1)` for lowercase English, `O(k)` for Unicode). Either build one difference map (`+1` for `s`, `-1` for `t`, check every value is zero) or two frequency maps and compare them. An early `len(s) != len(t)` check is an `O(1)` fast rejection. See [Valid Anagram](./23-valid-anagram/).
 - **Comparing two frequency maps — one map loop plus equal distinct-key count is enough:** if every entry in `sMap` has the same positive frequency in `tMap`, and `len(sMap) == len(tMap)`, then the key sets must be identical: `tMap` cannot hold an extra unmatched character without some `sMap` character being absent or mismatched. The check over `sMap` catches that mismatch (`tMap` is a `defaultdict`, so missing `tMap[char]` returns `0 != freq`). Example: `s = "ab"`, `t = "ap"` have the same number of distinct keys, but when you check `b` you get frequency `0` in `tMap` and return `False`; you do not need a second loop over `tMap` to look for `p`. Without the equal distinct-key check, checking only `sMap` is wrong: `s = "a"`, `t = "ab"` would return `True` and miss the extra `b`. Because all frequencies in `sMap` are positive, key count + matching counts for all `s` keys implies matching total lengths too. See [Valid Anagram](./23-valid-anagram/).
+- **Top-k selection — a size-k heap avoids sorting everything:** when only the k largest/smallest are needed, sorting all n candidates does `O(n log n)` work to position elements that will be discarded. Maintain a heap of size k instead: push each candidate, and if size exceeds k pop the root. For "k most frequent" use a **min-heap** keyed by frequency so the root is the least frequent candidate and is the one evicted; a max-heap exposes the best candidate, not the worst. Heap operations cost `O(log k)`, giving `O(n + u log k)` total (`u` unique candidates) and `O(k)` heap space beyond the frequency map. See [Top K Frequent Elements](./24-top-k-frequent-elements/).
+- **Aggregate duplicates into unique keys before top-k selection:** the heap should receive one entry per distinct candidate with its aggregate weight, not one entry per raw occurrence. Iterating the original array pushes duplicates of the same key, which can fill the k slots and crowd out other valid answers — e.g. `[1,1,1,2,2,3]` with `k=2` would push `1` three times and could return `[1,1]` instead of `[1,2]`. Build the frequency map first, then iterate its items. See [Top K Frequent Elements](./24-top-k-frequent-elements/).
+- **Return the heap payload, not the heap tuple:** heap entries are tuples like `(priority, item)`. Returning the heap directly (`[x for x in heap]`) yields tuples; unpack the payload: `[item for priority, item in heap]` (or `heappop(heap)[1]`). Check the container's element shape before returning. See [Top K Frequent Elements](./24-top-k-frequent-elements/).
 
 ## LeetCode 20: Valid Parentheses
 
@@ -840,3 +843,36 @@ class Solution:
 - **A one-map alternative:** accumulate the signed difference in one `defaultdict(int)` — `+1` for characters in `s`, `-1` for characters in `t` — then check every value is `0`. That avoids building two maps and naturally catches length differences (a nonzero sum leaves a nonzero entry), and `len(s) != len(t)` can still short-circuit first.
 - **Complexity:** building each map is linear in its string length and the single comparison loop is `O(distinct chars)`; total `O(|s| + |t|)` time and `O(distinct(s) + distinct(t))` space. Sorting comparison is `O(n log n)` time and `O(n)` extra space for lists.
 - **Check next time:** test `"anagram"` / `"nagaram"` → `True`, `"rat"` / `"car"` → `False`, `"ab"` / `"ap"` → `False`, `"a"` / `"ab"` → `False` (map lengths differ), `"aa"` / `"a"` → `False` (same unique count, frequency mismatch), empty strings, case differences (`"A"` vs `"a"`), and duplicate-heavy strings; verify the map-length check happens before the one-map loop and `defaultdict` is imported.
+
+## LeetCode 347: Top K Frequent Elements
+
+Problem: [Top K Frequent Elements](./24-top-k-frequent-elements/)
+
+```python
+import heapq
+from collections import defaultdict
+
+
+class Solution:
+    def topKFrequent(self, nums: list[int], k: int) -> list[int]:
+        freqMap = defaultdict(int)
+        for num in nums:
+            freqMap[num] += 1
+
+        minHeap = []
+        for num, freq in freqMap.items():
+            heapq.heappush(minHeap, (freq, num))
+            if len(minHeap) > k:
+                heapq.heappop(minHeap)
+
+        return [num for freq, num in minHeap]
+```
+
+- **Why a size-k min-heap beats sorting:** computing frequencies is unavoidable, but sorting all unique elements by frequency costs `O(u log u)` (up to `O(n log n)`) even though only the top k are wanted. Keep a heap of size k: push `(freq, num)` for each unique element, and whenever `len(minHeap) > k`, pop the minimum. The root is the least frequent candidate, so popping it discards exactly the element least likely to belong in the top k. A max-heap would expose the most frequent element and cannot efficiently remove the smallest.
+- **Why min-heap, not max-heap:** with a size-k heap, the one element to evict is the smallest frequency; a min-heap puts that element at the top in `O(1)` and removes it in `O(log k)`. Python's `heapq` is a min-heap, which is exactly what is needed here; negating priorities would create a max-heap and make eviction awkward.
+- **Tuple shape and tie-breaking:** store `(freq, num)` so comparison is by frequency first. If two elements tie in frequency, Python compares their `num` values; since `num` values are unique keys from `freqMap`, the tuple never falls through to an unorderable object, so no separate counter is needed here (unlike merge-k-lists where the payload is a `ListNode`). Ties in the final top k may be returned in any order, which the problem allows.
+- **Why the single `if` is enough:** each iteration pushes exactly one entry, so the heap can grow to at most `k + 1`; one pop restores size `k`. No `while` loop is needed. At the end the heap holds k elements with the largest frequencies.
+- **Iterate the frequency map, not the raw array:** pushing directly from `nums` would push the same number once per occurrence — e.g. `[1, 1, 1, 2, 2, 3]` with `k = 2` would push `1` three times and could fill both slots with duplicates, losing `2`. The frequency map has one entry per unique value with its full count, so the heap sees each candidate exactly once.
+- **Common mistake — returning tuples instead of numbers:** `minHeap` contains `(freq, num)` pairs, so `[num for num in minHeap]` returns `[(3, 1), (2, 2)]`, not `[1, 2]`. Unpack the payload: `[num for freq, num in minHeap]`, or pop and take index `1`: `heapq.heappop(minHeap)[1]`. Match the return type to the problem (`list[int]` here).
+- **Complexity:** building `freqMap` is `O(n)`; each of the `u` unique elements is pushed once and popped at most once in `O(log k)`, so total time is `O(n + u log k)` (worst-case `O(n log n)` when `k ≈ u`). Space is `O(u)` for the frequency map plus `O(k)` for the heap, i.e. `O(n)` worst case.
+- **Alternatives and edge cases:** `collections.Counter` plus `heapq.nlargest(k, freqMap, key=freqMap.get)` is a compact alternative, and bucket sort by frequency can achieve `O(n)`; the size-k heap is the standard interview trade-off. Test `[1,1,1,2,2,3]`, `k=2` → `[1,2]` in any order; `k=1`; all elements identical; `k` equal to the number of unique values; negative numbers; and ties in frequency. Verify duplicate keys were not pushed multiple times and the result contains integers, not tuples.
