@@ -59,6 +59,8 @@ Quick observations from revision passes: the mistake, the fix, and the useful de
 - **Multiple candidates with unknown end? Keep them on a stack until an ending event resolves them:** when each element can start a range/rectangle whose right endpoint is unknown, don't discard older starts when a new one arrives — both are still open candidates. Store unresolved `(value, start)` entries on a monotonic stack. An incoming element that breaks the stack's order (shorter bar) closes every waiting start taller than it: pop them in LIFO order, compute each area with `height * (current_index - start)` (the current index is the first one outside), and let the new element inherit the earliest popped `start` so the smaller-height rectangle still covers the same span. Leftover entries drain at the end using the array length as the closing boundary. Each entry is pushed once and popped once, so this replaces an `O(n²)` scan of all ranges with `O(n)` time and `O(n)` space. See [Largest Rectangle in Histogram](./20-largest-rectangle-in-histogram/).
 - **Pair sum → complement lookup, not pair enumeration:** brute force tries every pair, `O(n²)`. Rewrite the condition `x + y = target` as `x = target - y`: for the current value there is exactly one needed partner, not a range of candidates. A map from seen `value → index` answers "do we have that partner, and where?" in average `O(1)`, giving one pass `O(n)` time and `O(n)` space. The same repeated-scan removal echoes monotonic stacks, but the map is a pure search over all seen values with no ordering constraint, while a monotonic stack waits to resolve a LIFO subset of pending candidates when an incoming value matches its condition. Use a set only if existence is enough; Two Sum needs indices so the payload must be the index. See [Two Sum](./22-two-sum/).
 - **Membership checks need `in` or an explicit sentinel:** check `if complement in seen`, not the truthiness of `seen.get(complement)`, because a valid stored index `0` is falsy and would be treated as missing. `defaultdict` is also dangerous here: indexing `seen[complement]` on a missing key fabricates a default entry (`0`), making an absent complement look present. Plain `dict` with `in` avoids both traps. See [Two Sum](./22-two-sum/).
+- **Anagram = equal frequency counts, not equal order:** sorting both strings exposes counts by grouping equal characters, costing `O(n log n)`. Counting characters in one pass gives `O(n)` expected time with space proportional to distinct characters (`O(1)` for lowercase English, `O(k)` for Unicode). Either build one difference map (`+1` for `s`, `-1` for `t`, check every value is zero) or two frequency maps and compare them. An early `len(s) != len(t)` check is an `O(1)` fast rejection. See [Valid Anagram](./23-valid-anagram/).
+- **Comparing two frequency maps — one map loop plus equal distinct-key count is enough:** if every entry in `sMap` has the same positive frequency in `tMap`, and `len(sMap) == len(tMap)`, then the key sets must be identical: `tMap` cannot hold an extra unmatched character without some `sMap` character being absent or mismatched. The check over `sMap` catches that mismatch (`tMap` is a `defaultdict`, so missing `tMap[char]` returns `0 != freq`). Example: `s = "ab"`, `t = "ap"` have the same number of distinct keys, but when you check `b` you get frequency `0` in `tMap` and return `False`; you do not need a second loop over `tMap` to look for `p`. Without the equal distinct-key check, checking only `sMap` is wrong: `s = "a"`, `t = "ab"` would return `True` and miss the extra `b`. Because all frequencies in `sMap` are positive, key count + matching counts for all `s` keys implies matching total lengths too. See [Valid Anagram](./23-valid-anagram/).
 
 ## LeetCode 20: Valid Parentheses
 
@@ -800,3 +802,41 @@ return []
 - **The trailing `return []`:** under the problem's guarantee of exactly one solution, the loop always returns. The empty list is a defensive fallback for invalid inputs/type checkers, not a reachable case on valid tests.
 - **Complexity:** `O(n)` expected time — one pass with average `O(1)` membership and insertion — and `O(n)` space for the map. Brute force is `O(n²)` time and `O(1)` space; sorting plus two pointers is `O(n log n)` and needs `(value, index)` pairs because sorting destroys the original positions, so it is longer and slower than the map here.
 - **Check next time:** test `[2, 7, 11, 15]`, target `9` → `[0, 1]`; `[3, 2, 4]`, target `6` → `[1, 2]` (never pair the same element with itself); `[3, 3]`, target `6` → `[0, 1]`; negative values and zeros; verify `complement in seen` is used (especially when an index `0` is stored), insert happens after the lookup, and the indices are returned in order.
+
+## LeetCode 242: Valid Anagram
+
+Problem: [Valid Anagram](./23-valid-anagram/)
+
+```python
+from collections import defaultdict
+
+
+class Solution:
+    def isAnagram(self, s: str, t: str) -> bool:
+        sMap = defaultdict(int)
+        tMap = defaultdict(int)
+
+        for char in s:
+            sMap[char] += 1
+
+        for char in t:
+            tMap[char] += 1
+
+        if len(sMap) != len(tMap):
+            return False
+
+        for char, freq in sMap.items():
+            if tMap[char] != freq:
+                return False
+
+        return True
+```
+
+- **Anagram insight:** order does not matter; two strings are anagrams iff every character has the same frequency in both. Sorting both strings and comparing is easy but costs `O(n log n)`. Building frequency maps takes `O(n)` expected time and space proportional to distinct characters (`O(1)` for lowercase English, `O(k)` for Unicode). A `26`-element array indexed by `ord(c) - ord('a')` is the fastest constant-space variant when the lowercase-only constraint is guaranteed; maps handle arbitrary Unicode unchanged.
+- **Why only one map needs to be iterated:** after checking `len(sMap) == len(tMap)`, iterating `sMap` and comparing each count in `tMap` is enough. Every `sMap` frequency is positive, so if a character from `s` is missing in `t`, `tMap[char]` is `0` (created by `defaultdict`) and `0 != freq` returns `False`. If all `sMap` entries match and the distinct-key count is equal, the key sets must be identical — `tMap` cannot have an extra character without one of `sMap`'s characters being missing or mismatched. Example: `s = "ab"`, `t = "ap"` have equal map lengths; checking `b` yields `tMap['b'] == 0` and fails, so you never need a second loop to search for `p` in `sMap`.
+- **Why the equal-key-count check is required for that shortcut:** without `len(sMap) == len(tMap)`, iterating only `sMap` can miss extra characters in `t`. For `s = "a"`, `t = "ab"`, every `sMap` entry matches (`a: 1`) but `t` has an unmatched `b`. With the check, map lengths differ (`1` vs `2`) and the function returns `False` immediately.
+- **Why the map-length check also covers equal unique-character counts with wrong multiplicities:** `s = "aa"`, `t = "a"` both have one distinct key, so the loop reaches `tMap['a'] == 1 != 2` and returns `False`. Full string lengths need not be checked separately for correctness, though an early `if len(s) != len(t): return False` is a cheap fast path before building maps.
+- **`defaultdict` nuance:** `defaultdict(int)` is appropriate for counting because incrementing a new character starts from `0`. In the comparison loop, reading a missing key via `tMap[char]` inserts `char: 0` into `tMap`, but the mismatch returns immediately so it does not affect correctness; `tMap.get(char, 0)` avoids that write if you prefer no mutation during lookup.
+- **A one-map alternative:** accumulate the signed difference in one `defaultdict(int)` — `+1` for characters in `s`, `-1` for characters in `t` — then check every value is `0`. That avoids building two maps and naturally catches length differences (a nonzero sum leaves a nonzero entry), and `len(s) != len(t)` can still short-circuit first.
+- **Complexity:** building each map is linear in its string length and the single comparison loop is `O(distinct chars)`; total `O(|s| + |t|)` time and `O(distinct(s) + distinct(t))` space. Sorting comparison is `O(n log n)` time and `O(n)` extra space for lists.
+- **Check next time:** test `"anagram"` / `"nagaram"` → `True`, `"rat"` / `"car"` → `False`, `"ab"` / `"ap"` → `False`, `"a"` / `"ab"` → `False` (map lengths differ), `"aa"` / `"a"` → `False` (same unique count, frequency mismatch), empty strings, case differences (`"A"` vs `"a"`), and duplicate-heavy strings; verify the map-length check happens before the one-map loop and `defaultdict` is imported.
