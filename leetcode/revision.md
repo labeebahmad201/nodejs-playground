@@ -49,6 +49,8 @@ Quick observations from revision passes: the mistake, the fix, and the useful de
 - **Monotonic stack with consolidated blocks:** when each stack entry summarizes a contiguous block as `(value, span)`, a new value that dominates the top (`top <= value`) pops and adds the block's span, then pushes the combined block. Popped blocks are never needed again because any future span reaching them must pass through the new block, which already contains their counts. Amortized O(1) per call, O(n) space. See [Online Stock Span](./16-online-stock-span/).
 - **Need both ends of a singly linked list? Index the nodes in an array so two pointers can work:** the clue is needing to alternate elements from the front and back (e.g. `L0 → Ln → L1 → Ln-1`). A singly linked list only walks forward, so store the node references in an array — not their values, because you still relink the original nodes — and run `left`/`right` pointers inward. Guard the odd middle so the same node is not appended twice. Cost is O(n) time and O(n) space; mutating the input saves memory, while a pure version must duplicate nodes, which is not feasible for large inputs. See [Reorder List](./17-reorder-list/).
 - **Alternatively, split at the middle, reverse the second half, then interleave — O(1) extra space:** same "need the back" clue, but instead of storing, reverse the second half so its elements are reachable from the front. Find the middle with slow/fast, keep the node before `slow`, and cut `prev.next = None` so the first half stops before the second (that node before `slow` is required to delink). Reverse with `prev = None`, `curr = slow`: save `curr.next` before rewiring `curr.next = prev`, then advance `prev = curr`, `curr = next`; when the loop ends `prev` is the new head. Merge the two halves with a dummy/tail node so the head is not a special case, interleaving one node from each and attaching the remainder with `curr1 or curr2`. On even lengths the middle node can belong to either half without changing the result. See [Reorder List](./17-reorder-list/).
+- **Merging k sorted lists? Use a min-heap for the next smallest head:** the two-list merge compares two heads; with k lists the next output node is the minimum of k current heads. Scanning all k heads per output is `O(Nk)`. A min-heap turns extract-min into `O(log k)`, and after popping one list's head you only need to push that list's next node, so every node is pushed/popped once: `O(N log k)` time and `O(k)` space (one node per non-empty list in the heap). Store `(node.val, counter, node)` — the counter is a unique tiebreaker so equal values never make Python compare `ListNode` objects (`TypeError`), and the node payload lets you append it and push `node.next`. Build the output with dummy/tail. See [Merge k Sorted Lists](./18-merge-k-sorted-lists/).
+- **Check nullability of every value at runtime, not just what the editor suggests:** a variable annotated `ListNode | None` — or read from `list[ListNode | None]` — can actually be `None` even if autocomplete treats it like a node. Before dereferencing, ask "can this be null here?" and guard accordingly (e.g. `if l:` before pushing a list head; `if node.next:` before reading `node.next.val`). A missing null check fails at runtime, so make checking possible values a habit while writing. See [Merge k Sorted Lists](./18-merge-k-sorted-lists/).
 
 ## LeetCode 20: Valid Parentheses
 
@@ -590,3 +592,44 @@ return dummy.next
 - **Even-length middle can belong to either half:** with the `prev`-cut split above, even lengths get balanced halves (e.g. `1 2 3 4` splits into `1 2` and `3 4`); splitting at `slow.next` after a right-middle loop leaves the first half longer. Both still interleave correctly because leftover nodes are appended at the end; I checked on paper that the middle node can go to either side without changing the result.
 - **Purity vs mutation:** changing the input in place saves memory; a pure version would need to duplicate nodes, which is not feasible for large inputs. The problem expects in-place modification; `return dummy.next` is only a convenience for local testing and is ignored by LeetCode.
 - **Check next time:** test `[1]`, `[1, 2]`, `[1, 2, 3]`, `[1, 2, 3, 4]`, `[1..5]`, and empty; verify the split actually cuts the link, the reversed head is `prev` (not `curr`), the final tail terminates, and the middle of an odd list appears exactly once.
+
+## LeetCode 23: Merge k Sorted Lists
+
+Problem: [Merge k Sorted Lists](./18-merge-k-sorted-lists/)
+
+```python
+import heapq
+
+
+class Solution:
+    def mergeKLists(self, lists: list[ListNode | None]) -> ListNode | None:
+        minHeap = []
+        counter = 0
+
+        for l in lists:
+            if l:                                          # list head can be None
+                heapq.heappush(minHeap, (l.val, counter, l))
+                counter += 1
+
+        dummy = ListNode(0)
+        tail = dummy
+
+        while minHeap:
+            _, _, node = heapq.heappop(minHeap)
+            tail.next = node
+            tail = tail.next
+
+            if node.next:                                  # push the successor, not node
+                heapq.heappush(minHeap, (node.next.val, counter, node.next))
+                counter += 1
+
+        tail.next = None
+        return dummy.next
+```
+
+- **Thinking through the cost first:** with k sorted lists, each output position needs the minimum of k current heads. Comparing all k heads per node gives `O(Nk)`; a min-heap makes the minimum `O(log k)` (pop), and only the popped list's next node needs pushing (`O(log k)`), giving `O(N log k)` time and `O(k)` extra space. The heap holds at most one node per list, not all N nodes.
+- **Why the tuple carries three things:** `node.val` orders the heap; `counter` is a unique tiebreaker so equal values do not fall through to comparing `ListNode` objects (which raises `TypeError`); `node` is the payload used to append the node and find its successor. Increment `counter` on every push so ties never share a counter.
+- **Common mistake — pushing the current node again instead of `node.next`:** in the first draft I pushed `(node.val, counter, node)` instead of `(node.next.val, counter, node.next)`. The heap never drains, the same nodes keep getting popped and re-pushed, the loop never ends, and appending to `tail` keeps consuming memory. The successor is the only new candidate from that list.
+- **Common mistake — missing the `None` check when seeding the heap:** `lists` has type `list[ListNode | None]`, so an entry can be `None` (or the lists array can be empty). Without `if l:` before `l.val`, the first loop crashes on a null head. Check what values a variable can actually hold, not what the editor/autocomplete implies.
+- **Dummy/tail and the final cut:** the dummy keeps the first append from being special; `tail = tail.next` after each append is required or every append overwrites `dummy.next`. `tail.next = None` ends the result and is harmless; the invariant already implies the last popped node has no successor (otherwise it would have been pushed), so the cut is not strictly necessary.
+- **Check next time:** test `lists = []` → `None`, `lists = [None]` → `None`, a single list, multiple lists with empty/`None` entries, duplicate values across lists (counter tiebreaker), and negative values; verify the heap empties and no node is re-pushed endlessly.
