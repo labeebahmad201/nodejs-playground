@@ -70,6 +70,8 @@ Quick observations from revision passes: the mistake, the fix, and the useful de
 - **Binary search on the answer — one test must send you one way:** if the problem asks for the minimum/maximum value satisfying a check that is monotonic over an ordered candidate range, binary-search the range directly instead of listing candidates. The range can be implicit (`1..max(piles)`), so `left`, `right`, and `mid` are values, not array indices; `mid` is tested with the check. If `mid` works for a minimization question, record it and search lower (faster speeds cannot improve on it); if it fails, search higher (slower values will fail too). When the check costs `O(n)` over the input, total is `O(n log range)` — the check runs each iteration, so costs multiply, not add. See [Koko Eating Bananas](./26-koko-eating-bananas/).
 - **Use integer division `//` for binary-search midpoints:** `mid = (left + right) // 2` (or `left + (right - left) // 2` to avoid overflow in fixed-width languages). Single `/` produces a float candidate, which corrupts value-based searches: `best` can become non-integer, and pointer updates (`mid ± 1`) drift into fractional bounds. See [Koko Eating Bananas](./26-koko-eating-bananas/).
 - **Record the candidate answer, not the predicate's measurement:** in binary search on the answer, `best` stores the candidate value being tested (e.g. speed `mid`), not the feasibility metric computed for it (e.g. total hours). `best = min(best, hours)` compares speeds against hours and records the wrong units; use `best = min(best, mid)`. See [Koko Eating Bananas](./26-koko-eating-bananas/).
+- **Palindrome with skipped characters — two inward pointers, no cleaned copy:** instead of filtering into a new string and reversing it (`O(n)` space), compare the first and last relevant characters and move two pointers inward. Before each comparison, skip non-alphanumeric characters on both sides (`isalnum()` — letters and digits, not `isalpha()`), compare after `.lower()` on both sides, then move `left += 1` and `right -= 1`. This keeps `O(n)` time and `O(1)` extra space. See [Valid Palindrome](./27-valid-palindrome/).
+- **Bound every pointer skip loop:** when skipping ignored characters, the pointer can run past the string end — an all-punctuation string drives `left` to `n` and `right` to `-1`. Check bounds in every inner loop (`left < n`, `right >= 0`) and guard the comparison with `left < n and right >= 0 and left < right` (or bound each skip by the opposite pointer, `while left < right and ...`, and break when `left >= right`). Missing bounds raise `IndexError` or wrap to a negative index. See [Valid Palindrome](./27-valid-palindrome/).
 
 ## LeetCode 20: Valid Parentheses
 
@@ -950,3 +952,36 @@ class Solution:
 - **Common mistake — recording hours instead of speed:** `best = min(best, hours)` compares total hours against candidate speeds, wrong units. The answer is a speed, so record `best = min(best, mid)`. Similarly, updating the pointer direction based on the wrong comparison (`hours <= h` is feasible → go slower) flips the answer.
 - **Ceiling detail and optional tweaks:** the ceiling is per pile — `ceil(30 / 18) + ceil(11 / 18) + ... = 2 + 1 + 2 + 1 + 2 = 8`, not `ceil(88 / 18)`. `math.ceil(pile / mid)` works for the constraints; `(pile + mid - 1) // mid` avoids float division entirely and removes the `math` import. Breaking the loop once `hours > h` is a constant-factor optimization only.
 - **Check next time:** test `[3, 6, 7, 11]`, `h = 8` → `4`; `[30, 11, 23, 4, 20]`, `h = 5` → `30`; same piles with `h = 6` → `23`; a single pile; all piles equal; `h == len(piles)` (answer is max pile); verify `//` for `mid`, `best` records `mid` not `hours`, feasible moves `right = mid - 1`, and the inclusive loop tests the last candidate.
+
+## LeetCode 125: Valid Palindrome
+
+Problem: [Valid Palindrome](./27-valid-palindrome/)
+
+```python
+left = 0
+n = len(s)
+right = n - 1
+
+while left < right:
+    while left < n and not s[left].isalnum():
+        left += 1
+
+    while right >= 0 and not s[right].isalnum():
+        right -= 1
+
+    if left < n and right >= 0 and left < right and s[left].lower() != s[right].lower():
+        return False
+
+    left += 1
+    right -= 1
+
+return True
+```
+
+- **Two pointers instead of clean-and-reverse:** a palindrome compares the first relevant character with the last, the second with the second-last, and so on. Building a filtered lowercase copy and reversing it is `O(n)` time but `O(n)` extra space. Advancing `left` and `right` inward and skipping ignored characters does the same comparisons in the original string with `O(n)` time and `O(1)` extra space.
+- **Skip before comparing, and skip on both ends:** alphanumeric means letters **and digits**; use `isalnum()` (not `isalpha()`, which drops numbers). Before each comparison, advance `left` past non-alphanumeric characters and retreat `right` past them; otherwise punctuation and spaces get compared as if they mattered (`"a, a"` would fail). Compare with `.lower()` on both sides so case differences disappear (`"Aa"` is a palindrome), then move both pointers inward.
+- **Boundary checks in the skip loops:** `left` can walk past the end and `right` can fall below 0, especially for an all-punctuation string like `","` or `".,"`. The skip loops must guard `left < n` and `right >= 0`, and the comparison should also check `left < n and right >= 0 and left < right` before indexing. Without these checks Python raises `IndexError` or silently wraps a negative index. An alternative is bounding each skip by the opposite pointer (`while left < right and not ...`) and breaking when `left >= right`.
+- **Loop condition `left < right`, not `<=`:** when both pointers meet, the remaining center character matches itself — there is no pair left to check. Stop once the pointers cross; the strict condition also avoids an unnecessary self-comparison. For `" "` or `"."`, all punctuation is skipped and the function returns `True` for the empty filtered string.
+- **Move both pointers after a successful comparison:** forgetting `left += 1` and `right -= 1` leaves the loop on the same matching pair forever. If a mismatch is found, return `False` immediately; only return `True` after the loop ends without mismatch.
+- **Common slips:** misspelling `isalnum` (e.g. `isalphanum` raises `AttributeError`), using `isalpha` so digits are skipped, lowercasing only one side, comparing before skipping, or forgetting the bounds inside either skip loop.
+- **Complexity and edge cases:** `O(n)` time because each pointer moves only inward and visits each character at most once; `O(1)` extra space. Test `"A man, a plan, a canal: Panama"` → `True`, `"race a car"` → `False`, `" "` → `True`, `".,"` → `True`, `"a..a"` → `True`, `"a..b"` → `False`, `"Aa"` → `True`, `"0P0"` → `True`, `"0P"` → `False`; verify skip bounds and `isalnum` spelling.
