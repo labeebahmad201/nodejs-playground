@@ -703,28 +703,29 @@ return False
 Problem: [Largest Rectangle in Histogram](./20-largest-rectangle-in-histogram/)
 
 ```python
-stack = []          # (height, start index)
+stack = []
 maximum = 0
 n = len(heights)
 
-for i, h in enumerate(heights):
-    maximum = max(maximum, h)      # width-1 rectangle from this bar alone
+for i in range(n):
+    maximum = max(maximum, heights[i])
 
     start = -1
-    while stack and stack[-1][0] > h:
-        height, idx = stack.pop()
-        area = height * (i - idx)  # i is the first column outside the rectangle
+    while stack and stack[-1][0] > heights[i]:
+        h, idx = stack.pop()
+        area = (i - idx) * h
         maximum = max(maximum, area)
-        start = idx                # earliest start from the last popped taller bar
+        start = idx                # earliest start among the popped taller bars
 
     if start != -1:
-        stack.append((h, start))   # bottleneck rectangle extends over popped bars
+        stack.append((heights[i], start))
 
-    stack.append((h, i))           # every column is also a candidate starting point
+    stack.append((heights[i], i))  # else we end up comparing i with i
 
 while stack:
-    height, idx = stack.pop()
-    maximum = max(maximum, height * (n - idx))  # n = lastIndex + 1
+    h, idx = stack.pop()
+    area = (n - idx) * h
+    maximum = max(area, maximum)
 
 return maximum
 ```
