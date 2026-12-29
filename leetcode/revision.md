@@ -61,6 +61,27 @@ Quick observations from revision passes: the mistake, the fix, and the useful de
 - **Membership checks need `in` or an explicit sentinel:** check `if complement in seen`, not the truthiness of `seen.get(complement)`, because a valid stored index `0` is falsy and would be treated as missing. `defaultdict` is also dangerous here: indexing `seen[complement]` on a missing key fabricates a default entry (`0`), making an absent complement look present. Plain `dict` with `in` avoids both traps. See [Two Sum](./22-two-sum/).
 - **Anagram = equal frequency counts, not equal order:** sorting both strings exposes counts by grouping equal characters, costing `O(n log n)`. Counting characters in one pass gives `O(n)` expected time with space proportional to distinct characters (`O(1)` for lowercase English, `O(k)` for Unicode). Either build one difference map (`+1` for `s`, `-1` for `t`, check every value is zero) or two frequency maps and compare them. An early `len(s) != len(t)` check is an `O(1)` fast rejection. See [Valid Anagram](./23-valid-anagram/).
 - **Comparing two frequency maps — one map loop plus equal distinct-key count is enough:** if every entry in `sMap` has the same positive frequency in `tMap`, and `len(sMap) == len(tMap)`, then the key sets must be identical: `tMap` cannot hold an extra unmatched character without some `sMap` character being absent or mismatched. The check over `sMap` catches that mismatch (`tMap` is a `defaultdict`, so missing `tMap[char]` returns `0 != freq`). Example: `s = "ab"`, `t = "ap"` have the same number of distinct keys, but when you check `b` you get frequency `0` in `tMap` and return `False`; you do not need a second loop over `tMap` to look for `p`. Without the equal distinct-key check, checking only `sMap` is wrong: `s = "a"`, `t = "ab"` would return `True` and miss the extra `b`. Because all frequencies in `sMap` are positive, key count + matching counts for all `s` keys implies matching total lengths too. See [Valid Anagram](./23-valid-anagram/).
+- **Reusable helper — exact frequency-map equality (`isMapEqual`):** comparing two character-count maps exactly (as in Valid Anagram and Permutation in String) needs an explicit helper; do not compare only lengths or assume matching keys.
+
+  ```python
+  def isMapEqual(m1: dict[str, int], m2: dict[str, int]) -> bool:
+      if len(m1) != len(m2):
+          return False
+
+      for char, freq in m1.items():
+          if m2.get(char, 0) != freq:
+              return False
+
+      return True
+  ```
+
+  - `if len(m1) != len(m2): return False` — compares the number of **distinct keys**, not total characters; maps with different key counts cannot be equal, so reject immediately. (A stale zero-count key inflates this length — delete zero entries, or this check gives a false negative.)
+  - `for char, freq in m1.items():` — iterate every key/value in the first map. Once key counts are equal, checking one map is enough: if all `m1` keys match in `m2`, `m2` cannot have an extra key without some `m1` key being absent or mismatched.
+  - `m2.get(char, 0)` — read the partner frequency with an explicit default of `0`; a key missing from `m2` means zero occurrences, which differs from any positive `freq` in `m1`. Using `.get` also avoids mutating a `defaultdict` by inserting a missing zero entry during a lookup.
+  - `if ... != freq: return False` — return on the first mismatch; checking both maps separately is unnecessary because key sets are already forced equal.
+  - `return True` — every key in `m1` matched exactly, so both maps represent the same multiset; define the helper as a method with `self` when inside a `Solution` class and call `self.isMapEqual(...)`.
+  - Assumes every key present has a positive count; in sliding-window maps, delete keys whose count drops to `0` so this assumption and the length check stay valid. See [Permutation in String](./33-permutation-in-string/).
+- **Question whether an optimization genuinely reduces work:** `isMapEqual` relies on the caller deleting zero-count keys, then does one length check and one pass. Making the helper self-contained by scrubbing zero entries from both maps would loop over `m1` and `m2` to delete them, then loop again to compare — three passes for something the caller can maintain in `O(1)` when a count reaches zero; checking keys on both maps separately is likewise a second pass. The hidden precondition is the trade-off: keeping the invariant where the map changes is cheaper than defensive cleanup passes, while a self-contained helper is safer if callers cannot be trusted. Count the passes and name the invariant before adding “safety” code — sometimes an extra optimization/guard only adds complexity and work. See [Permutation in String](./33-permutation-in-string/).
 - **Top-k selection — a size-k heap avoids sorting everything:** when only the k largest/smallest are needed, sorting all n candidates does `O(n log n)` work to position elements that will be discarded. Maintain a heap of size k instead: push each candidate, and if size exceeds k pop the root. For "k most frequent" use a **min-heap** keyed by frequency so the root is the least frequent candidate and is the one evicted; a max-heap exposes the best candidate, not the worst. Heap operations cost `O(log k)`, giving `O(n + u log k)` total (`u` unique candidates) and `O(k)` heap space beyond the frequency map. See [Top K Frequent Elements](./24-top-k-frequent-elements/).
 - **Aggregate duplicates into unique keys before top-k selection:** the heap should receive one entry per distinct candidate with its aggregate weight, not one entry per raw occurrence. Iterating the original array pushes duplicates of the same key, which can fill the k slots and crowd out other valid answers — e.g. `[1,1,1,2,2,3]` with `k=2` would push `1` three times and could return `[1,1]` instead of `[1,2]`. Build the frequency map first, then iterate its items. See [Top K Frequent Elements](./24-top-k-frequent-elements/).
 - **Return the heap payload, not the heap tuple:** heap entries are tuples like `(priority, item)`. Returning the heap directly (`[x for x in heap]`) yields tuples; unpack the payload: `[item for priority, item in heap]` (or `heappop(heap)[1]`). Check the container's element shape before returning. See [Top K Frequent Elements](./24-top-k-frequent-elements/).
@@ -76,6 +97,10 @@ Quick observations from revision passes: the mistake, the fix, and the useful de
 - **Inverting a binary tree — swap pointers at every node and recurse:** a node's mirror is made by swapping its `left` and `right` child pointers and recursively inverting both subtrees. The base case `None` returns `None` immediately and stops control before any pointer access; a leaf naturally swaps `None` with `None` and returns unchanged. Mutate the existing nodes (`root.left, root.right = root.right, root.left`), then recurse on the new children (either preorder swap-then-recurse or postorder recurse-then-swap works), and return the original `root` — the root object does not change, only its pointers. Each node is visited once: `O(n)` time, `O(h)` recursion stack. See [Invert Binary Tree](./29-invert-binary-tree/).
 - **One tree DFS can both update a global answer and return a different value upward:** separate what the parent needs from what the answer needs. In Diameter of Binary Tree, each node updates the global maximum with the path that **turns** at that node (`left_depth + right_depth`), then returns only the height of its deeper side (`1 + max(left_depth, right_depth)`) so its parent can continue a single downward path. Returning a path that bends on both sides would not fit the parent's one-sided extension; forgetting the global update loses paths not passing through the root. The empty-subtree base case returns `0` (contributes nothing), and the answer for a single node is `0` edges. See [Diameter of Binary Tree](./30-diameter-of-binary-tree/).
 - **Avoid shared `nonlocal` state in tree DFS — return `(state_for_parent, best_so_far)` instead:** when a recursive tree function needs both a value for the parent and an aggregate answer for the subtree, return both as a pair instead of mutating an outer variable. For diameter, each call returns `(height, best_diameter_in_subtree)`: `None → (0, 0)`; `height = 1 + max(leftHeight, rightHeight)`; `best = max(leftBest, rightBest, leftHeight + rightHeight)`. The root discards the height and takes the best. This is the general tree-DP pattern: a pure function with an explicit contract, no `nonlocal`/global, same `O(n)` time and `O(h)` space (constant small tuple allocation per call). Annotate the pair as `tuple[int, int]` rather than `[int, int]`; returning a list still works at runtime but a tuple states the fixed two-value shape. See [Diameter of Binary Tree](./30-diameter-of-binary-tree/).
+- **Fixed-size sliding window for substring anagrams/permutations:** if a permutation of `s1` must appear as a **contiguous** substring of `s2`, the window size is forced to `len(s1)` because every permutation has exactly that many characters. Build the target frequency map, fill the first window, compare maps, then slide one step at a time: add `s2[right]`, remove `s2[right - window_size]`, compare exact equality. Any match returns `True`; only after every window fails return `False`. If the question instead meant scattered characters anywhere in `s2`, that is a whole-string frequency check, not a window — read "substring"/contiguous carefully. Time is `O(n · alphabet)` (`O(n)` for lowercase English with alphabet ≤ 26) and space `O(alphabet)`. See [Permutation in String](./33-permutation-in-string/).
+- **Delete zero-frequency keys in sliding-window maps:** when the outgoing character's count is decremented to `0`, `del windowMap[char]` immediately. Leaving a zero-count key keeps it in the map, so a length-based map equality check fails even when every real frequency matches (for example, `{'a': 1, 'c': 0}` has length 2 while `{'a': 1}` has length 1). Use `.get(char, 0)` when reading another map so lookups don't create missing keys. See [Permutation in String](./33-permutation-in-string/).
+- **Common mistake — returning early inside a search loop:** a failed window only rules out that candidate, not the remaining ones. Do not `return False` on the first mismatch; keep sliding/scanning and return `False` only after the loop exhausts all candidates. Return `True` only inside the match branch, never on a mismatch. See [Permutation in String](./33-permutation-in-string/).
+- **Always advance loop control variables:** in a `while` loop, update the pointer (`right += 1`) on every path or the loop never terminates; prefer `for right in range(...)` when possible. See [Permutation in String](./33-permutation-in-string/).
 
 ## LeetCode 20: Valid Parentheses
 
@@ -1092,3 +1117,66 @@ return maxPathLength
 - **Version 2 — no global state:** each call returns `(height, best_diameter_in_subtree)`: combine the two children with `best = max(leftDepth + rightDepth, leftBest, rightBest)` and return `(1 + max(leftDepth, rightDepth), best)`. The path is considered in exactly one of three places: turns at this node (`leftDepth + rightDepth`), lies wholly in the left subtree (`leftBest`), or lies wholly in the right subtree (`rightBest`). No `nonlocal` or outer variable is needed, so each call is pure and the contract is explicit; the cost is a small constant tuple allocation per node. Same `O(n)` time and `O(h)` stack. Annotate the return type as `tuple[int, int]` rather than `[int, int]`; `[int, int]` is not a proper Python type annotation, even though returning a list works at runtime.
 - **Why bottom-up avoids `O(n²)`:** checking every node by recomputing both subtree heights from scratch repeats work, worst case `O(n²)` on a skewed tree. Returning each child's height once and reusing it at the parent visits every node once: `O(n)` time, `O(h)` recursion stack (`O(log n)` balanced, `O(n)` skewed). An iterative postorder stack can avoid recursion at `O(n)` space.
 - **Check next time:** test both versions on `root = None` → `0`, single node → `0`, `[1, 2, 3, 4, 5]` → `3`, `[1, 2]` → `1`, a left-only chain → `n - 1`, `[1, 2, 3, 4, 5, 6, 7]` → `4` (perfect binary tree, path leaf → root → leaf has 4 edges); verify the max path may not pass through the root, the candidate has no `+1`, the return has `1 + max`, and Version 1 returns `maximum` while Version 2 returns the second tuple component rather than `dfs(root)`'s height.
+
+## LeetCode 567: Permutation in String
+
+Problem: [Permutation in String](./33-permutation-in-string/)
+
+```python
+from collections import defaultdict
+
+
+class Solution:
+    def isMapEqual(self, m1: dict[str, int], m2: dict[str, int]) -> bool:
+        if len(m1) != len(m2):
+            return False
+
+        for char, freq in m1.items():
+            if m2.get(char, 0) != freq:
+                return False
+
+        return True
+
+    def checkInclusion(self, s1: str, s2: str) -> bool:
+        if len(s1) > len(s2):
+            return False
+
+        s1Map = defaultdict(int)
+        windowMap = defaultdict(int)
+
+        for char in s1:
+            s1Map[char] += 1
+
+        windowSize = len(s1)
+        for right in range(windowSize):
+            windowMap[s2[right]] += 1
+
+        if self.isMapEqual(s1Map, windowMap):
+            return True
+
+        right = windowSize
+        n = len(s2)
+
+        while right < n:
+            windowMap[s2[right]] += 1
+            windowMap[s2[right - windowSize]] -= 1
+
+            if windowMap[s2[right - windowSize]] == 0:
+                del windowMap[s2[right - windowSize]]
+
+            if self.isMapEqual(s1Map, windowMap):
+                return True
+
+            right += 1
+
+        return False
+```
+
+- **Read the problem correctly — contiguous substring, not scattered characters:** my first interpretation treated `s2` as containing `s1`'s characters anywhere (a subsequence/whole-string condition), which led toward an "at least these frequencies" check. But a permutation of `s1` has exactly `len(s1)` characters and must occupy consecutive positions in `s2`, so the task is a fixed-size sliding window with **exact** frequency equality (`s1 = "ab"`, `s2 = "eidboaoo"`: both characters exist but never in one window → `False`).
+- **Fixed-size window mechanics:** first reject `len(s1) > len(s2)` (`False`; also guarantees the initial window fill stays in bounds). Build `s1Map`, fill the first window `s2[0:windowSize]`, and compare. Then set `right = windowSize` (the first character that has not entered yet); each slide adds `s2[right]` and removes the character leaving on the left at index `right - windowSize`. Compare after every update; return `True` on any exact match, `False` only after the loop ends.
+- **Exact map-equality helper:** check `len(m1) != len(m2)` first (number of distinct keys), then iterate one map and compare `m2.get(char, 0)` with `freq`. Equal distinct-key count plus matching values on every key means the maps are equal; `.get(char, 0)` treats a missing key as count `0` without mutating `m2` (unlike `defaultdict` bracket access, which would insert a zero entry). Define it as a method with `self` and call `self.isMapEqual(...)`; forgetting `self` in the signature is a common Python slip.
+- **Common mistake — zero-frequency keys:** when the outgoing character's count drops to `0`, delete it with `del windowMap[char]`. A leftover zero entry stays in the dictionary, so `len(windowMap)` includes a stale key and the length check reports unequal maps even when all real counts match.
+- **Common mistake — returning too early:** if the first window (or any single window) does not match, do **not** return `False`; more windows remain. Return `False` only after all windows are checked, and return `True` only when `isMapEqual` succeeds. Returning `True` on a mismatch or `False` on the first miss both break the search.
+- **Common mistake — loop never advances:** the `while right < n` loop needs `right += 1` at the end; forgetting it causes an infinite loop. Using `for right in range(windowSize, n)` removes that risk; otherwise always verify the loop control variable changes on every path.
+- **Complexity:** building `s1Map` and the first window is `O(len(s1))`; each of the `O(n)` windows does `O(1)` expected dict updates plus a comparison over at most the alphabet size `k` (≤ 26 for lowercase English). Total `O(n · k)`, which is `O(n)` for the fixed alphabet; extra space `O(k)`, effectively `O(1)` here.
+- **Check next time:** test `s1 = "ab"`, `s2 = "eidbaooo"` → `True` (`"ba"` window); `s1 = "ab"`, `s2 = "eidboaoo"` → `False`; `s1` longer than `s2` → `False`; equal lengths; single-character strings; repeated letters (`"aab"` / `"aba"`); verify zero-count keys are deleted, the loop continues after a failed window, `right` advances, `self.isMapEqual` is called with `self`, and `False` is returned only after all windows.
