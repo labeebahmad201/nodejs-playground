@@ -101,6 +101,7 @@ Quick observations from revision passes: the mistake, the fix, and the useful de
 - **Delete zero-frequency keys in sliding-window maps:** when the outgoing character's count is decremented to `0`, `del windowMap[char]` immediately. Leaving a zero-count key keeps it in the map, so a length-based map equality check fails even when every real frequency matches (for example, `{'a': 1, 'c': 0}` has length 2 while `{'a': 1}` has length 1). Use `.get(char, 0)` when reading another map so lookups don't create missing keys. See [Permutation in String](./33-permutation-in-string/).
 - **Common mistake — returning early inside a search loop:** a failed window only rules out that candidate, not the remaining ones. Do not `return False` on the first mismatch; keep sliding/scanning and return `False` only after the loop exhausts all candidates. Return `True` only inside the match branch, never on a mismatch. See [Permutation in String](./33-permutation-in-string/).
 - **Always advance loop control variables:** in a `while` loop, update the pointer (`right += 1`) on every path or the loop never terminates; prefer `for right in range(...)` when possible. See [Permutation in String](./33-permutation-in-string/).
+- **Sorted pair-sum — squeeze from both ends in `O(n)` time and `O(1)` space:** start with the smallest value at `left = 0` and the largest at `right = n - 1`; compute their sum. If it equals `target`, return both indices. If the sum is **too large** (`> target`), moving `left` inward can only make the sum even larger (its value only increases), so the only useful move is `right -= 1` to a smaller value; in fact `numbers[right]` cannot pair with any remaining index because every remaining left value is `>= numbers[left]`, so every such sum is `>=` the current too-large sum. If the sum is **too small** (`< target`), moving `right` inward makes `right` smaller and the sum even smaller, so the only useful move is `left += 1` to a larger value; `numbers[left]` cannot pair with any remaining index because every remaining right value is `<= numbers[right]`, so every such sum is `<=` the current too-small sum. Each move permanently discards one index. Stop when `left >= right` because the same element cannot be used twice. This beats binary-searching each complement (`O(n log n)`) and the hash-map Two Sum (`O(n)` time but `O(n)` space, violating the constant-space requirement). See [Two Sum II](./34-two-sum-ii-input-array-is-sorted/).
 
 ## LeetCode 20: Valid Parentheses
 
@@ -1180,3 +1181,32 @@ class Solution:
 - **Common mistake — loop never advances:** the `while right < n` loop needs `right += 1` at the end; forgetting it causes an infinite loop. Using `for right in range(windowSize, n)` removes that risk; otherwise always verify the loop control variable changes on every path.
 - **Complexity:** building `s1Map` and the first window is `O(len(s1))`; each of the `O(n)` windows does `O(1)` expected dict updates plus a comparison over at most the alphabet size `k` (≤ 26 for lowercase English). Total `O(n · k)`, which is `O(n)` for the fixed alphabet; extra space `O(k)`, effectively `O(1)` here.
 - **Check next time:** test `s1 = "ab"`, `s2 = "eidbaooo"` → `True` (`"ba"` window); `s1 = "ab"`, `s2 = "eidboaoo"` → `False`; `s1` longer than `s2` → `False`; equal lengths; single-character strings; repeated letters (`"aab"` / `"aba"`); verify zero-count keys are deleted, the loop continues after a failed window, `right` advances, `self.isMapEqual` is called with `self`, and `False` is returned only after all windows.
+
+## LeetCode 167: Two Sum II — Input Array Is Sorted
+
+Problem: [Two Sum II - Input Array Is Sorted](./34-two-sum-ii-input-array-is-sorted/)
+
+```python
+class Solution:
+    def twoSum(self, numbers: list[int], target: int) -> list[int]:
+        left = 0
+        right = len(numbers) - 1
+
+        while left < right:
+            total = numbers[left] + numbers[right]
+
+            if total == target:
+                return [left + 1, right + 1]
+            elif total < target:
+                left += 1
+            else:
+                right -= 1
+
+        return []
+```
+
+- **Why not binary search each complement:** for each `numbers[i]`, the needed partner is `target - numbers[i]`. Because the array is sorted, one could binary-search for that complement to the right — `O(log n)` per index, so `n` candidates × `log n` = `O(n log n)` time (`O(1)` space). Two pointers do it in one linear inward sweep, `O(n)` time.
+- **Why not hash map:** the classic Two Sum map is `O(n)` time but `O(n)` space, which violates this problem's constant-extra-space requirement. Sorted order is the extra structure that lets two pointers replace the map.
+- **Squeezing logic:** at `left` and `right`, if `total < target`, every pairing of `numbers[left]` with an index `k < right` has `numbers[k] <= numbers[right]`, so its sum is also `< target`; `left` can be discarded (`left += 1`). If `total > target`, every pairing of `numbers[right]` with an index `k > left` has `numbers[k] >= numbers[left]`, so its sum is also `> target`; `right` can be discarded (`right -= 1`). Each move permanently removes one candidate index.
+- **Loop condition and return indices:** use `while left < right`, not `<=`, because the same element cannot be used twice (`left == right` would pair an element with itself). The array is 0-indexed in Python but output is **1-based**, hence `[left + 1, right + 1]`. The final `return []` is a defensive fallback; the problem guarantees a solution.
+- **Complexity and edge cases:** `O(n)` time — each pointer moves inward and the window shrinks by one per iteration, at most `n - 1` iterations — and `O(1)` extra space. Duplicates are fine (`[3, 3]`, `6` → `[1, 2]`); negatives work (`[-1, 0]`, `-1` → `[1, 2]`). Test `[2, 7, 11, 15]`, `9` → `[1, 2]`; `[2, 3, 4]`, `6` → `[1, 3]`; `[-1, 0]`, `-1` → `[1, 2]`; and verify the `left < right` guard and 1-based conversion.
