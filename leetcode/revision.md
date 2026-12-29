@@ -73,6 +73,7 @@ Quick observations from revision passes: the mistake, the fix, and the useful de
 - **Palindrome with skipped characters — two inward pointers, no cleaned copy:** instead of filtering into a new string and reversing it (`O(n)` space), compare the first and last relevant characters and move two pointers inward. Before each comparison, skip non-alphanumeric characters on both sides (`isalnum()` — letters and digits, not `isalpha()`), compare after `.lower()` on both sides, then move `left += 1` and `right -= 1`. This keeps `O(n)` time and `O(1)` extra space. See [Valid Palindrome](./27-valid-palindrome/).
 - **Bound every pointer skip loop:** when skipping ignored characters, the pointer can run past the string end — an all-punctuation string drives `left` to `n` and `right` to `-1`. Check bounds in every inner loop (`left < n`, `right >= 0`) and guard the comparison with `left < n and right >= 0 and left < right` (or bound each skip by the opposite pointer, `while left < right and ...`, and break when `left >= right`). Missing bounds raise `IndexError` or wrap to a negative index. See [Valid Palindrome](./27-valid-palindrome/).
 - **Recursive tree height — an empty subtree returns 0 because it contributes no depth:** define `depth(None) = 0`, then `depth(node) = 1 + max(depth(node.left), depth(node.right))`. The `0` is the identity for this base case: it lets a leaf compute `1 + max(0, 0) = 1`, lets a one-child node compute `1 + max(0, h) = 1 + h`, and makes `None` contribute nothing instead of being counted as a node. Returning `1` for `None` would make every depth off by one. This is postorder DFS: both children must return before the parent combines them with `+1`; count nodes, not edges, and the root needs no extra addition. Time is `O(n)` (each node visited once) and recursion stack is `O(h)`. See [Maximum Depth of Binary Tree](./28-maximum-depth-of-binary-tree/).
+- **Inverting a binary tree — swap pointers at every node and recurse:** a node's mirror is made by swapping its `left` and `right` child pointers and recursively inverting both subtrees. The base case `None` returns `None` immediately and stops control before any pointer access; a leaf naturally swaps `None` with `None` and returns unchanged. Mutate the existing nodes (`root.left, root.right = root.right, root.left`), then recurse on the new children (either preorder swap-then-recurse or postorder recurse-then-swap works), and return the original `root` — the root object does not change, only its pointers. Each node is visited once: `O(n)` time, `O(h)` recursion stack. See [Invert Binary Tree](./29-invert-binary-tree/).
 
 ## LeetCode 20: Valid Parentheses
 
@@ -1007,3 +1008,27 @@ return dfs(root)
 - **`if not node` vs. `if node is None`:** both work because a `TreeNode` is truthy; `is None` is more explicit about the base case and avoids relying on an object's boolean value.
 - **Complexity and alternatives:** every node is visited once, so time is `O(n)`. The recursion stack holds at most the tree height: `O(log n)` for a balanced tree, `O(n)` for a skewed one. BFS level counting or an iterative stack can achieve `O(n)` time with explicit `O(n)` space instead of recursion.
 - **Check next time:** test empty tree → `0`, single node → `1`, `[3, 9, 20, null, null, 15, 7]` → `3`, `[1, null, 2]` → `2`, a long left-only or right-only chain, and a balanced tree; verify the empty base returns `0`, each node adds exactly `1`, both child depths are compared with `max`, and the root is not counted twice.
+
+## LeetCode 226: Invert Binary Tree
+
+Problem: [Invert Binary Tree](./29-invert-binary-tree/)
+
+```python
+class Solution:
+    def invertTree(self, root: TreeNode | None) -> TreeNode | None:
+        if not root:
+            return None
+
+        root.left, root.right = root.right, root.left
+        self.invertTree(root.left)
+        self.invertTree(root.right)
+
+        return root
+```
+
+- **Inversion is a local pointer swap applied everywhere:** at each node, exchange its `left` and `right` child pointers, then recursively invert both subtrees. The node objects and values do not move; only the pointers change. Swapping root values instead would leave the deeper structure unmirrored. The root object stays the same, so returning `root` at the end is correct.
+- **Base case stops before dereferencing `None`:** `if not root: return None` handles an empty tree and intercepts every null child so the code never accesses `left`/`right` on `None`. A leaf swaps `None` with `None` and its two recursive calls immediately return `None`; no separate leaf branch is needed. `if root is None` is an explicit alternative.
+- **Swap order and simultaneous assignment:** `root.left, root.right = root.right, root.left` evaluates the right-hand side before assigning, so both original children are preserved. Writing `root.left = root.right` followed by `root.right = root.left` would overwrite the original left pointer and attach the same subtree to both sides. Swap-before-recurse (preorder) and recurse-before-swap (postorder) both produce the mirror, as long as both subtrees are processed.
+- **Recurse on both new children:** after the swap, `root.left` is the old right subtree and `root.right` is the old left subtree; calling `invertTree` on both mirrors each. Forgetting one side leaves half the tree uninverted.
+- **Complexity and alternatives:** each node is visited once, so time is `O(n)`; recursion stack is `O(h)`, where `h` is tree height (`O(log n)` balanced, `O(n)` skewed). A BFS queue or explicit stack can invert iteratively in `O(n)` time and `O(n)` space.
+- **Check next time:** test `root = None` → `None`, a single node → itself, `[2, 1, 3]` → `[2, 3, 1]`, `[4, 2, 7, 1, 3, 6, 9]` → `[4, 7, 2, 9, 6, 3, 1]`, and left-only/right-only chains; verify both subtrees are recursed, the tuple swap preserves both children, the base case stops on `None`, and the original `root` is returned.
