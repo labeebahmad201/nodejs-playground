@@ -149,6 +149,7 @@ Quick observations from revision passes: the mistake, the fix, and the useful de
 - **Common mistake — returning early inside a search loop:** a failed window only rules out that candidate, not the remaining ones. Do not `return False` on the first mismatch; keep sliding/scanning and return `False` only after the loop exhausts all candidates. Return `True` only inside the match branch, never on a mismatch. See [Permutation in String](./33-permutation-in-string/).
 - **Always advance loop control variables:** in a `while` loop, update the pointer (`right += 1`) on every path or the loop never terminates; prefer `for right in range(...)` when possible. See [Permutation in String](./33-permutation-in-string/).
 - **Sorted pair-sum — squeeze from both ends in `O(n)` time and `O(1)` space:** start with the smallest value at `left = 0` and the largest at `right = n - 1`; compute their sum. If it equals `target`, return both indices. If the sum is **too large** (`> target`), moving `left` inward can only make the sum even larger (its value only increases), so the only useful move is `right -= 1` to a smaller value; in fact `numbers[right]` cannot pair with any remaining index because every remaining left value is `>= numbers[left]`, so every such sum is `>=` the current too-large sum. If the sum is **too small** (`< target`), moving `right` inward makes `right` smaller and the sum even smaller, so the only useful move is `left += 1` to a larger value; `numbers[left]` cannot pair with any remaining index because every remaining right value is `<= numbers[right]`, so every such sum is `<=` the current too-small sum. Each move permanently discards one index. Stop when `left >= right` because the same element cannot be used twice. This beats binary-searching each complement (`O(n log n)`) and the hash-map Two Sum (`O(n)` time but `O(n)` space, violating the constant-space requirement). See [Two Sum II](./34-two-sum-ii-input-array-is-sorted/).
+- **Variable-size sliding window for the longest valid substring:** grow the window with `right`; if adding `s[right]` breaks the constraint, shrink from `left` until the window is valid again, then record `right - left + 1` and advance `right`. In "longest substring without repeating characters", the window was valid before the add, so **only the entering character** can become duplicated — check only its count and shrink until it returns to `1`. The nested `while` is still `O(n)`: `right` moves forward at most `n` times and `left` also moves forward only, at most `n` times total across the whole run (each character enters once and leaves at most once); resetting `left` backwards or rescanning would make it `O(n²)`. Space is `O(k)` for the window frequency map, where `k` is distinct characters (≤ `n`; for a fixed alphabet effectively `O(1)`). See [Longest Substring Without Repeating Characters](./31-longest-substring-without-repeating-characters/).
 
 ## LeetCode 20: Valid Parentheses
 
@@ -1330,3 +1331,43 @@ return (
 [1, 2, 3] vs [1, 3, 2]         -> False   (left/right shapes swapped)
 single node, same/different value -> True / False
 ```
+
+## LeetCode 3: Longest Substring Without Repeating Characters
+
+Problem: [Longest Substring Without Repeating Characters](./31-longest-substring-without-repeating-characters/)
+
+```python
+from collections import defaultdict
+
+
+class Solution:
+    def lengthOfLongestSubstring(self, s: str) -> int:
+        freqMap = defaultdict(int)
+
+        left = 0
+        right = 0
+        n = len(s)
+        longest = 0
+
+        while right < n:
+            freqMap[s[right]] += 1
+
+            if freqMap[s[right]] > 1:
+                while left < n and freqMap[s[right]] > 1:
+                    freqMap[s[left]] -= 1
+                    left += 1
+
+            longest = max(longest, right - left + 1)
+
+            right += 1
+
+        return longest
+```
+
+- **Sliding window instead of restarting per start index:** brute force checks every substring (and restarting from each start repeats the overlapping middle chunk). Keep a window `s[left..right]` with its frequency map. Expand `right`; if adding `s[right]` creates a duplicate, shrink from `left` until the duplicate is gone, then update `longest` with `right - left + 1`. All characters from `left` to `right` inclusive are in the window, hence the `+1`.
+- **Only the entering character can become duplicated:** before adding, the window is valid so every count is `0` or `1`. Adding `s[right]` can only raise `s[right]`'s count; no other frequency changed. So the inner loop only needs to check `freqMap[s[right]] > 1` and decrement outgoing characters until that count returns to `1` — it does not need to scan the whole frequency map. The `while` (not `if`) is required because several old characters may need to leave before the previous occurrence of `s[right]` is removed.
+- **Why the length is `right - left + 1` and updated after shrinking:** before shrinking, the window may contain the duplicate. After shrinking, `[left, right]` is valid; only then is `right - left + 1` the valid window length. `longest` starts at `0` because lengths are non-negative and any non-empty valid substring beats it; an empty string returns `0`.
+- **Time complexity — why the nested loop is still `O(n)`, not `O(n²)`:** the outer loop runs once per `right`, so `n` steps. `left` starts at `0` and only ever increments; it never resets or moves backward, so across the entire execution the inner loop runs at most `n` times total (each character is added to the map once and removed at most once). Each inner iteration does `O(1)` work. Total work is `O(n + n) = O(n)`. Nested loops multiply only when the inner loop restarts from scratch for every outer iteration; here it resumes from where it left off, so the costs add instead of multiply. Space is `O(k)` for characters in the frequency map (`k ≤ n`, and constant for a fixed alphabet like lowercase English).
+- **Why not jump `left = right` or clear the map on a duplicate:** that discards the valid suffix after the previous occurrence. For `"abca"`, when the second `a` arrives, removing just the old `a` leaves `"bca"` (length 3); jumping to the new `a` leaves only length 1. Shrinking one character at a time finds exactly `left = previous_occurrence + 1`.
+- **Common mistakes:** forgetting `right += 1` gives an infinite loop; initializing `right` at the last index instead of `0`; forgetting the `left < n` boundary guard (it is defensive — the duplicate disappears before `left` passes `right`, so `left ≤ right < n`); updating `longest` before shrinking (counts invalid windows); using `if` instead of `while` (doesn't remove enough); forgetting `left += 1` after decrementing the outgoing frequency (infinite shrink loop); starting `longest` at a negative value or 1 (empty string / single-char cases). A last-position map (`char -> last index`) can jump `left = max(left, last[char] + 1)` in one step when skipping the shrink loop is preferable.
+- **Check next time:** test `"abcabcbb"` → `3`, `"bbbbb"` → `1`, `"pwwkew"` → `3` (substring not subsequence), `""` → `0`, all unique characters → `len(s)`, and `"abba"`; verify `longest` updates after shrinking, `right` advances each outer iteration, `left` only moves forward, and the nested `while` performs at most `n` total removals.
