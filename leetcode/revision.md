@@ -74,6 +74,8 @@ Quick observations from revision passes: the mistake, the fix, and the useful de
 - **Bound every pointer skip loop:** when skipping ignored characters, the pointer can run past the string end — an all-punctuation string drives `left` to `n` and `right` to `-1`. Check bounds in every inner loop (`left < n`, `right >= 0`) and guard the comparison with `left < n and right >= 0 and left < right` (or bound each skip by the opposite pointer, `while left < right and ...`, and break when `left >= right`). Missing bounds raise `IndexError` or wrap to a negative index. See [Valid Palindrome](./27-valid-palindrome/).
 - **Recursive tree height — an empty subtree returns 0 because it contributes no depth:** define `depth(None) = 0`, then `depth(node) = 1 + max(depth(node.left), depth(node.right))`. The `0` is the identity for this base case: it lets a leaf compute `1 + max(0, 0) = 1`, lets a one-child node compute `1 + max(0, h) = 1 + h`, and makes `None` contribute nothing instead of being counted as a node. Returning `1` for `None` would make every depth off by one. This is postorder DFS: both children must return before the parent combines them with `+1`; count nodes, not edges, and the root needs no extra addition. Time is `O(n)` (each node visited once) and recursion stack is `O(h)`. See [Maximum Depth of Binary Tree](./28-maximum-depth-of-binary-tree/).
 - **Inverting a binary tree — swap pointers at every node and recurse:** a node's mirror is made by swapping its `left` and `right` child pointers and recursively inverting both subtrees. The base case `None` returns `None` immediately and stops control before any pointer access; a leaf naturally swaps `None` with `None` and returns unchanged. Mutate the existing nodes (`root.left, root.right = root.right, root.left`), then recurse on the new children (either preorder swap-then-recurse or postorder recurse-then-swap works), and return the original `root` — the root object does not change, only its pointers. Each node is visited once: `O(n)` time, `O(h)` recursion stack. See [Invert Binary Tree](./29-invert-binary-tree/).
+- **One tree DFS can both update a global answer and return a different value upward:** separate what the parent needs from what the answer needs. In Diameter of Binary Tree, each node updates the global maximum with the path that **turns** at that node (`left_depth + right_depth`), then returns only the height of its deeper side (`1 + max(left_depth, right_depth)`) so its parent can continue a single downward path. Returning a path that bends on both sides would not fit the parent's one-sided extension; forgetting the global update loses paths not passing through the root. The empty-subtree base case returns `0` (contributes nothing), and the answer for a single node is `0` edges. See [Diameter of Binary Tree](./30-diameter-of-binary-tree/).
+- **Avoid shared `nonlocal` state in tree DFS — return `(state_for_parent, best_so_far)` instead:** when a recursive tree function needs both a value for the parent and an aggregate answer for the subtree, return both as a pair instead of mutating an outer variable. For diameter, each call returns `(height, best_diameter_in_subtree)`: `None → (0, 0)`; `height = 1 + max(leftHeight, rightHeight)`; `best = max(leftBest, rightBest, leftHeight + rightHeight)`. The root discards the height and takes the best. This is the general tree-DP pattern: a pure function with an explicit contract, no `nonlocal`/global, same `O(n)` time and `O(h)` space (constant small tuple allocation per call). Annotate the pair as `tuple[int, int]` rather than `[int, int]`; returning a list still works at runtime but a tuple states the fixed two-value shape. See [Diameter of Binary Tree](./30-diameter-of-binary-tree/).
 
 ## LeetCode 20: Valid Parentheses
 
@@ -1032,3 +1034,61 @@ class Solution:
 - **Recurse on both new children:** after the swap, `root.left` is the old right subtree and `root.right` is the old left subtree; calling `invertTree` on both mirrors each. Forgetting one side leaves half the tree uninverted.
 - **Complexity and alternatives:** each node is visited once, so time is `O(n)`; recursion stack is `O(h)`, where `h` is tree height (`O(log n)` balanced, `O(n)` skewed). A BFS queue or explicit stack can invert iteratively in `O(n)` time and `O(n)` space.
 - **Check next time:** test `root = None` → `None`, a single node → itself, `[2, 1, 3]` → `[2, 3, 1]`, `[4, 2, 7, 1, 3, 6, 9]` → `[4, 7, 2, 9, 6, 3, 1]`, and left-only/right-only chains; verify both subtrees are recursed, the tuple swap preserves both children, the base case stops on `None`, and the original `root` is returned.
+
+## LeetCode 543: Diameter of Binary Tree
+
+Problem: [Diameter of Binary Tree](./30-diameter-of-binary-tree/)
+
+**Version 1 — global/nonlocal maximum:**
+
+```python
+from typing import Optional
+
+
+class Solution:
+    def diameterOfBinaryTree(self, root: Optional[TreeNode]) -> int:
+        maximum = 0
+
+        def dfs(node: Optional[TreeNode]) -> int:
+            if not node:
+                return 0
+
+            nonlocal maximum
+            leftDepth = dfs(node.left)
+            rightDepth = dfs(node.right)
+
+            maximum = max(maximum, leftDepth + rightDepth)
+
+            return 1 + max(leftDepth, rightDepth)
+
+        dfs(root)
+        return maximum
+```
+
+**Version 2 — return both height and subtree best (pure, no shared state):**
+
+```python
+def dfs(node: Optional[TreeNode]) -> tuple[int, int]:
+    if not node:
+        return (0, 0)
+
+    leftDepth, leftBest = dfs(node.left)
+    rightDepth, rightBest = dfs(node.right)
+
+    depth = 1 + max(leftDepth, rightDepth)
+    best = max(leftDepth + rightDepth, leftBest, rightBest)
+
+    return (depth, best)
+
+_, maxPathLength = dfs(root)
+return maxPathLength
+```
+
+- **Two different jobs in one DFS:** each node must (1) update the answer using the longest path that **turns** at this node — `leftDepth + rightDepth` — and (2) return to its parent only the height of its deeper subtree — `1 + max(leftDepth, rightDepth)`. The parent needs a one-sided downward height so it can extend a path through itself; it cannot use a path that already bends on both sides. Confusing the returned height with the overall answer is the central mistake.
+- **Why the candidate is `leftDepth + rightDepth` with no `+1`:** diameter is measured in **edges**. The two child calls return heights measured in nodes, which from the current node's perspective are exactly the edge counts down the left and right sides. A path turning at the current node goes down the left side and down the right side, so its length is the sum of those two edge counts. The current node is the turning point, not an edge — adding `1` there counts a node and overcounts every diameter. For `[1, 2, 3, 4, 5]`, the root gets left depth `2` and right depth `1`, candidate `3`, which is the answer.
+- **Why the return is `1 + max(leftDepth, rightDepth)`:** when returning to the parent, the path can only continue down **one** side of this node. Choose the deeper child (`max`), then add `1` for the current node in the height of this subtree. In Version 1 the root's returned height is computed but unused; the answer comes from `maximum`. In Version 2 the root discards the height component (`_`) and takes `maxPathLength`.
+- **Base case and single node:** in Version 1 `None` returns `0`; in Version 2 `None` returns `(0, 0)` — height `0`, best path `0`. A leaf has `leftDepth = 0, rightDepth = 0`, candidate `0`, and returns height `1`. A single-node tree correctly returns `0` because it has no edges. This matches the maximum-depth base case where an empty subtree contributes `0`.
+- **Version 1 — `nonlocal maximum`:** `maximum` is defined outside the nested `dfs`; assigning to it inside requires `nonlocal maximum` (otherwise Python treats it as a new local and raises `UnboundLocalError`). Initialize it to `0` since a diameter is non-negative. Call `dfs(root)` for its side effect of updating `maximum`, then return `maximum` — not the height returned by `dfs(root)`.
+- **Version 2 — no global state:** each call returns `(height, best_diameter_in_subtree)`: combine the two children with `best = max(leftDepth + rightDepth, leftBest, rightBest)` and return `(1 + max(leftDepth, rightDepth), best)`. The path is considered in exactly one of three places: turns at this node (`leftDepth + rightDepth`), lies wholly in the left subtree (`leftBest`), or lies wholly in the right subtree (`rightBest`). No `nonlocal` or outer variable is needed, so each call is pure and the contract is explicit; the cost is a small constant tuple allocation per node. Same `O(n)` time and `O(h)` stack. Annotate the return type as `tuple[int, int]` rather than `[int, int]`; `[int, int]` is not a proper Python type annotation, even though returning a list works at runtime.
+- **Why bottom-up avoids `O(n²)`:** checking every node by recomputing both subtree heights from scratch repeats work, worst case `O(n²)` on a skewed tree. Returning each child's height once and reusing it at the parent visits every node once: `O(n)` time, `O(h)` recursion stack (`O(log n)` balanced, `O(n)` skewed). An iterative postorder stack can avoid recursion at `O(n)` space.
+- **Check next time:** test both versions on `root = None` → `0`, single node → `0`, `[1, 2, 3, 4, 5]` → `3`, `[1, 2]` → `1`, a left-only chain → `n - 1`, `[1, 2, 3, 4, 5, 6, 7]` → `4` (perfect binary tree, path leaf → root → leaf has 4 edges); verify the max path may not pass through the root, the candidate has no `+1`, the return has `1 + max`, and Version 1 returns `maximum` while Version 2 returns the second tuple component rather than `dfs(root)`'s height.
