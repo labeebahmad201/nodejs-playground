@@ -72,6 +72,7 @@ Quick observations from revision passes: the mistake, the fix, and the useful de
 - **Record the candidate answer, not the predicate's measurement:** in binary search on the answer, `best` stores the candidate value being tested (e.g. speed `mid`), not the feasibility metric computed for it (e.g. total hours). `best = min(best, hours)` compares speeds against hours and records the wrong units; use `best = min(best, mid)`. See [Koko Eating Bananas](./26-koko-eating-bananas/).
 - **Palindrome with skipped characters — two inward pointers, no cleaned copy:** instead of filtering into a new string and reversing it (`O(n)` space), compare the first and last relevant characters and move two pointers inward. Before each comparison, skip non-alphanumeric characters on both sides (`isalnum()` — letters and digits, not `isalpha()`), compare after `.lower()` on both sides, then move `left += 1` and `right -= 1`. This keeps `O(n)` time and `O(1)` extra space. See [Valid Palindrome](./27-valid-palindrome/).
 - **Bound every pointer skip loop:** when skipping ignored characters, the pointer can run past the string end — an all-punctuation string drives `left` to `n` and `right` to `-1`. Check bounds in every inner loop (`left < n`, `right >= 0`) and guard the comparison with `left < n and right >= 0 and left < right` (or bound each skip by the opposite pointer, `while left < right and ...`, and break when `left >= right`). Missing bounds raise `IndexError` or wrap to a negative index. See [Valid Palindrome](./27-valid-palindrome/).
+- **Recursive tree height — an empty subtree returns 0 because it contributes no depth:** define `depth(None) = 0`, then `depth(node) = 1 + max(depth(node.left), depth(node.right))`. The `0` is the identity for this base case: it lets a leaf compute `1 + max(0, 0) = 1`, lets a one-child node compute `1 + max(0, h) = 1 + h`, and makes `None` contribute nothing instead of being counted as a node. Returning `1` for `None` would make every depth off by one. This is postorder DFS: both children must return before the parent combines them with `+1`; count nodes, not edges, and the root needs no extra addition. Time is `O(n)` (each node visited once) and recursion stack is `O(h)`. See [Maximum Depth of Binary Tree](./28-maximum-depth-of-binary-tree/).
 
 ## LeetCode 20: Valid Parentheses
 
@@ -985,3 +986,24 @@ return True
 - **Move both pointers after a successful comparison:** forgetting `left += 1` and `right -= 1` leaves the loop on the same matching pair forever. If a mismatch is found, return `False` immediately; only return `True` after the loop ends without mismatch.
 - **Common slips:** misspelling `isalnum` (e.g. `isalphanum` raises `AttributeError`), using `isalpha` so digits are skipped, lowercasing only one side, comparing before skipping, or forgetting the bounds inside either skip loop.
 - **Complexity and edge cases:** `O(n)` time because each pointer moves only inward and visits each character at most once; `O(1)` extra space. Test `"A man, a plan, a canal: Panama"` → `True`, `"race a car"` → `False`, `" "` → `True`, `".,"` → `True`, `"a..a"` → `True`, `"a..b"` → `False`, `"Aa"` → `True`, `"0P0"` → `True`, `"0P"` → `False`; verify skip bounds and `isalnum` spelling.
+
+## LeetCode 104: Maximum Depth of Binary Tree
+
+Problem: [Maximum Depth of Binary Tree](./28-maximum-depth-of-binary-tree/)
+
+```python
+def dfs(node: TreeNode | None) -> int:
+    if not node:
+        return 0
+
+    return 1 + max(dfs(node.left), dfs(node.right))
+
+return dfs(root)
+```
+
+- **Depth means nodes, not edges:** an empty tree has depth `0`, a leaf has depth `1`, and a three-node path has depth `3` even though it has only two edges. Rename `dfs(node)` mentally as "height of the subtree rooted at `node`"; the root's subtree height is the tree's maximum depth.
+- **Why the base case returns `0`:** an empty subtree has no nodes, so it must contribute no depth. With `depth(None) = 0`, a leaf evaluates `1 + max(0, 0) = 1`, a one-child node evaluates `1 + max(0, h) = 1 + h`, and a two-child node evaluates `1 + max(left_height, right_height)`. The null base case absorbs both leaf and one-child cases, so no separate branches are needed. Returning `1` for `None` would count an empty child as a node and make every depth off by one.
+- **Postorder DFS recurrence:** a node cannot answer until both children return their heights, so the calls run left, then right, then combine at the parent with `1 + max(left, right)`. The `+1` counts the current node; it belongs inside every non-null call, including the root's. Do not add another `+1` in `return dfs(root)` — the root is not special.
+- **`if not node` vs. `if node is None`:** both work because a `TreeNode` is truthy; `is None` is more explicit about the base case and avoids relying on an object's boolean value.
+- **Complexity and alternatives:** every node is visited once, so time is `O(n)`. The recursion stack holds at most the tree height: `O(log n)` for a balanced tree, `O(n)` for a skewed one. BFS level counting or an iterative stack can achieve `O(n)` time with explicit `O(n)` space instead of recursion.
+- **Check next time:** test empty tree → `0`, single node → `1`, `[3, 9, 20, null, null, 15, 7]` → `3`, `[1, null, 2]` → `2`, a long left-only or right-only chain, and a balanced tree; verify the empty base returns `0`, each node adds exactly `1`, both child depths are compared with `max`, and the root is not counted twice.
