@@ -97,7 +97,38 @@ Quick observations from revision passes: the mistake, the fix, and the useful de
 - **Inverting a binary tree — swap pointers at every node and recurse:** a node's mirror is made by swapping its `left` and `right` child pointers and recursively inverting both subtrees. The base case `None` returns `None` immediately and stops control before any pointer access; a leaf naturally swaps `None` with `None` and returns unchanged. Mutate the existing nodes (`root.left, root.right = root.right, root.left`), then recurse on the new children (either preorder swap-then-recurse or postorder recurse-then-swap works), and return the original `root` — the root object does not change, only its pointers. Each node is visited once: `O(n)` time, `O(h)` recursion stack. See [Invert Binary Tree](./29-invert-binary-tree/).
 - **One tree DFS can both update a global answer and return a different value upward:** separate what the parent needs from what the answer needs. In Diameter of Binary Tree, each node updates the global maximum with the path that **turns** at that node (`left_depth + right_depth`), then returns only the height of its deeper side (`1 + max(left_depth, right_depth)`) so its parent can continue a single downward path. Returning a path that bends on both sides would not fit the parent's one-sided extension; forgetting the global update loses paths not passing through the root. The empty-subtree base case returns `0` (contributes nothing), and the answer for a single node is `0` edges. See [Diameter of Binary Tree](./30-diameter-of-binary-tree/).
 - **Avoid shared `nonlocal` state in tree DFS — return `(state_for_parent, best_so_far)` instead:** when a recursive tree function needs both a value for the parent and an aggregate answer for the subtree, return both as a pair instead of mutating an outer variable. For diameter, each call returns `(height, best_diameter_in_subtree)`: `None → (0, 0)`; `height = 1 + max(leftHeight, rightHeight)`; `best = max(leftBest, rightBest, leftHeight + rightHeight)`. The root discards the height and takes the best. This is the general tree-DP pattern: a pure function with an explicit contract, no `nonlocal`/global, same `O(n)` time and `O(h)` space (constant small tuple allocation per call). Annotate the pair as `tuple[int, int]` rather than `[int, int]`; returning a list still works at runtime but a tuple states the fixed two-value shape. See [Diameter of Binary Tree](./30-diameter-of-binary-tree/).
-- **Comparing two trees recursively — order the null checks so the both-null case returns first:** same shape and values require `both None → True`, then `exactly one None → False`, then compare values and recursively compare `left` with `left` and `right` with `right`. The two checks are a guard chain (XOR-like for the one-null case): `if not p and not q: return True` handles both empty; once it falls through, `if not p or not q: return False` can only mean exactly one side is `None` (if `or` came first, two empty trees would wrongly return `False`). Both checks must precede `p.val`/`q.val` so `None` is never dereferenced. Compact equivalent: `if p is None or q is None: return p is q`. Then `p.val == q.val and isSameTree(p.left, q.left) and isSameTree(p.right, q.right)` uses short-circuit `and`: all three must hold. Time `O(n)` over corresponding nodes, recursion stack `O(h)`. See [Same Tree](./35-same-tree/).
+- **Comparing two trees recursively — handle `None` cases in order before values:** two trees match only if both their shape and corresponding values match. Use two null guards before reading any `val`:
+
+  ```python
+  if not p and not q:          # both empty -> equal
+      return True
+
+  if not p or not q:           # only one empty -> mismatch
+      return False
+
+  return (
+      p.val == q.val
+      and self.isSameTree(p.left, q.left)
+      and self.isSameTree(p.right, q.right)
+  )
+  ```
+
+  - **Why the order matters:** the first check handles `(None, None)`. Once it falls through, both-`None` is impossible, so `not p or not q` now means **exactly one** side is `None` → structural mismatch → `False`. If the `or` check came first, two empty trees would wrongly return `False`.
+  - **Guard outcomes:**
+
+    ```text
+    p        q        result
+    None     None     True   (first check)
+    None     node     False  (second check)
+    node     None     False  (second check)
+    node     node     compare values and recurse
+    ```
+
+  - **When both nodes exist:** compare `p.val == q.val` and recurse on matching positions — `left` with `left`, `right` with `right` (not swapped). `and` short-circuits: all three must hold.
+  - **Compact equivalent:** `if p is None or q is None: return p is q` (both `None` → `True`, one `None` → `False`); the explicit pair shows the reasoning more clearly.
+  - **Cost:** `O(n)` time over corresponding nodes, `O(h)` recursion stack.
+
+  See [Same Tree](./35-same-tree/).
 - **Fixed-size sliding window for substring anagrams/permutations:** if a permutation of `s1` must appear as a **contiguous** substring of `s2`, the window size is forced to `len(s1)` because every permutation has exactly that many characters. Build the target frequency map, fill the first window, compare maps, then slide one step at a time: add `s2[right]`, remove `s2[right - window_size]`, compare exact equality. Any match returns `True`; only after every window fails return `False`. If the question instead meant scattered characters anywhere in `s2`, that is a whole-string frequency check, not a window — read "substring"/contiguous carefully. Time is `O(n · alphabet)` (`O(n)` for lowercase English with alphabet ≤ 26) and space `O(alphabet)`. See [Permutation in String](./33-permutation-in-string/).
 - **Delete zero-frequency keys in sliding-window maps:** when the outgoing character's count is decremented to `0`, `del windowMap[char]` immediately. Leaving a zero-count key keeps it in the map, so a length-based map equality check fails even when every real frequency matches (for example, `{'a': 1, 'c': 0}` has length 2 while `{'a': 1}` has length 1). Use `.get(char, 0)` when reading another map so lookups don't create missing keys. See [Permutation in String](./33-permutation-in-string/).
 - **Common mistake — returning early inside a search loop:** a failed window only rules out that candidate, not the remaining ones. Do not `return False` on the first mismatch; keep sliding/scanning and return `False` only after the loop exhausts all candidates. Return `True` only inside the match branch, never on a mismatch. See [Permutation in String](./33-permutation-in-string/).
