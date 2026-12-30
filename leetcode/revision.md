@@ -153,6 +153,26 @@ Quick observations from revision passes: the mistake, the fix, and the useful de
   - With a frequency map (`O(n)` build, `u` unique elements), the total is `O(n + u log k)`.
 
   See [Top K Frequent Elements](./24-top-k-frequent-elements/).
+- **Streaming median — maintain the middle boundary with two heaps (lower max-heap + upper min-heap):**
+  - `left` (max-heap) stores the lower half; `right` (min-heap) stores the upper half.
+  - Two invariants after every insertion:
+    - **Ordering:** every value in `left` `<=` every value in `right` (`-left[0] <= right[0]`).
+    - **Size:** `len(left) == len(right)` or `len(left) == len(right) + 1` — `left` may hold one extra element, which is the median for odd counts.
+
+    ```text
+    lower half (max-heap)          upper half (min-heap)
+    [ ... small values ... ]  |  [ ... large values ... ]
+                  root = largest      root = smallest
+                         \                /
+                          median boundary
+    ```
+
+  - **Insertion (`O(log n)`):**
+    1. Push `num` into `left` (store `-num` in Python to simulate a max-heap).
+    2. Pop the largest from `left` and push it into `right` — enforces the ordering boundary.
+    3. If `right` is now larger, pop its smallest and push it back into `left` — restores the size balance.
+  - **Median query (`O(1)`):** even count → `(max(left) + min(right)) / 2`; odd count → `max(left)`. Read only the roots.
+  - **Why:** sorting again on every query costs `O(n log n)` per median; two heaps maintain only the middle boundary while the stream arrives: `O(log n)` insertion, `O(1)` query, `O(n)` space. See [Find Median from Data Stream](./37-find-median-from-data-stream/).
 - **Aggregate duplicates into unique keys before top-k selection:** the heap should receive one entry per distinct candidate with its aggregate weight, not one entry per raw occurrence. Iterating the original array pushes duplicates of the same key, which can fill the k slots and crowd out other valid answers — e.g. `[1,1,1,2,2,3]` with `k=2` would push `1` three times and could return `[1,1]` instead of `[1,2]`. Build the frequency map first, then iterate its items. See [Top K Frequent Elements](./24-top-k-frequent-elements/).
 - **Return the heap payload, not the heap tuple:** heap entries are tuples like `(priority, item)`. Returning the heap directly (`[x for x in heap]`) yields tuples; unpack the payload: `[item for priority, item in heap]` (or `heappop(heap)[1]`). Check the container's element shape before returning. See [Top K Frequent Elements](./24-top-k-frequent-elements/).
 - **Product except self = left product × right product, with no division:** the product of everything except index `i` splits into the product of all elements before `i` times the product of all elements after `i`. Compute both sides with running products in two passes. The empty product at the boundaries is `1`, the multiplicative identity; initializing running products to `0` would zero every result. This automatically handles zeros, where division fails (`[0, 1, 2]` → `[2, 0, 0]`). Time is `O(n)`, and storing one side in the output array then folding the other side into it during the second pass uses `O(1)` extra space beyond the required output. See [Product of Array Except Self](./25-product-of-array-except-self/).
@@ -1538,3 +1558,77 @@ class Solution:
 - **Empty fallback `-1`:** constraints guarantee `1 <= k <= len(nums)`, so the heap is never empty on valid input. The guard is defensive only; note `-1` can be a valid answer with negative numbers, so real production code might raise on empty instead.
 - **Complexity:** `O(n log k)` time — `n` pushes each `O(log k)` plus up to `n - k` pops each `O(log k)` — and `O(k)` space for the heap. Sorting is `O(n log n)`; quickselect averages `O(n)` time but can degrade to `O(n²)` worst case.
 - **Check next time:** `[3, 2, 1, 5, 6, 4]`, `k = 2` → `5`; `[3, 2, 3, 1, 2, 4, 5, 5, 6]`, `k = 4` → `4` (duplicates count); `[3, 3, 3]`, `k = 2` → `3`; `k = 1` → maximum; `k = n` → minimum; negative values; and verify the set was not used, the root is `minheap[0]`, and `len > k` pops exactly one.
+
+## LeetCode 295: Find Median from Data Stream
+
+Problem: [Find Median from Data Stream](./37-find-median-from-data-stream/)
+
+```python
+import heapq
+
+
+class MedianFinder:
+    def __init__(self):
+        self.maxHeap = []   # lower half, stored negated
+        self.minHeap = []   # upper half
+
+    def addNum(self, num: int) -> None:
+        heapq.heappush(self.maxHeap, -num)
+
+        maxNum = -heapq.heappop(self.maxHeap)
+        heapq.heappush(self.minHeap, maxNum)
+
+        while len(self.maxHeap) < len(self.minHeap):
+            minVal = heapq.heappop(self.minHeap)
+            heapq.heappush(self.maxHeap, -minVal)
+
+    def findMedian(self) -> float:
+        if len(self.maxHeap) == len(self.minHeap):
+            return (-self.maxHeap[0] + self.minHeap[0]) / 2
+
+        return -self.maxHeap[0]
+```
+
+**State and invariants:**
+
+- `maxHeap` = lower half (max-heap via negation); `minHeap` = upper half (normal min-heap).
+- **Ordering:** every value in `maxHeap` is `<=` every value in `minHeap` (`-maxHeap[0] <= minHeap[0]`).
+- **Size:** `len(maxHeap) == len(minHeap)` (even) or `len(maxHeap) == len(minHeap) + 1` (odd). The extra value in `maxHeap` is the median on odd counts.
+
+**Insertion flow — why push left, move its max right, then maybe move right's min back:**
+
+1. Push `-num` into `maxHeap`.
+2. Pop `maxHeap`'s logical maximum (`-heappop(maxHeap)`) and push it into `minHeap`.
+3. If `minHeap` is now larger, pop its minimum and push it back into `maxHeap`.
+
+**Two separate reasons for these moves:**
+
+- **Reason 1 — create and maintain the two halves; don't pile everything into one heap.** Starting from empty with `2`, pushing to `maxHeap` then moving its max to `minHeap` seeds the upper half, and the size rebalance moves it back so `left` holds the odd median (`left = [2]`, `right = []`). Without the cross-move, every value would stay in `maxHeap`, leaving `minHeap` empty and no lower/upper boundary.
+- **Reason 2 — restore ordering when a new value belongs in the upper half.** With `2`, `3`, `4` added in order:
+
+  ```text
+  add 2: left [2]        right []      -> push 2 right, right bigger -> move 2 back left
+  add 3: left [2,3] -> move max 3 -> right [3]       -> left [2] | right [3]    median 2.5
+  add 4: left [2,4] -> move max 4 -> right [3,4]     -> right bigger -> move min 3 back
+         final left [2,3] (root 3) | right [4]        -> median 3
+  ```
+
+  Moving the maximum from `left` to `right` is the ordering correction: the new value might be too large for the lower half, and the largest lower-half value is the one that can violate `left <= right`. Moving the minimum back from `right` when `right` is larger restores the size invariant.
+
+**Median query:**
+
+- Even count (`len` equal): `(max(left) + min(right)) / 2` = `(-maxHeap[0] + minHeap[0]) / 2`.
+- Odd count (`left` larger by one): `max(left)` = `-maxHeap[0]`.
+- Both are `O(1)` root peeks; no re-sorting.
+
+**Common mistakes / minor symbols:**
+
+- **Forgetting negation on `maxHeap`:** Python `heapq` is a min-heap. Store `-num` on push, negate again on pop (`-heapq.heappop(maxHeap)`), and negate on peek (`-maxHeap[0]`). One missing sign breaks both heap direction and the median value.
+- **Dropping the rebalance step:** if `minHeap` ends up larger than `maxHeap`, the odd median is in the wrong heap. `while len(maxHeap) < len(minHeap)` runs at most once under the invariant; an `if` is also sufficient.
+- **Trying to choose the heap with `num <= root` instead of the push/pop path:** that introduces extra cases; always push to `maxHeap`, move its max to `minHeap`, then rebalance sizes.
+- **Unused fields:** `self.counter` was not needed; plain heaps are enough. `addNum` returns `None`; `findMedian` returns a `float` (use `/ 2`).
+- **Missing `heapq` import / wrong method names:** `__init__`, `addNum`, `findMedian` are fixed by the problem.
+
+**Complexity:** each `addNum` does a constant number of `O(log n)` heap pushes/pops → `O(log n)`; each `findMedian` is `O(1)` root access; total space `O(n)`. This beats re-sorting the stream on every query (`O(n log n)` per median) and supports streaming input.
+
+**Check next time:** test adding `[1, 2]` → medians `1`, `1.5`; then `3` → `2`; duplicates and negative values; verify the ordering and size invariants after every insertion, `addNum` returns `None`, and all signs on `maxHeap` operations are present.
