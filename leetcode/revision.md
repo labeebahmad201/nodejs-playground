@@ -4,8 +4,50 @@ Quick observations from revision passes: the mistake, the fix, and the useful de
 
 ## Techniques
 
-- **Binary search template (inclusive bounds):** set `left = 0`, `right = len(nums) - 1`; loop `while left <= right`; compute `mid = (left + right) // 2`. If `nums[mid] < target`, move `left = mid + 1`; if `nums[mid] > target`, move `right = mid - 1`. Sortedness is why each pointer moves: the comparison rules out `mid` and that entire side, and `mid ± 1` guarantees progress. Return `-1` after the loop. See [Binary Search](./04-binary-search/).
-- **Range pre-check before binary search:** before searching a sorted range or candidate row, test whether the target lies within its inclusive endpoints (`first <= target <= last`); if it is outside, skip the binary search and eliminate that range. In Search a 2D Matrix, a row's first and last values both select the row and decide whether the inner binary search is worth calling; an equality check with the first value is an immediate shortcut. See [Search a 2D Matrix](./07-search-a-2d-matrix/).
+- **Binary search template — inclusive bounds (`left` and `right` are both valid candidates):**
+  - Initialize `left = 0`, `right = len(nums) - 1`.
+  - Loop `while left <= right` — `<=` makes sure the final single element is also checked.
+  - Compute `mid = (left + right) // 2`.
+  - Compare `nums[mid]` with `target`:
+
+    ```text
+    nums[mid] == target  ->  found; return mid
+    nums[mid] <  target  ->  target is to the right  ->  left = mid + 1
+    nums[mid] >  target  ->  target is to the left   ->  right = mid - 1
+    ```
+
+  - Why the moves discard whole halves:
+
+    ```text
+    sorted array:   [ ... < target ... | mid | ... > target ... ]
+                         left       mid       right
+
+    nums[mid] < target:  discard mid and everything left   -> left = mid + 1
+    nums[mid] > target:  discard mid and everything right  -> right = mid - 1
+    ```
+
+    Sortedness makes the comparison rule out `mid` plus one entire side. Using `mid ± 1` removes `mid` itself and guarantees the interval shrinks every iteration.
+  - When the loop exits, `left > right` means the candidate interval is empty; return `-1`.
+
+  See [Binary Search](./04-binary-search/).
+- **Range pre-check before binary search — test the endpoints first:**
+  - For a sorted range with endpoints `first` and `last`, the target can only be inside when `first <= target <= last`.
+  - If `target < first` or `target > last`, the target is outside the whole range — skip the binary search and eliminate that range.
+
+    ```text
+    sorted row:  [ first  ...  ...  last ]
+
+    target < first  ->  outside left   -> skip / eliminate row
+    target > last   ->  outside right  -> skip / eliminate row
+    first <= target <= last  ->  maybe inside  -> run binary search
+    ```
+
+  - In Search a 2D Matrix, a row's first and last values identify whether that row can contain the target and whether the inner binary search is worth calling:
+    - Outside the row's endpoint range → eliminate the row.
+    - `target == first` → immediate match, no binary search needed.
+    - Otherwise inside the range → binary search within the row.
+
+  See [Search a 2D Matrix](./07-search-a-2d-matrix/).
 - **Two-level binary search on a sorted matrix:** if rows are non-decreasing and each row's first value is greater than the previous row's last, row ranges are disjoint and increasing (and the first column is sorted too). Binary search the rows using each row's endpoints, then binary search inside the single candidate row. With `m` rows and `n` columns (a row has `n` values, a column has `m`), the cost is `O(log m) + O(log n) = O(log(m · n))` because `log(m · n) = log m + log n`, with O(1) extra space. See [Search a 2D Matrix](./07-search-a-2d-matrix/).
 - **Truncate toward zero:** use `int(a / b)` or `math.trunc(a / b)` when the result must round toward zero for both signs (`int(2.6) == 2`, `int(-2.6) == -2`). `//` floors (`-7 // 2 == -4`) and `math.ceil` is not truncation. See [Evaluate RPN](./03-evaluate-rpn/).
 - **LIFO matching — use a stack:** when the most recently opened item must be resolved first, scan left to right and keep unmatched items on a stack. In Valid Parentheses, the last opening bracket must close first, so each closing bracket only needs to match and pop the top. See [Valid Parentheses](./02-valid-parentheses/).
@@ -95,6 +137,22 @@ Quick observations from revision passes: the mistake, the fix, and the useful de
 
   - Only convert `nums` to a `set` if the problem explicitly says **distinct**; otherwise deduplicating silently changes the rank of every element after a duplicate.
   - For a size-`k` min-heap, push every element in `nums` (including duplicates); the root is the kth largest in sorted order. See [Kth Largest Element in an Array](./38-kth-largest-element-in-an-array/).
+- **Heap top-k complexity — count both pushes and pops:**
+  - The heap holds at most `k` elements, so each push and each pop costs `O(log k)`.
+  - Every incoming element is pushed once: `O(log k)` per element.
+  - When the heap exceeds size `k`, one element is popped: also `O(log k)`.
+  - Across `n` elements, account for up to `n` pushes **and** up to `n` pops:
+
+    ```text
+    pushes:  O(n log k)
+    pops:    O(n log k)    (upper bound: at most n removals)
+    total:   O(2n log k) = O(n log k)    (drop the constant 2)
+    ```
+
+  - **Nuance — not every element is popped:** the first `k` elements enter without removal; in a top-k loop, roughly `n - k` elements are popped (for `k = 1`, `n - 1` are popped and the root remains). Worst-case complexity still uses the upper bound of up to `n` pops, so `O(n log k)` is valid.
+  - With a frequency map (`O(n)` build, `u` unique elements), the total is `O(n + u log k)`.
+
+  See [Top K Frequent Elements](./24-top-k-frequent-elements/).
 - **Aggregate duplicates into unique keys before top-k selection:** the heap should receive one entry per distinct candidate with its aggregate weight, not one entry per raw occurrence. Iterating the original array pushes duplicates of the same key, which can fill the k slots and crowd out other valid answers — e.g. `[1,1,1,2,2,3]` with `k=2` would push `1` three times and could return `[1,1]` instead of `[1,2]`. Build the frequency map first, then iterate its items. See [Top K Frequent Elements](./24-top-k-frequent-elements/).
 - **Return the heap payload, not the heap tuple:** heap entries are tuples like `(priority, item)`. Returning the heap directly (`[x for x in heap]`) yields tuples; unpack the payload: `[item for priority, item in heap]` (or `heappop(heap)[1]`). Check the container's element shape before returning. See [Top K Frequent Elements](./24-top-k-frequent-elements/).
 - **Product except self = left product × right product, with no division:** the product of everything except index `i` splits into the product of all elements before `i` times the product of all elements after `i`. Compute both sides with running products in two passes. The empty product at the boundaries is `1`, the multiplicative identity; initializing running products to `0` would zero every result. This automatically handles zeros, where division fails (`[0, 1, 2]` → `[2, 0, 0]`). Time is `O(n)`, and storing one side in the output array then folding the other side into it during the second pass uses `O(1)` extra space beyond the required output. See [Product of Array Except Self](./25-product-of-array-except-self/).
