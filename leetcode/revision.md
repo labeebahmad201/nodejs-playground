@@ -272,6 +272,13 @@ Quick observations from revision passes: the mistake, the fix, and the useful de
   - Why snapshot: children join the same queue immediately; reading `len(queue)` dynamically inside the loop would mix levels. Time `O(n)` (each node enqueued/dequeued once); queue space `O(w)` where `w` is maximum tree width (worst case `O(n)`, small for skewed trees).
 
   See [Binary Tree Level Order Traversal](https://leetcode.com/problems/binary-tree-level-order-traversal/).
+- **Grid connected components / flood fill — scan, count a component once, mark all its cells:**
+  - Treat each `"1"` as a node; edges connect horizontally/vertically adjacent land cells only (four directions; diagonals do not connect). An island is one connected component.
+  - Outer pass: scan every cell; when an unvisited `"1"` is found, increment the island count and start DFS/BFS from it.
+  - Flood fill: explore the four neighbors; check bounds **before** indexing (`0 <= nr < rows and 0 <= nc < cols`), check the cell equals `"1"` (grid values are strings), and skip already-visited cells.
+  - **Mark visited when discovered**, before the recursive call/enqueue — not when finished. This prevents cycles/duplicate visits and stops the same island being counted again.
+  - Never increment the count inside the flood fill; the outer scan starts it exactly once per component.
+  - Complexity is `O(rows * cols)`: every cell is scanned once and each land cell's four neighbors are checked once because visited blocks repeats. Space `O(rows * cols)` for the visited set plus recursion/queue; mutating the grid (`"1" → "0"`) avoids the set but destroys input. Empty grid must return before `grid[0]`. See [Number of Islands](./39-number-of-islands/).
 
 ## LeetCode 20: Valid Parentheses
 
@@ -1766,3 +1773,72 @@ class Solution:
 **Complexity:** `O(n)` time — each node is enqueued and dequeued exactly once. Extra queue space is `O(w)` where `w` is the maximum number of nodes at any level (tree width); `w` is `O(n)` worst case (balanced/full tree), while a skewed tree keeps queue size small. Output takes `O(n)` space.
 
 **Check next time:** test `root = None` → `[]`; single node → `[[1]]`; `[3, 9, 20, null, null, 15, 7]` → `[[3], [9, 20], [15, 7]]`; a skewed left/right chain; verify `node.val` is appended, `append`/`popleft` are used, the queue length is captured before processing, and a level is appended once per level.
+
+## LeetCode 200: Number of Islands
+
+Problem: [Number of Islands](./39-number-of-islands/)
+
+```python
+from typing import List
+
+
+class Solution:
+    def numIslands(self, grid: List[List[str]]) -> int:
+        n = len(grid)
+        if n == 0:
+            return 0
+
+        cols = len(grid[0])
+        rows = n
+        visited = set()
+
+        def dfs(r: int, c: int):
+            directions = [(0, 1), (0, -1), (1, 0), (-1, 0)]
+
+            for nR, nC in directions:
+                row, col = r + nR, c + nC
+                if (
+                    0 <= row < rows
+                    and 0 <= col < cols
+                    and grid[row][col] == "1"
+                    and (row, col) not in visited
+                ):
+                    visited.add((row, col))
+                    dfs(row, col)
+
+        islandCount = 0
+
+        for row in range(rows):
+            for col in range(cols):
+                if grid[row][col] == "1" and (row, col) not in visited:
+                    islandCount += 1
+                    visited.add((row, col))
+                    dfs(row, col)
+
+        return islandCount
+```
+
+**Model the grid as connected components:**
+
+- Each `"1"` is a graph node; edges connect land cells sharing a side — up, down, left, right. Diagonals do **not** connect, and the grid does not wrap at edges (outer edges are water).
+- An island is one connected component of land. The outer scan looks for an unvisited `"1"`; each one found starts exactly one new island, then DFS/BFS consumes every connected land cell by marking it visited.
+- Do not increment `islandCount` inside `dfs`; DFS is only expanding the island already counted.
+
+**DFS details:**
+
+- `directions` holds the four neighbor offsets `(0, 1)`, `(0, -1)`, `(1, 0)`, `(-1, 0)` — one for each side.
+- For each neighbor: check bounds first, then `grid[row][col] == "1"`, then `(row, col) not in visited`.
+- Mark the cell visited **before** recursing (`visited.add(...); dfs(...)`) and mark the island's starting cell visited before calling `dfs`. If you mark after returning, cycles in the grid revisit cells, duplicate work, and may recurse forever.
+- Empty grid guard: `if len(grid) == 0: return 0` must come before `cols = len(grid[0])`.
+
+**Nuances and common mistakes:**
+
+- **Values are strings:** grid cells are `"1"` / `"0"`, not integers `1` / `0`.
+- **Bounds before indexing:** a negative row/column in Python wraps to the opposite edge (`grid[-1][...]` is the last row) instead of raising. Check `0 <= row < rows and 0 <= col < cols` **before** reading `grid[row][col]`.
+- **Visited before recursion:** forgetting to add the starting cell in the outer loop (or adding neighbors only after calling DFS) causes the start to be re-entered or silent double work.
+- **Only four directions:** diagonals create false connections; e.g. two diagonal `"1"` cells are two islands.
+- **Recursive depth on dense grids:** a full `300 × 300` all-land grid has depth up to `90,000` recursive calls, which can hit Python's recursion limit; an explicit stack/DFS or `deque` BFS avoids that. Mutating visited cells to `"0"` removes the visited set but destroys the input.
+
+**Complexity:** `O(rows * cols)` time — the outer scan touches each cell once, and each land cell is added to `visited` once and checks its four neighbors once; overlapping DFS starts are skipped by `visited`, so there is no extra full-grid pass per island. Space `O(rows * cols)` for the visited set (worst case all land) plus recursion/queue space.
+
+**Check next time:** test the two examples (`1` island and `3` islands); a single `"1"` → `1`; all `"0"` → `0`; diagonal `"1"`s only → separate islands; empty grid `[]` → `0`; verify bounds come first, cells are compared as strings, start and neighbors are marked before DFS, and `islandCount` increments only in the outer scan.
