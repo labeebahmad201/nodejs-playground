@@ -97,6 +97,53 @@ Quick observations from revision passes: the mistake, the fix, and the useful de
 - **Inverting a binary tree — swap pointers at every node and recurse:** a node's mirror is made by swapping its `left` and `right` child pointers and recursively inverting both subtrees. The base case `None` returns `None` immediately and stops control before any pointer access; a leaf naturally swaps `None` with `None` and returns unchanged. Mutate the existing nodes (`root.left, root.right = root.right, root.left`), then recurse on the new children (either preorder swap-then-recurse or postorder recurse-then-swap works), and return the original `root` — the root object does not change, only its pointers. Each node is visited once: `O(n)` time, `O(h)` recursion stack. See [Invert Binary Tree](./29-invert-binary-tree/).
 - **One tree DFS can both update a global answer and return a different value upward:** separate what the parent needs from what the answer needs. In Diameter of Binary Tree, each node updates the global maximum with the path that **turns** at that node (`left_depth + right_depth`), then returns only the height of its deeper side (`1 + max(left_depth, right_depth)`) so its parent can continue a single downward path. Returning a path that bends on both sides would not fit the parent's one-sided extension; forgetting the global update loses paths not passing through the root. The empty-subtree base case returns `0` (contributes nothing), and the answer for a single node is `0` edges. See [Diameter of Binary Tree](./30-diameter-of-binary-tree/).
 - **Avoid shared `nonlocal` state in tree DFS — return `(state_for_parent, best_so_far)` instead:** when a recursive tree function needs both a value for the parent and an aggregate answer for the subtree, return both as a pair instead of mutating an outer variable. For diameter, each call returns `(height, best_diameter_in_subtree)`: `None → (0, 0)`; `height = 1 + max(leftHeight, rightHeight)`; `best = max(leftBest, rightBest, leftHeight + rightHeight)`. The root discards the height and takes the best. This is the general tree-DP pattern: a pure function with an explicit contract, no `nonlocal`/global, same `O(n)` time and `O(h)` space (constant small tuple allocation per call). Annotate the pair as `tuple[int, int]` rather than `[int, int]`; returning a list still works at runtime but a tuple states the fixed two-value shape. See [Diameter of Binary Tree](./30-diameter-of-binary-tree/).
+- **Comparing two trees recursively — handle `None` cases in order before values:** two trees match only if both their shape and corresponding values match. Use two null guards before reading any `val`:
+
+  ```python
+  if not p and not q:          # both empty -> equal
+      return True
+
+  if not p or not q:           # only one empty -> mismatch
+      return False
+
+  return (
+      p.val == q.val
+      and self.isSameTree(p.left, q.left)
+      and self.isSameTree(p.right, q.right)
+  )
+  ```
+
+  - **Why the order matters:** the first check handles `(None, None)`. Once it falls through, both-`None` is impossible, so `not p or not q` now means **exactly one** side is `None` → structural mismatch → `False`. If the `or` check came first, two empty trees would wrongly return `False`.
+  - **Guard outcomes:**
+
+    ```text
+    p        q        result
+    None     None     True   (first check)
+    None     node     False  (second check)
+    node     None     False  (second check)
+    node     node     compare values and recurse
+    ```
+
+  - **When both nodes exist:** compare `p.val == q.val` and recurse on matching positions — `left` with `left`, `right` with `right` (not swapped). `and` short-circuits: all three must hold.
+  - **Compact equivalent:** `if p is None or q is None: return p is q` (both `None` → `True`, one `None` → `False`); the explicit pair shows the reasoning more clearly.
+  - **Cost:** `O(n)` time over corresponding nodes, `O(h)` recursion stack.
+
+  See [Same Tree](./35-same-tree/).
+- **General three-way pair template — both / exactly one / neither (XOR guard):** when an operation involves two optional (or boolean) inputs, handle the three states in this order:
+
+  ```python
+  if is_empty(a) and is_empty(b):
+      return BOTH_RESULT          # e.g. True for equality
+
+  if is_empty(a) or is_empty(b):
+      return ONE_RESULT           # exactly one empty: the both-empty case already returned
+
+  # neither is empty: run the normal logic
+  ```
+
+  - The `or` check means “exactly one” **only because** the `and` check already returned — that is the XOR pattern. A direct XOR test is `bool(a) != bool(b)` (for `None`: `(a is None) != (b is None)`), but it still needs the both-handled case ordered before any dereference.
+  - Order matters: check the both-present/both-empty state first, then the exactly-one state, and only then use `a`/`b` as real values. If the `or` check runs first, `(None, None)` is misclassified as one-sided.
+  - This pattern is general, not tree-specific: optional arguments, linked-list nodes, comparing objects, empty-string checks, etc. See [Same Tree](./35-same-tree/).
 - **Fixed-size sliding window for substring anagrams/permutations:** if a permutation of `s1` must appear as a **contiguous** substring of `s2`, the window size is forced to `len(s1)` because every permutation has exactly that many characters. Build the target frequency map, fill the first window, compare maps, then slide one step at a time: add `s2[right]`, remove `s2[right - window_size]`, compare exact equality. Any match returns `True`; only after every window fails return `False`. If the question instead meant scattered characters anywhere in `s2`, that is a whole-string frequency check, not a window — read "substring"/contiguous carefully. Time is `O(n · alphabet)` (`O(n)` for lowercase English with alphabet ≤ 26) and space `O(alphabet)`. See [Permutation in String](./33-permutation-in-string/).
 - **Delete zero-frequency keys in sliding-window maps:** when the outgoing character's count is decremented to `0`, `del windowMap[char]` immediately. Leaving a zero-count key keeps it in the map, so a length-based map equality check fails even when every real frequency matches (for example, `{'a': 1, 'c': 0}` has length 2 while `{'a': 1}` has length 1). Use `.get(char, 0)` when reading another map so lookups don't create missing keys. See [Permutation in String](./33-permutation-in-string/).
 - **Common mistake — returning early inside a search loop:** a failed window only rules out that candidate, not the remaining ones. Do not `return False` on the first mismatch; keep sliding/scanning and return `False` only after the loop exhausts all candidates. Return `True` only inside the match branch, never on a mismatch. See [Permutation in String](./33-permutation-in-string/).
@@ -1210,3 +1257,76 @@ class Solution:
 - **Squeezing logic:** at `left` and `right`, if `total < target`, every pairing of `numbers[left]` with an index `k < right` has `numbers[k] <= numbers[right]`, so its sum is also `< target`; `left` can be discarded (`left += 1`). If `total > target`, every pairing of `numbers[right]` with an index `k > left` has `numbers[k] >= numbers[left]`, so its sum is also `> target`; `right` can be discarded (`right -= 1`). Each move permanently removes one candidate index.
 - **Loop condition and return indices:** use `while left < right`, not `<=`, because the same element cannot be used twice (`left == right` would pair an element with itself). The array is 0-indexed in Python but output is **1-based**, hence `[left + 1, right + 1]`. The final `return []` is a defensive fallback; the problem guarantees a solution.
 - **Complexity and edge cases:** `O(n)` time — each pointer moves inward and the window shrinks by one per iteration, at most `n - 1` iterations — and `O(1)` extra space. Duplicates are fine (`[3, 3]`, `6` → `[1, 2]`); negatives work (`[-1, 0]`, `-1` → `[1, 2]`). Test `[2, 7, 11, 15]`, `9` → `[1, 2]`; `[2, 3, 4]`, `6` → `[1, 3]`; `[-1, 0]`, `-1` → `[1, 2]`; and verify the `left < right` guard and 1-based conversion.
+
+## LeetCode 100: Same Tree
+
+Problem: [Same Tree](./35-same-tree/)
+
+```python
+class Solution:
+    def isSameTree(self, p: TreeNode | None, q: TreeNode | None) -> bool:
+        if not p and not q:
+            return True
+
+        if not p or not q:
+            return False
+
+        return (
+            p.val == q.val
+            and self.isSameTree(p.left, q.left)
+            and self.isSameTree(p.right, q.right)
+        )
+```
+
+**What “same” means:** same shape **and** same value at every corresponding position. It is structural equality, not `p is q` (object identity). Matching values alone are not enough if one tree has a child where the other has `None`.
+
+**Step 1 — handle `None` with two ordered guards:**
+
+```python
+if not p and not q:      # both empty -> equal
+    return True
+
+if not p or not q:       # only one empty -> not equal
+    return False
+```
+
+```text
+p       q        outcome
+None    None     True    (first guard)
+None    node     False   (second guard)
+node    None     False   (second guard)
+node    node     continue to value comparison
+```
+
+- **Why the order matters:** the first guard handles both-`None` and returns. Once execution passes it, both-`None` is impossible, so `not p or not q` means **exactly one** side is `None` → structural mismatch → `False`.
+- **If the order is reversed:** putting the `or` guard first would reject two empty trees (`False`) instead of returning `True`. Both guards must also run before `p.val`/`q.val`, or one side may be dereferenced.
+- **Compact equivalent:** `if p is None or q is None: return p is q` — both `None` gives `True`, one `None` gives `False`. The explicit pair makes the reasoning clearer.
+
+**Step 2 — both nodes exist, compare and recurse:**
+
+```python
+return (
+    p.val == q.val
+    and self.isSameTree(p.left, q.left)
+    and self.isSameTree(p.right, q.right)
+)
+```
+
+- `and` short-circuits: return `True` only if the values match **and** the left subtrees match **and** the right subtrees match.
+- Pair matching positions: `left` with `left`, `right` with `right`. Comparing left with right checks mirror symmetry, not sameness.
+
+**Where the recursion comes from:** first write what “same” means for one pair of nodes — compare their values. Then notice the exact same comparison must be repeated for `(p.left, q.left)` and `(p.right, q.right)`. That repetition is the signal to call the function recursively on smaller subproblems instead of duplicating the comparison code by hand. The `None` guards are the base cases that stop the recursion; the recursive calls handle arbitrary depth.
+
+**Cost:** `O(n)` time over corresponding nodes (each pair checked once); `O(h)` recursion stack for tree height; no extra structures.
+
+**Check next time:**
+
+```text
+(None, None)                    -> True
+(None, node) / (node, None)     -> False
+[1, 2, 3] vs [1, 2, 3]         -> True
+[1, 2, 1] vs [1, 1, 2]         -> False   (same shape, values swapped)
+[1, 2]    vs [1, None, 2]      -> False   (same values, different shape)
+[1, 2, 3] vs [1, 3, 2]         -> False   (left/right shapes swapped)
+single node, same/different value -> True / False
+```
