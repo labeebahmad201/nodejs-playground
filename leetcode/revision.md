@@ -83,6 +83,18 @@ Quick observations from revision passes: the mistake, the fix, and the useful de
   - Assumes every key present has a positive count; in sliding-window maps, delete keys whose count drops to `0` so this assumption and the length check stay valid. See [Permutation in String](./33-permutation-in-string/).
 - **Question whether an optimization genuinely reduces work:** `isMapEqual` relies on the caller deleting zero-count keys, then does one length check and one pass. Making the helper self-contained by scrubbing zero entries from both maps would loop over `m1` and `m2` to delete them, then loop again to compare — three passes for something the caller can maintain in `O(1)` when a count reaches zero; checking keys on both maps separately is likewise a second pass. The hidden precondition is the trade-off: keeping the invariant where the map changes is cheaper than defensive cleanup passes, while a self-contained helper is safer if callers cannot be trusted. Count the passes and name the invariant before adding “safety” code — sometimes an extra optimization/guard only adds complexity and work. See [Permutation in String](./33-permutation-in-string/).
 - **Top-k selection — a size-k heap avoids sorting everything:** when only the k largest/smallest are needed, sorting all n candidates does `O(n log n)` work to position elements that will be discarded. Maintain a heap of size k instead: push each candidate, and if size exceeds k pop the root. For "k most frequent" use a **min-heap** keyed by frequency so the root is the least frequent candidate and is the one evicted; a max-heap exposes the best candidate, not the worst. Heap operations cost `O(log k)`, giving `O(n + u log k)` total (`u` unique candidates) and `O(k)` heap space beyond the frequency map. See [Top K Frequent Elements](./24-top-k-frequent-elements/).
+- **“kth largest in sorted order” vs “kth largest distinct” — read the wording before deduplicating:**
+  - **Sorted order:** keep duplicates; every occurrence occupies its own position. `sorted(nums)[-k]`.
+  - **Distinct:** remove duplicates first, then take the kth largest of the unique values.
+  - Example `nums = [3, 3, 2, 1]`, `k = 2`:
+
+    ```text
+    sorted order:  [3, 3, 2, 1]  -> 2nd largest = 3
+    distinct:      [3, 2, 1]     -> 2nd largest = 2
+    ```
+
+  - Only convert `nums` to a `set` if the problem explicitly says **distinct**; otherwise deduplicating silently changes the rank of every element after a duplicate.
+  - For a size-`k` min-heap, push every element in `nums` (including duplicates); the root is the kth largest in sorted order. See [Kth Largest Element in an Array](./38-kth-largest-element-in-an-array/).
 - **Aggregate duplicates into unique keys before top-k selection:** the heap should receive one entry per distinct candidate with its aggregate weight, not one entry per raw occurrence. Iterating the original array pushes duplicates of the same key, which can fill the k slots and crowd out other valid answers — e.g. `[1,1,1,2,2,3]` with `k=2` would push `1` three times and could return `[1,1]` instead of `[1,2]`. Build the frequency map first, then iterate its items. See [Top K Frequent Elements](./24-top-k-frequent-elements/).
 - **Return the heap payload, not the heap tuple:** heap entries are tuples like `(priority, item)`. Returning the heap directly (`[x for x in heap]`) yields tuples; unpack the payload: `[item for priority, item in heap]` (or `heappop(heap)[1]`). Check the container's element shape before returning. See [Top K Frequent Elements](./24-top-k-frequent-elements/).
 - **Product except self = left product × right product, with no division:** the product of everything except index `i` splits into the product of all elements before `i` times the product of all elements after `i`. Compute both sides with running products in two passes. The empty product at the boundaries is `1`, the multiplicative identity; initializing running products to `0` would zero every result. This automatically handles zeros, where division fails (`[0, 1, 2]` → `[2, 0, 0]`). Time is `O(n)`, and storing one side in the output array then folding the other side into it during the second pass uses `O(1)` extra space beyond the required output. See [Product of Array Except Self](./25-product-of-array-except-self/).
@@ -1440,3 +1452,31 @@ all unique -> len(s)
 ```
 
 Verify `longest` updates after shrinking, `right` advances each iteration, `left` only moves forward, and the inner loop performs at most `n` removals total.
+
+## LeetCode 215: Kth Largest Element in an Array
+
+Problem: [Kth Largest Element in an Array](./38-kth-largest-element-in-an-array/)
+
+```python
+import heapq
+
+
+class Solution:
+    def findKthLargest(self, nums: list[int], k: int) -> int:
+        minheap = []
+
+        for num in nums:
+            heapq.heappush(minheap, num)
+            if len(minheap) > k:
+                heapq.heappop(minheap)
+
+        return minheap[0] if minheap else -1
+```
+
+- **Approach — bounded min-heap of size `k`:** sorting gives the kth largest at `sorted(nums)[-k]` in `O(n log n)`, but orders everything. Keep only the `k` best candidates: push each number; whenever the heap exceeds `k`, pop its smallest element. The heap ends with the `k` largest values, and its root is the smallest of those — the kth largest. Use a **min-heap** even though we want the largest, because the value we must evict is the smallest; a max-heap exposes the largest and would remove the wrong end.
+- **Mistake — using `set(nums)` conflates kth largest with kth largest distinct:** the statement says kth largest in **sorted order**, not kth largest distinct. Duplicates occupy separate sorted positions. For `[3, 3, 2, 1]`, `k = 2`: sorted order `[3, 3, 2, 1]` gives `3`, while deduplicating to `[3, 2, 1]` gives `2`. Iterate over `nums` directly so duplicates take their own heap slots; only deduplicate if the problem explicitly asks for distinct elements.
+- **Common mistake — returning `minheap[-1]` instead of `minheap[0]`:** the min-heap root (the kth largest) is index `0`; index `-1` is just some last internal slot and has no rank meaning. Return `minheap[0]`.
+- **Common mistake — confusing heap direction / eviction:** for the k largest keep a min-heap and pop the minimum when size exceeds `k`; for k smallest keep a max-heap. The `if len(minheap) > k` (not `while`) is sufficient because each iteration adds one element, so size is at most `k + 1`.
+- **Empty fallback `-1`:** constraints guarantee `1 <= k <= len(nums)`, so the heap is never empty on valid input. The guard is defensive only; note `-1` can be a valid answer with negative numbers, so real production code might raise on empty instead.
+- **Complexity:** `O(n log k)` time — `n` pushes each `O(log k)` plus up to `n - k` pops each `O(log k)` — and `O(k)` space for the heap. Sorting is `O(n log n)`; quickselect averages `O(n)` time but can degrade to `O(n²)` worst case.
+- **Check next time:** `[3, 2, 1, 5, 6, 4]`, `k = 2` → `5`; `[3, 2, 3, 1, 2, 4, 5, 5, 6]`, `k = 4` → `4` (duplicates count); `[3, 3, 3]`, `k = 2` → `3`; `k = 1` → maximum; `k = n` → minimum; negative values; and verify the set was not used, the root is `minheap[0]`, and `len > k` pops exactly one.
