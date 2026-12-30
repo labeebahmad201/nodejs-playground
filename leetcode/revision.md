@@ -129,6 +129,21 @@ Quick observations from revision passes: the mistake, the fix, and the useful de
   - **Cost:** `O(n)` time over corresponding nodes, `O(h)` recursion stack.
 
   See [Same Tree](./35-same-tree/).
+- **General three-way pair template — both / exactly one / neither (XOR guard):** when an operation involves two optional (or boolean) inputs, handle the three states in this order:
+
+  ```python
+  if is_empty(a) and is_empty(b):
+      return BOTH_RESULT          # e.g. True for equality
+
+  if is_empty(a) or is_empty(b):
+      return ONE_RESULT           # exactly one empty: the both-empty case already returned
+
+  # neither is empty: run the normal logic
+  ```
+
+  - The `or` check means “exactly one” **only because** the `and` check already returned — that is the XOR pattern. A direct XOR test is `bool(a) != bool(b)` (for `None`: `(a is None) != (b is None)`), but it still needs the both-handled case ordered before any dereference.
+  - Order matters: check the both-present/both-empty state first, then the exactly-one state, and only then use `a`/`b` as real values. If the `or` check runs first, `(None, None)` is misclassified as one-sided.
+  - This pattern is general, not tree-specific: optional arguments, linked-list nodes, comparing objects, empty-string checks, etc. See [Same Tree](./35-same-tree/).
 - **Fixed-size sliding window for substring anagrams/permutations:** if a permutation of `s1` must appear as a **contiguous** substring of `s2`, the window size is forced to `len(s1)` because every permutation has exactly that many characters. Build the target frequency map, fill the first window, compare maps, then slide one step at a time: add `s2[right]`, remove `s2[right - window_size]`, compare exact equality. Any match returns `True`; only after every window fails return `False`. If the question instead meant scattered characters anywhere in `s2`, that is a whole-string frequency check, not a window — read "substring"/contiguous carefully. Time is `O(n · alphabet)` (`O(n)` for lowercase English with alphabet ≤ 26) and space `O(alphabet)`. See [Permutation in String](./33-permutation-in-string/).
 - **Delete zero-frequency keys in sliding-window maps:** when the outgoing character's count is decremented to `0`, `del windowMap[char]` immediately. Leaving a zero-count key keeps it in the map, so a length-based map equality check fails even when every real frequency matches (for example, `{'a': 1, 'c': 0}` has length 2 while `{'a': 1}` has length 1). Use `.get(char, 0)` when reading another map so lookups don't create missing keys. See [Permutation in String](./33-permutation-in-string/).
 - **Common mistake — returning early inside a search loop:** a failed window only rules out that candidate, not the remaining ones. Do not `return False` on the first mismatch; keep sliding/scanning and return `False` only after the loop exhausts all candidates. Return `True` only inside the match branch, never on a mismatch. See [Permutation in String](./33-permutation-in-string/).
@@ -1299,6 +1314,8 @@ return (
 
 - `and` short-circuits: return `True` only if the values match **and** the left subtrees match **and** the right subtrees match.
 - Pair matching positions: `left` with `left`, `right` with `right`. Comparing left with right checks mirror symmetry, not sameness.
+
+**Where the recursion comes from:** first write what “same” means for one pair of nodes — compare their values. Then notice the exact same comparison must be repeated for `(p.left, q.left)` and `(p.right, q.right)`. That repetition is the signal to call the function recursively on smaller subproblems instead of duplicating the comparison code by hand. The `None` guards are the base cases that stop the recursion; the recursive calls handle arbitrary depth.
 
 **Cost:** `O(n)` time over corresponding nodes (each pair checked once); `O(h)` recursion stack for tree height; no extra structures.
 
