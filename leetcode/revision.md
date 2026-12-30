@@ -279,6 +279,13 @@ Quick observations from revision passes: the mistake, the fix, and the useful de
   - **Mark visited when discovered**, before the recursive call/enqueue — not when finished. This prevents cycles/duplicate visits and stops the same island being counted again.
   - Never increment the count inside the flood fill; the outer scan starts it exactly once per component.
   - Complexity is `O(rows * cols)`: every cell is scanned once and each land cell's four neighbors are checked once because visited blocks repeats. Space `O(rows * cols)` for the visited set plus recursion/queue; mutating the grid (`"1" → "0"`) avoids the set but destroys input. Empty grid must return before `grid[0]`. See [Number of Islands](./39-number-of-islands/).
+- **Max profit with one buy/sell — track running minimum buy and best profit separately:**
+  - Brute force tries every buy with every later sell: `O(n²)`.
+  - One-pass: initialize `buy = prices[0]`, `profit = 0`; for each later price `p`:
+    1. Compute `p - buy` using the cheapest earlier day found so far, and update `profit = max(profit, p - buy)`.
+    2. If `p < buy`, set `buy = p` for **future** days.
+  - Why: for any selling day, the cheapest earlier buy maximizes its profit; a new lower price dominates older buys for all future sales. Keep `profit` separate — a cheaper buy does not erase an earlier profitable trade (e.g. `[2, 6, 1]` still returns `4`).
+  - Compute profit **before** updating `buy` so the buy day is before the sell day. `profit` starts at `0` (not `-inf`) because losing trades are simply ignored; if prices only fall, answer is `0`. `O(n)` time, `O(1)` space. See [Best Time to Buy and Sell Stock](./43-best-time-to-buy-and-sell-stock/).
 
 ## LeetCode 20: Valid Parentheses
 
@@ -1842,3 +1849,44 @@ class Solution:
 **Complexity:** `O(rows * cols)` time — the outer scan touches each cell once, and each land cell is added to `visited` once and checks its four neighbors once; overlapping DFS starts are skipped by `visited`, so there is no extra full-grid pass per island. Space `O(rows * cols)` for the visited set (worst case all land) plus recursion/queue space.
 
 **Check next time:** test the two examples (`1` island and `3` islands); a single `"1"` → `1`; all `"0"` → `0`; diagonal `"1"`s only → separate islands; empty grid `[]` → `0`; verify bounds come first, cells are compared as strings, start and neighbors are marked before DFS, and `islandCount` increments only in the outer scan.
+
+## LeetCode 121: Best Time to Buy and Sell Stock
+
+Problem: [Best Time to Buy and Sell Stock](./43-best-time-to-buy-and-sell-stock/)
+
+```python
+class Solution:
+    def maxProfit(self, prices: list[int]) -> int:
+        buy = prices[0]
+        profit = 0
+
+        for i in range(1, len(prices)):
+            profit = max(prices[i] - buy, profit)
+
+            if prices[i] < buy:
+                buy = prices[i]
+
+        return profit
+```
+
+**One-pass idea:**
+
+- At each day, the best earlier buy is the **minimum price seen so far**.
+- Compute profit using that running minimum: `prices[i] - buy`.
+- Keep the best `profit` seen anywhere; then if today's price is lower than `buy`, update `buy = prices[i]` for future days.
+
+**Why both operations are needed:**
+
+- A cheaper price dominates every previous higher buy for all **future** sells.
+- But a cheap price does not erase a profitable trade that already existed before it: `[2, 6, 1]` records `6 - 2 = 4`, then `buy` becomes `1` with no later sale — the answer stays `4`.
+- Compute profit **before** updating `buy`; profit for day `i` must use an earlier day as buy, never the same day.
+
+**Sentinel and boundary details:**
+
+- `profit = 0` is the right sentinel: a negative trade is ignored, and if prices only decrease the answer is `0`.
+- Start `i` at `1` since `prices[0]` is the initial `buy`; `i = 0` would only contribute `0 - buy` (usually negative, but unnecessary).
+- Updating `buy` before or after computing profit does not change maximum if `profit` starts `0` (same-day trade gives `0`), but computing profit first keeps the buy-before-sell contract explicit.
+
+**Complexity:** brute force checks all buy/sell pairs in `O(n²)` time. This scan is `O(n)` time and `O(1)` extra space.
+
+**Check next time:** test `[7, 1, 5, 3, 6, 4]` → `5`; `[7, 6, 4, 3, 1]` → `0`; `[2, 6, 1]` → `4` (do not reset profit); `[1, 2]` → `1`; `[2, 1]` → `0`; single price → `0`; negative values in a test case; verify the profit calculation happens before the cheaper-buy update and `profit` is initialized to `0`.
