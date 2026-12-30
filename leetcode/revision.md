@@ -1263,8 +1263,53 @@ class Solution:
         )
 ```
 
-- **Meaning of same:** two trees are equal only when they have the same shape **and** matching values at every corresponding position — structural equality, not object identity (`p is q`). Values alone are insufficient if one tree has a child where the other does not.
-- **Null checks are an ordered guard pair (XOR-like):** `if not p and not q: return True` catches both empty trees and returns immediately. If control passes that line, at least one side is non-`None`; then `if not p or not q: return False` can only be true when **exactly one** side is `None` — a structural mismatch. When both nodes exist, both checks are false and execution falls through to compare values and recurse. Order matters: putting the `or` check first would make two empty trees return `False`; omitting the `and` check would do the same; doing either check after `p.val` risks dereferencing `None`.
-- **Recursive comparison:** with both nodes present, require `p.val == q.val` **and** `isSameTree(p.left, q.left)` **and** `isSameTree(p.right, q.right)`. `and` short-circuits on the first `False`. Compare matching positions (left with left, right with right); comparing left with right checks mirror symmetry, not sameness. A compact equivalent of the two null guards is `if p is None or q is None: return p is q` (both `None` → `True`, one `None` → `False`), though the explicit pair shows the reasoning.
-- **Complexity:** each call compares one pair of nodes and recurses into both child pairs only while values match, so worst-case time is `O(n)` for corresponding nodes; recursion stack is `O(h)` for tree height. No extra data structures are allocated.
-- **Check next time:** test `(None, None)` → `True`; `(None, node)` / `(node, None)` → `False`; single nodes with equal/different values; `[1, 2, 3]` vs `[1, 2, 3]` → `True`; `[1, 2]` vs `[1, null, 2]` → `False` (same values, different shape); `[1, 2, 1]` vs `[1, 1, 2]` → `False`; and a mirror pair where left/right are swapped → `False`. Verify the both-null check runs before the one-null check and both subtrees are compared.
+**What “same” means:** same shape **and** same value at every corresponding position. It is structural equality, not `p is q` (object identity). Matching values alone are not enough if one tree has a child where the other has `None`.
+
+**Step 1 — handle `None` with two ordered guards:**
+
+```python
+if not p and not q:      # both empty -> equal
+    return True
+
+if not p or not q:       # only one empty -> not equal
+    return False
+```
+
+```text
+p       q        outcome
+None    None     True    (first guard)
+None    node     False   (second guard)
+node    None     False   (second guard)
+node    node     continue to value comparison
+```
+
+- **Why the order matters:** the first guard handles both-`None` and returns. Once execution passes it, both-`None` is impossible, so `not p or not q` means **exactly one** side is `None` → structural mismatch → `False`.
+- **If the order is reversed:** putting the `or` guard first would reject two empty trees (`False`) instead of returning `True`. Both guards must also run before `p.val`/`q.val`, or one side may be dereferenced.
+- **Compact equivalent:** `if p is None or q is None: return p is q` — both `None` gives `True`, one `None` gives `False`. The explicit pair makes the reasoning clearer.
+
+**Step 2 — both nodes exist, compare and recurse:**
+
+```python
+return (
+    p.val == q.val
+    and self.isSameTree(p.left, q.left)
+    and self.isSameTree(p.right, q.right)
+)
+```
+
+- `and` short-circuits: return `True` only if the values match **and** the left subtrees match **and** the right subtrees match.
+- Pair matching positions: `left` with `left`, `right` with `right`. Comparing left with right checks mirror symmetry, not sameness.
+
+**Cost:** `O(n)` time over corresponding nodes (each pair checked once); `O(h)` recursion stack for tree height; no extra structures.
+
+**Check next time:**
+
+```text
+(None, None)                    -> True
+(None, node) / (node, None)     -> False
+[1, 2, 3] vs [1, 2, 3]         -> True
+[1, 2, 1] vs [1, 1, 2]         -> False   (same shape, values swapped)
+[1, 2]    vs [1, None, 2]      -> False   (same values, different shape)
+[1, 2, 3] vs [1, 3, 2]         -> False   (left/right shapes swapped)
+single node, same/different value -> True / False
+```
