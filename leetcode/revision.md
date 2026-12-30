@@ -258,6 +258,12 @@ Quick observations from revision passes: the mistake, the fix, and the useful de
 
   - Sliding window: the inner `while` does **not** restart from `0` for each `right`; `left` only moves forward and never resets. Across all outer iterations the inner loop runs at most `n` times total.
   - Total work = `n` outer steps + at most `n` inner steps = `O(n)`. Count each pointer's **total movement over the whole run**, not its maximum per outer iteration.
+- **Sliding window with a replacement budget — valid iff `window_size - mostFreq <= k`:**
+  - For a window of length `L`, keeping the most frequent character (count `f`) and replacing every other character costs `L - f` replacements.
+  - The **most frequent character is the cheapest target**: any less frequent target requires more replacements. Feasible means `L - mostFreq <= k` — equality is allowed because the budget is “at most `k`”.
+  - Expand `right`, add its count, and update `mostFreq = max(mostFreq, freqMap[s[right]])`. While `window_size - mostFreq > k`, decrement `freqMap[s[left]]` and advance `left`. Track the longest feasible window.
+  - **Why `mostFreq` is not lowered during shrinking:** removing characters only decreases counts, so it cannot create a new larger maximum. `mostFreq` is a **historical maximum**, not necessarily the current window’s exact max. Stale high values are safe for maximizing length: a window that slips through using stale `mostFreq` cannot be longer than an earlier valid window already achieved. (If exact validation of every window is required, recompute `max(freqMap.values())` — 26 keys for uppercase English is still `O(26n) = O(n)`, just an extra constant factor.)
+  - Each character enters once and leaves at most once: `O(n)` time and `O(alphabet)` space (effectively `O(1)` for uppercase letters). See [Longest Repeating Character Replacement](./32-longest-repeating-character-replacement/).
 
 ## LeetCode 20: Valid Parentheses
 
@@ -1632,3 +1638,66 @@ class MedianFinder:
 **Complexity:** each `addNum` does a constant number of `O(log n)` heap pushes/pops → `O(log n)`; each `findMedian` is `O(1)` root access; total space `O(n)`. This beats re-sorting the stream on every query (`O(n log n)` per median) and supports streaming input.
 
 **Check next time:** test adding `[1, 2]` → medians `1`, `1.5`; then `3` → `2`; duplicates and negative values; verify the ordering and size invariants after every insertion, `addNum` returns `None`, and all signs on `maxHeap` operations are present.
+
+## LeetCode 424: Longest Repeating Character Replacement
+
+Problem: [Longest Repeating Character Replacement](./32-longest-repeating-character-replacement/)
+
+```python
+from collections import defaultdict
+
+
+class Solution:
+    def characterReplacement(self, s: str, k: int) -> int:
+        mostFreq = 0
+        n = len(s)
+        left = right = 0
+        freqMap = defaultdict(int)
+        longest = 0
+
+        while right < n:
+            freqMap[s[right]] += 1
+            mostFreq = max(mostFreq, freqMap[s[right]])
+
+            size = right - left + 1
+            if size - mostFreq <= k:
+                longest = max(longest, size)
+
+            while right - left + 1 - mostFreq > k:
+                freqMap[s[left]] -= 1
+                # mostFreq = max(mostFreq, freqMap[s[left]])  # no effect: reduced count <= old max
+                left += 1
+
+            right += 1
+
+        return longest
+```
+
+**Core budget idea:**
+
+- For a window of length `L`, keep its most frequent character (`f` copies) and replace every other character with it.
+- Minimum replacements needed = `L - f = window_size - mostFreq`.
+- Window is feasible iff `window_size - mostFreq <= k` — equality is allowed because we can perform **at most** `k` operations.
+- The most frequent character is always the cheapest target: targeting a less frequent character only increases `L - f`. Example `AAABB`, `k = 2`: keep 3 A's, replace 2 B's → `AAAAA`, length 5.
+
+**Sliding window steps:**
+
+1. Expand: add `s[right]` to `freqMap`.
+2. Update `mostFreq = max(mostFreq, freqMap[s[right]])`.
+3. Compute `size = right - left + 1`; if `size - mostFreq <= k`, record `longest = max(longest, size)`.
+4. While `right - left + 1 - mostFreq > k`, decrement `freqMap[s[left]]` and advance `left`.
+5. Advance `right += 1`; return `longest` (initialized to `0`).
+
+**Why `mostFreq` is not reduced when shrinking — the subtle part:**
+
+- On expansion, only `s[right]`'s count changed; no other character can become the new maximum, so checking its count is enough.
+- On shrinking, counts only decrease; lowering a frequency can never create a larger maximum. Writing `mostFreq = max(mostFreq, freqMap[s[left]])` inside the shrink loop is a no-op — the reduced count cannot beat the stored maximum.
+- `mostFreq` becomes a **historical maximum**, not necessarily the exact maximum of the current window. That is still safe for the answer: if stale `mostFreq` lets a window pass `size - mostFreq <= k`, that window's length cannot exceed an earlier valid window's length that achieved that `mostFreq`.
+  - Example `s = "AAB"`, `k = 0`: after `"AA"`, `mostFreq = 2`, `longest = 2`. Adding `B` gives `"AAB"` (`3 - 2 = 1 > 0`), remove left `A` → `"AB"` (`2 - 2 = 0` passes, but `"AB"` isn't truly valid). Its length `2` was already achieved by valid `"AA"`, so `longest` is not overestimated.
+  - If every window must be strictly valid, recompute `max(freqMap.values())` when shrinking; scanning 26 uppercase keys is `O(26 * n) = O(n)` with an extra constant, while historical `mostFreq` avoids that scan.
+
+**Why it is `O(n)`:** `right` visits each index once and `left` only moves forward, at most `n` steps total; each step does `O(1)` map work. Space is `O(alphabet)` — effectively `O(1)` for 26 uppercase English letters. Brute force generates all substrings and recounts frequencies, `O(n²)`.
+
+**Common mistakes:** using `< k` instead of `<= k` (equality is feasible); spending budget on the most frequent character instead of replacing the outliers; forgetting to update `mostFreq` when `s[right]` enters; trying to lower `mostFreq` on shrink (or recomputing it unnecessarily for the historical-max approach); forgetting `right += 1`; forgetting `left += 1` while shrinking; and not tracking the maximum length.
+
+**Check next time:** test `"ABAB"`, `k = 2` → `4`; `"AABABBA"`, `k = 1` → `4`; `"AAAB"`, `k = 1` → `4` (replace one outlier); `"ABCD"`, `k = 0` → `1`; all one character → `len(s)`; single character; and verify the `<= k` boundary, the historical `mostFreq` behavior, and both pointer increments.
