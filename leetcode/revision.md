@@ -264,6 +264,14 @@ Quick observations from revision passes: the mistake, the fix, and the useful de
   - Expand `right`, add its count, and update `mostFreq = max(mostFreq, freqMap[s[right]])`. While `window_size - mostFreq > k`, decrement `freqMap[s[left]]` and advance `left`. Track the longest feasible window.
   - **Why `mostFreq` is not lowered during shrinking:** removing characters only decreases counts, so it cannot create a new larger maximum. `mostFreq` is a **historical maximum**, not necessarily the current window’s exact max. Stale high values are safe for maximizing length: a window that slips through using stale `mostFreq` cannot be longer than an earlier valid window already achieved. (If exact validation of every window is required, recompute `max(freqMap.values())` — 26 keys for uppercase English is still `O(26n) = O(n)`, just an extra constant factor.)
   - Each character enters once and leaves at most once: `O(n)` time and `O(alphabet)` space (effectively `O(1)` for uppercase letters). See [Longest Repeating Character Replacement](./32-longest-repeating-character-replacement/).
+- **BFS level-order traversal — snapshot the queue size before adding children:**
+  - Use a `collections.deque`: `popleft()` removes from the front in `O(1)`; `append()` adds children to the back. (A Python `list.pop(0)` is `O(n)`.)
+  - At the start of each level, record `level_size = len(queue)` **before** pushing any children. Process exactly that many nodes for the current level; newly appended children belong to the next level.
+  - For each popped node: record `node.val` (not the node object), then append `node.left` / `node.right` only when they exist. After the loop, append the level list to the answer.
+  - Guard `root is None` with `return []`.
+  - Why snapshot: children join the same queue immediately; reading `len(queue)` dynamically inside the loop would mix levels. Time `O(n)` (each node enqueued/dequeued once); queue space `O(w)` where `w` is maximum tree width (worst case `O(n)`, small for skewed trees).
+
+  See [Binary Tree Level Order Traversal](https://leetcode.com/problems/binary-tree-level-order-traversal/).
 
 ## LeetCode 20: Valid Parentheses
 
@@ -1701,3 +1709,60 @@ class Solution:
 **Common mistakes:** using `< k` instead of `<= k` (equality is feasible); spending budget on the most frequent character instead of replacing the outliers; forgetting to update `mostFreq` when `s[right]` enters; trying to lower `mostFreq` on shrink (or recomputing it unnecessarily for the historical-max approach); forgetting `right += 1`; forgetting `left += 1` while shrinking; and not tracking the maximum length.
 
 **Check next time:** test `"ABAB"`, `k = 2` → `4`; `"AABABBA"`, `k = 1` → `4`; `"AAAB"`, `k = 1` → `4` (replace one outlier); `"ABCD"`, `k = 0` → `1`; all one character → `len(s)`; single character; and verify the `<= k` boundary, the historical `mostFreq` behavior, and both pointer increments.
+
+## LeetCode 102: Binary Tree Level Order Traversal
+
+Problem: [Binary Tree Level Order Traversal](https://leetcode.com/problems/binary-tree-level-order-traversal/)
+
+```python
+import collections
+
+
+class Solution:
+    def levelOrder(self, root: TreeNode | None) -> list[list[int]]:
+        if not root:
+            return []
+
+        q = collections.deque()
+        q.append(root)
+        ans = []
+
+        while q:
+            level = []
+            levelNodesCount = len(q)
+
+            for i in range(levelNodesCount):
+                node = q.popleft()
+                level.append(node.val)
+
+                if node.left:
+                    q.append(node.left)
+                if node.right:
+                    q.append(node.right)
+
+            ans.append(level)
+
+        return ans
+```
+
+**BFS/level grouping:**
+
+- Queue starts with `root`; BFS visits nodes level by level.
+- At the start of each level, record `levelNodesCount = len(q)` **before** pushing children. Process exactly that many nodes in the `for` loop — those are the current level.
+- As each node is popped, record its value in `level` and append its existing children to the back of the queue. Those children are not read until the next `while` iteration.
+- After finishing the level, `ans.append(level)` and continue until the queue is empty.
+
+**Why snapshot the queue size:** once you push children while processing the current level, the queue mixes current-level siblings and next-level children. The pre-recorded count tells you where the current level ends; calling `len(q)` dynamically inside the loop would swallow the next level.
+
+**Nuances and common mistakes:**
+
+- **Append `node.val`, not `node`:** return type is `list[list[int]]`; `level.append(node)` stores a `TreeNode` object, not its integer value.
+- **Deque methods:** `q.append(...)` adds to the back; `q.popleft()` removes from the front. There is no `nq` method — import `collections` / `deque`, use `append` and `popleft`.
+- **Empty tree:** if `root` is `None`, return `[]` immediately — do not enqueue `None`.
+- **Missing child guard:** only append `node.left` / `node.right` when truthy; appending `None` crashes when popped.
+- **Forgetting `ans.append(level)`** loses the built level; forgetting `return ans` loses everything.
+- **Using `len(q)` after pushing children** or hardcoding powers of two mixes or skips levels.
+
+**Complexity:** `O(n)` time — each node is enqueued and dequeued exactly once. Extra queue space is `O(w)` where `w` is the maximum number of nodes at any level (tree width); `w` is `O(n)` worst case (balanced/full tree), while a skewed tree keeps queue size small. Output takes `O(n)` space.
+
+**Check next time:** test `root = None` → `[]`; single node → `[[1]]`; `[3, 9, 20, null, null, 15, 7]` → `[[3], [9, 20], [15, 7]]`; a skewed left/right chain; verify `node.val` is appended, `append`/`popleft` are used, the queue length is captured before processing, and a level is appended once per level.
