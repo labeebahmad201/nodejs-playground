@@ -286,31 +286,13 @@ Quick observations from revision passes: the mistake, the fix, and the useful de
     2. If `p < buy`, set `buy = p` for **future** days.
   - Why: for any selling day, the cheapest earlier buy maximizes its profit; a new lower price dominates older buys for all future sales. Keep `profit` separate — a cheaper buy does not erase an earlier profitable trade (e.g. `[2, 6, 1]` still returns `4`).
   - Compute profit **before** updating `buy` so the buy day is before the sell day. `profit` starts at `0` (not `-inf`) because losing trades are simply ignored; if prices only fall, answer is `0`. `O(n)` time, `O(1)` space. See [Best Time to Buy and Sell Stock](./43-best-time-to-buy-and-sell-stock/).
-- **LRU cache — hash map for lookup + doubly linked list for recency (`O(1)` get/put):**
-
-  ```text
-  map:   key ──► Node(key, value)                     O(1) find/update
-
-  list:  lru ── least recent ── ... ── most recent ── mru
-         head    evict lru.next            insert before mru.prev    tail
-  ```
-
-  | Structure | Role | Why the alternative fails |
-  | --- | --- | --- |
-  | Hash map `key → Node` | `O(1)` lookup/update by key | A list alone searches `O(n)` |
-  | Doubly linked list | `O(1)` move/evict by recency | Singly list needs predecessor `O(n)`; array shifts `O(n)`; map alone has no order |
-  | Node stores `key` | Eviction can `del map[node.key]` | Value-only node loses its map key |
-
-  | Operation | Steps | Cost |
-  | --- | --- | --- |
-  | `get` hit | unlink node → append at MRU end → return value | `O(1)` |
-  | `get` miss | return `-1` | `O(1)` |
-  | `put` existing | unlink → update value → append at MRU end | `O(1)` |
-  | `put` new | add node to map → append MRU → if `len(map) > capacity`, evict `lru.next` and delete its key from map | `O(1)` |
-
-  - **Sentinels:** dummy `lru` and `mru` bracket the list; real LRU = `lru.next`, MRU insertion point = `mru.prev`; sentinels avoid empty-list branches and are **not** in the map.
-  - **Pointer rule:** name the neighbors first (`prev`, `nextNode`) then rewire both directions. Remove before append when moving an existing node — if it is already MRU, appending first would make it point to itself.
-  - **General lesson — recency ordering calls for a doubly linked list:** it supports `O(1)` unlink/move/evict given a node reference; pair it with a hash map when keys must also be found in `O(1)`. Average `O(1)` per operation, `O(capacity)` space. See [LRU Cache](./40-lru-cache/).
+- **LRU cache — hash map + doubly linked list for `O(1)` get/put:**
+  - **Hash map** `key -> Node`: finds/updates any entry in average `O(1)`.
+  - **Doubly linked list** stores recency order; each node holds `key`, `value`, `next`, `prev`. Doubly linked is mandatory: removing a known node needs its predecessor in `O(1)`; singly linked would walk from head (`O(n)`), and an array/array-list shifts elements on removal (`O(n)`).
+  - **Sentinels** `lru` (head) and `mru` (tail): `lru <-> least recent <-> ... <-> most recent <-> mru`. Real LRU = `lru.next`; MRU insertion point = `mru.prev`; sentinels avoid empty-list branches and are **not** in the map.
+  - **Operations:** `get` hit → remove node, append at MRU end, return value; miss → `-1`. `put` existing key → remove, update value, append MRU. `put` new key → add node to map, append MRU; if `len(map) > capacity`, evict `lru.next` and delete its key from map (node stores key for this).
+  - **Pointer surgery:** name the surroundings first (`nextNode`, `prev`) then rewire both directions; remove before append when moving an existing node (otherwise if already MRU, `mru.prev` is the node itself and it can self-link).
+  - Average `O(1)` per `get`/`put`; space `O(capacity)`. See [LRU Cache](./40-lru-cache/).
 
 ## LeetCode 20: Valid Parentheses
 
@@ -1981,41 +1963,34 @@ class LRUCache:
             del self.map[deleted.key]
 ```
 
-**Why each structure — and why not alternatives:**
+**Why hash map + doubly linked list:**
 
-| Piece | Gives us | Alternative failure |
-| --- | --- | --- |
-| Hash map `key -> Node` | Average `O(1)` lookup/update | List alone searches `O(n)`; count map tracks frequency, not recency |
-| Doubly linked list | `O(1)` unlink/move/evict given node reference | Singly list needs predecessor walk `O(n)`; array shifts elements `O(n)` |
-| `Node.key` stored | On eviction, `del map[deleted.key]` | Value-only node has no key to remove from map |
-| Sentinels `lru` / `mru` | Empty-list insert/remove needs no null branches | Null checks everywhere |
+- **Map (`key -> Node`)** solves lookup: checking/setting a key is average `O(1)`.
+- **Doubly linked list** solves recency ordering: moving a node to most-recently-used, or evicting least-recently-used, is pointer rewiring only — `O(1)`.
+- **Singly linked list fails:** unlinking a known node needs its predecessor; without a `prev` pointer you must walk from the head, `O(n)`.
+- **Array / dynamic array fails:** removing an arbitrary element leaves a hole and shifting remaining elements is `O(n)`, breaking the `O(1)` requirement.
+- **A frequency/count map alone fails:** LRU is about when a key was last used, not how many times; it needs an ordering structure.
+- **Node stores its `key`:** when eviction removes the LRU node from the list, you need its key to delete `map[key]`.
 
-**Order and sentinels:**
+**Sentinels and order:**
 
 ```text
 lru <-> least recent <-> ... <-> most recent <-> mru
-head                                          tail
-
-real LRU = lru.next          insert MRU before mru.prev
 ```
 
-`lru` and `mru` are dummy nodes, not in `map`. Real active nodes count equals `len(self.map)`, so `len(self.map)` replaces a separate size counter.
-
-**Operations:**
-
-| Method / case | Steps | Result |
-| --- | --- | --- |
-| `get(key)` hit | remove node from list → append at MRU end → return `node.value` | recency updated, `O(1)` |
-| `get(key)` miss | return `-1` | no change |
-| `put(key, value)` existing | remove node → set `node.value = value` → append MRU | size unchanged |
-| `put(key, value)` new | create `Node(key, value)`, `map[key] = node`, append MRU → if `len(map) > capacity`, remove `lru.next` and `del map[deleted.key]` | at most one eviction needed per `put` |
+- `lru` and `mru` are dummy nodes with no map entry; real LRU is `lru.next`, real MRU is `mru.prev`.
+- Sentinels make empty-cache insertion/removal use the same pointer code as any other node, with no null-neighbor branches.
+- `get` hit: remove node, append node to MRU end, return its value. Miss: return `-1`.
+- `put` existing: remove node, update value, append to MRU end (size unchanged).
+- `put` new: create node, add to map, append to MRU end; if `len(map) > capacity`, evict `lru.next` and `del map[deleted.key]`.
+- Use `len(self.map)` instead of a separate `size` counter: number of active real nodes equals map entries; sentinels are not in the map.
 
 **Pointer surgery — name the surroundings first:**
 
-- **Remove node:** save `nextN = node.next`, `prev = node.prev`; then `prev.next = nextN`, `nextN.prev = prev`. The node is skipped from both sides.
-- **Append at MRU end:** `nextN = self.mru`, `prev = self.mru.prev`; connect outgoing `node.next = nextN`, `node.prev = prev`; connect incoming `nextN.prev = node`, `prev.next = node` (four-pointer rule: two out, two in).
-- **Remove before append when moving/updating an existing node:** if the node is already MRU (`mru.prev == node`), reading `mru.prev` before removing and then inserting would make the node link to itself.
+- For **remove**: save `nextN = node.next` and `prev = node.prev`, then `prev.next = nextN` and `nextN.prev = prev`. Both directions are rewired; no need to touch the removed node.
+- For **append at MRU**: `nextN = self.mru`, `prev = self.mru.prev`; connect `node.next = nextN`, `node.prev = prev`; then surroundings `nextN.prev = node`, `prev.next = node` (four-pointer rule: two outgoing, two incoming).
+- **Remove before append when updating/moving an existing node:** if the node is already the MRU (`mru.prev == node`) and you read `mru.prev` before removing, appending it would make it point to itself and corrupt links.
 
-**Complexity:** `get` and `put` are average `O(1)` — constant pointer updates plus average `O(1)` map operations; space `O(capacity)` for active nodes and map entries.
+**Complexity:** `get` and `put` are average `O(1)` (few pointer updates plus `O(1)` map operations); space is `O(capacity)` for nodes and map entries.
 
-**Check next time:** test capacity `1` (`put(1,1)`, `put(2,2)` evicts `1`); `get` miss → `-1`; repeated `get` moves recency; updating existing key changes value without growing size; eviction always removes `lru.next` and deletes its map key; sentinel links stay intact on first insert and last removal.
+**Check next time:** test capacity `1` (`put(1,1)`, `put(2,2)` evicts `1`); `get` miss returns `-1`; repeated `get` moves recency; updating an existing key changes value without growing size; eviction always removes `lru.next`; the MRU-end order after moves; node key deletion from map; sentinel links stay intact for the first insert and last removal.
