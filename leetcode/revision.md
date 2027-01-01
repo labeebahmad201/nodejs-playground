@@ -293,8 +293,27 @@ Quick observations from revision passes: the mistake, the fix, and the useful de
   - **Operations:** `get` hit → remove node, append at MRU end, return value; miss → `-1`. `put` existing key → remove, update value, append MRU. `put` new key → add node to map, append MRU; if `len(map) > capacity`, evict `lru.next` and delete its key from map (node stores key for this).
   - **Pointer surgery:** name the surroundings first (`nextNode`, `prev`) then rewire both directions; remove before append when moving an existing node (otherwise if already MRU, `mru.prev` is the node itself and it can self-link).
   - Average `O(1)` per `get`/`put`; space `O(capacity)`. See [LRU Cache](./40-lru-cache/).
-- **When every element must be compared with every other, check whether sorting makes conflicts adjacent:** if checking one element requires scanning all other elements, that is `O(n²)`. Sorting by the relevant key can move every possible partner next to the current element, reducing the task to one forward scan: `O(n log n)` sort plus `O(n)` scan. Merge Intervals sorts by start so overlapping intervals sit together; Car Fleet sorts by position so each car only compares with the fleet ahead. Sorting mutates the input and can lose original order/indices, and samples may look sorted even when other test cases are not, so sort unless ordering is guaranteed.
-- **Scan-ahead pattern — consume consecutive matching elements into one group:** after sorting, keep the current group at `i` and a scanner at `k = i + 1`. While the next element still satisfies the merge condition, absorb it, update the group's state, and increment `k`. Once the condition fails, no later sorted element can match either, so append the group and jump `i = k` (not `i += 1`, or the next group starts inside an already-merged interval). In Merge Intervals the sorted lower bound `merged[0] <= intervals[k][0]` is automatic, so only `intervals[k][0] <= merged[1]` needs checking; the end extends with `max(merged[1], intervals[k][1])`. Use `while`, not `if`, because extending the end can pull in more intervals. Common mistake: merging with `intervals[i][1]` of the fixed starting interval instead of `intervals[k][1]` of the interval being absorbed. See [Merge Intervals](./41-merge-intervals/).
+- **When every element must be compared with every other, check whether sorting makes conflicts adjacent.**
+
+  If checking one element requires scanning all other elements, that is `O(n²)` comparisons. Sorting by the relevant key can place every possible partner next to the current element, turning the work into one forward scan: `O(n log n)` sort plus `O(n)` scan.
+
+  **Merge Intervals:** sort by start so overlapping intervals become contiguous; one forward scan merges each group. Without sorting, each interval must be checked against intervals both before and after it.
+
+  **Car Fleet:** sort by position, then scan from the target side and compare only with the fleet ahead. Unsorted, each car would have to be compared with every other car.
+
+  **Caveat:** sorting mutates the input and can lose original indices. Skip sorting if original order/identity matters. Samples may look sorted while other test cases are not, so sort unless the input is guaranteed sorted.
+
+- **Scan-ahead pattern — consume consecutive matching elements into one group.**
+
+  Sort first so every element that can join the current group is contiguous. Let `i` be the start of the current group and `k = i + 1` the scanner.
+
+  While `k < n` and the next element still satisfies the merge condition, absorb it into the group, update the group's state, and increment `k`.
+
+  When the condition fails, no later sorted element can match either. Append the group and jump `i = k` (not `i += 1`, or the next group starts inside an already-merged interval).
+
+  **In Merge Intervals:** sorted starts make `merged[0] <= intervals[k][0]` automatic, so only `intervals[k][0] <= merged[1]` needs checking. Extend the end with `max(merged[1], intervals[k][1])`. Use `while`, not `if`, because extending the end can pull in more intervals. Common mistake: merging with `intervals[i][1]` of the fixed starting interval instead of `intervals[k][1]` of the interval being absorbed.
+
+  See [Merge Intervals](./41-merge-intervals/).
 
 ## LeetCode 20: Valid Parentheses
 
