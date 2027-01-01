@@ -343,6 +343,21 @@ Quick observations from revision passes: the mistake, the fix, and the useful de
   **Build the event list:** each interval contributes two events: `(start, +1)` and `(end, -1)`. Sort by time. For ties, process **end before start** (here `-1` sorts before `+1` using `key=lambda x: (x[0], x[1])`), because ending and starting at the same instant do not conflict. Scan events with a running `active` counter and update `peak = max(peak, active)`.
 
   **Why “minimum rooms” is the peak:** if `k` meetings overlap at an instant, at least `k` rooms are required; reusing rooms whenever an end frees one achieves exactly that peak. So minimum rooms = maximum number of simultaneously active meetings. `O(n log n)` time (sort `2n` events), `O(n)` space. See [Meeting Rooms II](./45-meeting-rooms-ii/).
+- **Reusable interval insight: sorting by start time creates chronological order.**
+
+  Sorting intervals by start makes overlap detection local instead of global. Once ordered chronologically, every interval that can overlap, merge, or conflict with the current one is adjacent or nearby rather than scattered anywhere in the input. Comparing the current interval against all others costs `O(n²)`; after an `O(n log n)` sort, a single forward scan comparing with the previous/current interval is enough.
+
+  **Why start time is the useful key:** the overlap decision depends on the next interval’s start relative to the current end. If the next start is greater than the current end, no later interval can overlap either, because all later starts are even larger. That one-way boundary is what lets you stop, close a group, or jump ahead safely.
+
+  **Same insight across interval problems:**
+
+  **Merge Intervals:** sort by start; overlapping intervals become contiguous, so extend the current merged interval while the next start is at most its end.
+
+  **Non-overlapping Intervals:** sort by start; compare each interval only with the last kept interval and keep whichever ends earlier on overlap.
+
+  **Meeting Rooms II:** sort all start/end endpoints chronologically (ends before starts on a tie) and track the peak active count with a running counter.
+
+  Always sort unless the input is explicitly guaranteed sorted; sample examples can look pre-sorted while other test cases are not.
 
 ## LeetCode 20: Valid Parentheses
 
