@@ -293,18 +293,8 @@ Quick observations from revision passes: the mistake, the fix, and the useful de
   - **Operations:** `get` hit → remove node, append at MRU end, return value; miss → `-1`. `put` existing key → remove, update value, append MRU. `put` new key → add node to map, append MRU; if `len(map) > capacity`, evict `lru.next` and delete its key from map (node stores key for this).
   - **Pointer surgery:** name the surroundings first (`nextNode`, `prev`) then rewire both directions; remove before append when moving an existing node (otherwise if already MRU, `mru.prev` is the node itself and it can self-link).
   - Average `O(1)` per `get`/`put`; space `O(capacity)`. See [LRU Cache](./40-lru-cache/).
-- **Comparing every element with every other is `O(n²)` — check whether sorting makes conflicts adjacent:**
-  - If each item must search all other items because the matching candidate can be anywhere, sorting by the relevant key can turn "compare with all" into "compare with adjacent/scan forward."
-  - **Merge Intervals:** sort by start → intervals that can merge become contiguous; one forward scan merges each group. Without sorting, each interval must be checked against intervals before and after it.
-  - **Car Fleet:** sort by position → scan from the target side and compare only with the fleet ahead; unsorted, each car would have to be compared with every other car.
-  - Cost drops from `O(n²)` comparisons to `O(n log n)` sort + `O(n)` scan. Caveat: sorting mutates input and may lose original indices; use only when order-based identity does not matter/when you can pair values with indices. Even if examples look sorted, sort unless the input is guaranteed sorted.
-- **Scan-ahead pattern — consume consecutive elements into a group:**
-  - Sort the input first so every element that can join the current group is contiguous.
-  - Start `i = 0`; take `merged = intervals[i]` as the current group and `k = i + 1` as the scanner.
-  - While `k < n` and the next element still satisfies the merge condition (`intervals[k][0] <= merged[1]` in Merge Intervals), absorb it and update state (`merged[1] = max(merged[1], intervals[k][1])`), then `k += 1`.
-  - When the condition fails, no later sorted element can join; append `merged` and jump `i = k` to the first unconsumed element (not `i += 1`, or the next group starts inside an already-merged interval).
-  - Under sorted starts, the lower bound `merged[0] <= intervals[k][0]` is automatically true; only the end boundary can fail. The `while` (not `if`) is required because merging can extend `merged[1]` and pull in more intervals.
-  - Common mistake: updating with `max(merged[1], intervals[i][1])` — `i` is the fixed group start; must use `intervals[k][1]` of the interval being scanned. Time: `O(n log n)` sort + `O(n)` scan. See [Merge Intervals](./41-merge-intervals/).
+- **When every element must be compared with every other, check whether sorting makes conflicts adjacent:** if checking one element requires scanning all other elements, that is `O(n²)`. Sorting by the relevant key can move every possible partner next to the current element, reducing the task to one forward scan: `O(n log n)` sort plus `O(n)` scan. Merge Intervals sorts by start so overlapping intervals sit together; Car Fleet sorts by position so each car only compares with the fleet ahead. Sorting mutates the input and can lose original order/indices, and samples may look sorted even when other test cases are not, so sort unless ordering is guaranteed.
+- **Scan-ahead pattern — consume consecutive matching elements into one group:** after sorting, keep the current group at `i` and a scanner at `k = i + 1`. While the next element still satisfies the merge condition, absorb it, update the group's state, and increment `k`. Once the condition fails, no later sorted element can match either, so append the group and jump `i = k` (not `i += 1`, or the next group starts inside an already-merged interval). In Merge Intervals the sorted lower bound `merged[0] <= intervals[k][0]` is automatic, so only `intervals[k][0] <= merged[1]` needs checking; the end extends with `max(merged[1], intervals[k][1])`. Use `while`, not `if`, because extending the end can pull in more intervals. Common mistake: merging with `intervals[i][1]` of the fixed starting interval instead of `intervals[k][1]` of the interval being absorbed. See [Merge Intervals](./41-merge-intervals/).
 
 ## LeetCode 20: Valid Parentheses
 
@@ -2034,29 +2024,37 @@ class Solution:
         return ans
 ```
 
-**Why sorting changes the cost:**
+**Why sorting changes the cost**
 
-- Brute force compares each interval with all others (or rescans after each merge): `O(n²)` comparisons, and unsorted data forces checks both before and after the current index.
-- Sort by **start** (`intervals.sort(key=lambda x: x[0])`): any interval that can overlap/merge with the current group is now directly ahead of it. The problem becomes one forward scan.
-- Examples can look pre-sorted (`[1,3],[2,6],[8,10],[15,18]`); other test cases are not, so always sort unless guaranteed.
-- Total cost: `O(n log n)` sort + `O(n)` scan; the unsorted pairwise cost was `O(n²)`.
+Without sorting, each interval must be compared with every other interval, including ones before and after it; that is `O(n²)` comparisons. Sort by **start** (`intervals.sort(key=lambda x: x[0])`) and every interval that can overlap the current group is immediately ahead of it. The problem becomes one forward scan.
 
-**Scan-ahead invariant:**
+Samples can look pre-sorted (`[1,3],[2,6],[8,10],[15,18]`); other test cases are not, so always sort unless guaranteed. Total cost becomes `O(n log n)` for sorting plus `O(n)` for the scan.
 
-- `i` is the start of the current unmerged group; `merged = intervals[i]`.
-- `k = i + 1` scans consecutive intervals that still overlap the merged group.
-- Because starts are sorted, `intervals[k][0] >= merged[0]` is automatic; overlap only needs `intervals[k][0] <= merged[1]`.
-- On overlap, extend the end: `merged = [merged[0], max(merged[1], intervals[k][1])]`. Use `max` because the next interval may be nested inside (`[1,4]` + `[2,3]` → `[1,4]`) or extend past (`[1,4]` + `[2,6]` → `[1,6]`).
-- When `intervals[k][0] > merged[1]`, no later interval can overlap because later starts are even larger; append `merged` and jump `i = k`.
-- Must be `while`, not `if`: extending `merged[1]` can pull in further intervals (`[1,3]` + `[2,6]` → `[1,6]`, which may now absorb `[5,8]`).
+**How the scan works**
 
-**Common mistake — merging with the wrong index:**
+1. Sort intervals by start.
+2. Start at `i = 0`; take `merged = intervals[i]` as the current group and `k = i + 1` as the scanner.
+3. While `k < n` and `intervals[k][0] <= merged[1]`, extend the end with `merged = [merged[0], max(merged[1], intervals[k][1])]` and increment `k`.
+4. When the loop stops, append `merged` and set `i = k` to the first unconsumed interval.
 
-- `max(merged[1], intervals[i][1])` reuses the fixed starting interval `i`; it ignores the interval `k` being absorbed, so `[1,3]` + `[2,10]` would stay `[1,3]`.
-- Correct is `max(merged[1], intervals[k][1])`.
+Because starts are sorted, `intervals[k][0] >= merged[0]` is always true; only the end boundary can fail. Once `intervals[k][0] > merged[1]`, every later start is even larger, so no later interval can overlap. Use `max` for the end because the next interval can be nested (`[1,4]` with `[2,3]` stays `[1,4]`) or extend past (`[1,4]` with `[2,6]` becomes `[1,6]`). Use `while`, not `if`, because extending `merged[1]` can pull in further intervals (`[1,3]` with `[2,6]` becomes `[1,6]`, which may then absorb `[5,8]`).
 
-**Complexity:** sorting dominates: `O(n log n)` time; scan is `O(n)` (each interval consumed once); output list is `O(n)` space, ignoring output the scan uses `O(1)` extra.
+```text
+intervals = [[1,3],[2,6],[8,10],[15,18]]
 
-**Method takeaway:** derive the code from the diagram/mental model (sort → scan ahead while overlapping → close and jump to next) instead of guessing/editing code and testing variants. Having a concrete invariant on paper avoids trial-and-error slow coding.
+i=0  merged=[1,3]
+k=1  [2,6]: start 2 <= end 3   becomes merged=[1,6], k=2
+k=2  [8,10]: start 8 > end 6   stop; append [1,6]; i=2
+i=2  merged=[8,10]             append [8,10]; i=3
+i=3  merged=[15,18]            append [15,18]; i=4
+```
 
-**Check next time:** test `[[1,3],[2,6],[8,10],[15,18]]` → `[[1,6],[8,10],[15,18]]`; `[[1,4],[4,5]]` → `[[1,5]]` (touching endpoints overlap); unsorted input; nested `[[1,10],[2,3]]` → `[[1,10]]`; single interval; verify sort key, `max` uses `intervals[k][1]`, `while` continues after extension, and `i = k` jumps past consumed intervals.
+**Common mistake**
+
+Writing `max(merged[1], intervals[i][1])` merges against the fixed starting interval `i` instead of the interval being absorbed. For `[1,3]` and `[2,10]`, that keeps `[1,3]` and drops the extension. The update must use `intervals[k][1]`.
+
+**Complexity:** sorting dominates with `O(n log n)` time; the scan is `O(n)` because each interval is consumed once. Output takes `O(n)` space; the scan itself uses `O(1)` extra.
+
+**Method takeaway:** derive code from the mental model and whiteboard invariant (sort, scan ahead while overlapping, close and jump to the next group) instead of trying code variants and hoping. A concrete invariant avoids slow trial-and-error.
+
+**Check next time:** test `[[1,3],[2,6],[8,10],[15,18]]` gives `[[1,6],[8,10],[15,18]]`; `[[1,4],[4,5]]` gives `[[1,5]]` (touching endpoints overlap); unsorted input; nested `[[1,10],[2,3]]` gives `[[1,10]]`; and a single interval. Verify sorting by start, `max` using `intervals[k][1]`, the `while` continuing after extension, and `i = k` jumping past consumed intervals.
