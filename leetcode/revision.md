@@ -325,6 +325,17 @@ Quick observations from revision passes: the mistake, the fix, and the useful de
   Let `total` be the best sum of a subarray ending just before the current index. At `nums[k]`, the two options are `total + nums[k]` (extend) or `nums[k]` (start fresh). Extend when `total + nums[k] > nums[k]`, which simplifies to `total > 0`; otherwise restart.
 
   Update the global answer for the initial element and after **every** extension, because the maximum can occur mid-run before a later negative lowers the sum. Use `float("-inf")` as the initial answer, never `0`, because an all-negative array must return its least-negative element. `O(n)` time and `O(1)` extra space. See [Maximum Subarray](./46-maximum-subarray/).
+- **Greedy interval scheduling (minimum removals): sort by start, keep the last interval `prev`, and on overlap keep whichever ends earlier.**
+
+  Sorting by start turns all-pairs conflict checking (`O(n²)`) into `O(n log n)` sorting plus a single `O(n)` pass. Because sorted starts only move forward, the new interval can conflict only with the last kept interval `prev`; earlier kept intervals already end before `prev` starts.
+
+  Overlap condition is strict: `curr[0] < prev[1]`. If equal, the intervals only touch at an endpoint, and this problem treats touching intervals as non-overlapping.
+
+  On every overlap, one interval must be removed, so increment `counter`. To choose which to drop, keep the one ending **earlier**: it blocks less of the future and leaves more room for later intervals. If `curr[1] < prev[1]`, the current interval ends earlier, so replace `prev = curr`; otherwise keep `prev` unchanged.
+
+  When there is no overlap (`curr[0] >= prev[1]`), keep both and advance `prev = curr` for the next comparison.
+
+  A kept `prev` can still overlap a later interval; that is why the loop must keep comparing and replace `prev` whenever a later interval ends even earlier. Time `O(n log n)` (sort dominates), extra space `O(1)`. See [Non-overlapping Intervals](./69-non-overlapping-intervals/).
 
 ## LeetCode 20: Valid Parentheses
 
@@ -2162,3 +2173,68 @@ return 23
 **Complexity:** `O(n)` time. Each index is visited once: when the inner loop stops at `k`, the outer loop jumps `i = k` and never goes backward. Extra space is `O(1)`. The brute force over all `(left, right)` subarrays is `O(n²)` even with a running sum.
 
 **Check next time:** test `[-2,1,-3,4,-1,2,1,-5,4]` gives `6`; `[1]` gives `1`; `[5,4,-1,7,8]` gives `23`; all-negative `[-3,-1,-2]` gives `-1` (sentinel check); `[0]` gives `0`; and a case with a negative element inside a positive run. Verify `-inf` initialization, recording the starting element, `k < n`, `k += 1`, updating `largest` on every extension, and skipping with `i = k`.
+
+## LeetCode 435: Non-overlapping Intervals
+
+Problem: [Non-overlapping Intervals](./69-non-overlapping-intervals/)
+
+```python
+class Solution:
+    def eraseOverlapIntervals(self, intervals: list[list[int]]) -> int:
+        n = len(intervals)
+        if n == 0:
+            return 0
+
+        intervals.sort(key=lambda x: x[0])
+
+        prev = intervals[0]
+        counter = 0
+
+        for i in range(1, n):
+            curr = intervals[i]
+
+            if curr[0] < prev[1]:
+                if curr[1] < prev[1]:
+                    prev = curr
+                counter += 1
+            else:
+                prev = curr
+
+        return counter
+```
+
+**Why sorting is the first step**
+
+Without sorting, an overlapping interval can be anywhere, so comparing each interval with all others costs `O(n²)`. Sort by start (`intervals.sort(key=lambda x: x[0])`) and intervals that can conflict become adjacent in start order. Now the current interval only needs to be compared with the last kept interval `prev`; earlier kept intervals already end before `prev` starts, so they cannot overlap the current one. Cost becomes `O(n log n)` sort plus `O(n)` scan.
+
+**Overlap and greedy removal**
+
+The overlap test is `curr[0] < prev[1]`. It must be strict `<`: intervals that only touch at an endpoint, such as `[1, 2]` and `[2, 3]`, are non-overlapping in this problem (`2 < 2` is false).
+
+When they overlap, one of the two must be removed, so `counter += 1` always happens inside this branch. Which one to keep?
+
+Keep the interval that **ends earlier**, because it leaves more room for future intervals and is less likely to overlap later ones. The later-ending interval blocks more future starts and can never be better.
+
+- If `curr[1] < prev[1]`, the current interval ends earlier: keep it and set `prev = curr` (replacing the interval that ended later).
+- Otherwise `prev` ends earlier or at the same time: keep `prev` unchanged and drop `curr`.
+
+**No overlap:** `curr[0] >= prev[1]`. Both can stay; advance `prev = curr` so the next interval is compared with the latest kept one.
+
+**Important nuance — a kept `prev` can still conflict later**
+
+Keeping the earlier-ending interval does not guarantee it will never overlap another interval; it only leaves more room. Example `[1,5], [2,6], [3,4]`:
+
+```text
+prev=[1,5], counter=0
+i=1  curr=[2,6]: 2 < 5 overlap; 6 < 5 false -> keep prev [1,5]; counter=1
+i=2  curr=[3,4]: 3 < 5 overlap; 4 < 5 true  -> replace prev=[3,4]; counter=2
+answer: 2 removals (dropped [2,6] and [1,5]; kept [3,4])
+```
+
+At `i=1`, `prev = [1,5]` is kept because it ends earlier than `[2,6]`. Yet at `i=2`, `[3,4]` overlaps `[1,5]` too (`3 < 5`), and now `[3,4]` ends earlier (`4 < 5`), so `prev` must be replaced. This is why the loop cannot assume a kept interval is final and must keep checking while updating `prev`.
+
+**Complexity:** `O(n log n)` time for sorting and `O(n)` for the scan; `O(1)` extra space besides sorting.
+
+**Common mistakes:** using `<=` instead of `<` (would remove touching intervals when they should coexist); forgetting `prev = curr` in the no-overlap branch; forgetting to replace `prev` when the current interval ends earlier; incrementing `counter` only in one of the conflict subcases instead of every overlap; and assuming a kept `prev` can never overlap a later interval.
+
+**Check next time:** test `[[1,2],[2,3],[3,4],[1,3]]` gives `1`; `[[1,2],[2,3]]` gives `0`; `[[1,2],[1,2],[1,2]]` gives `2`; `[[1,5],[2,6],[3,4]]` gives `2` (with `prev` replaced by `[3,4]`); unsorted input; verify sorting by start, strict `<`, `prev = curr` on no overlap, and replacing `prev` when the current interval ends earlier.
