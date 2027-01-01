@@ -336,6 +336,13 @@ Quick observations from revision passes: the mistake, the fix, and the useful de
   When there is no overlap (`curr[0] >= prev[1]`), keep both and advance `prev = curr` for the next comparison.
 
   A kept `prev` can still overlap a later interval; that is why the loop must keep comparing and replace `prev` whenever a later interval ends even earlier. Time `O(n log n)` (sort dominates), extra space `O(1)`. See [Non-overlapping Intervals](./69-non-overlapping-intervals/).
+- **Sweep line — turn interval endpoints into events and scan them in time order.**
+
+  **When to suspect it:** intervals or time ranges given in arbitrary order, a state (active count, overlap, resource usage) that changes only at starts/ends, and a question about a peak or minimum resources (meeting rooms, platforms, concurrent connections). The input is not a contiguous array window, so sliding window does not apply; what matters is the chronological trend of the state across the timeline.
+
+  **Build the event list:** each interval contributes two events: `(start, +1)` and `(end, -1)`. Sort by time. For ties, process **end before start** (here `-1` sorts before `+1` using `key=lambda x: (x[0], x[1])`), because ending and starting at the same instant do not conflict. Scan events with a running `active` counter and update `peak = max(peak, active)`.
+
+  **Why “minimum rooms” is the peak:** if `k` meetings overlap at an instant, at least `k` rooms are required; reusing rooms whenever an end frees one achieves exactly that peak. So minimum rooms = maximum number of simultaneously active meetings. `O(n log n)` time (sort `2n` events), `O(n)` space. See [Meeting Rooms II](./45-meeting-rooms-ii/).
 
 ## LeetCode 20: Valid Parentheses
 
@@ -2238,3 +2245,85 @@ At `i=1`, `prev = [1,5]` is kept because it ends earlier than `[2,6]`. Yet at `i
 **Common mistakes:** using `<=` instead of `<` (would remove touching intervals when they should coexist); forgetting `prev = curr` in the no-overlap branch; forgetting to replace `prev` when the current interval ends earlier; incrementing `counter` only in one of the conflict subcases instead of every overlap; and assuming a kept `prev` can never overlap a later interval.
 
 **Check next time:** test `[[1,2],[2,3],[3,4],[1,3]]` gives `1`; `[[1,2],[2,3]]` gives `0`; `[[1,2],[1,2],[1,2]]` gives `2`; `[[1,5],[2,6],[3,4]]` gives `2` (with `prev` replaced by `[3,4]`); unsorted input; verify sorting by start, strict `<`, `prev = curr` on no overlap, and replacing `prev` when the current interval ends earlier.
+
+## LeetCode 253: Meeting Rooms II
+
+Problem: [Meeting Rooms II](./45-meeting-rooms-ii/)
+
+```python
+class Solution:
+    def minMeetingRooms(self, intervals: List[Interval]) -> int:
+        events = []
+        for interval in intervals:
+            events.append((interval.start, 1))
+            events.append((interval.end, -1))
+
+        events.sort(key=lambda x: (x[0], x[1]))
+
+        meetingRooms = 0
+        maxRooms = 0
+
+        for event in events:
+            if event[1] == 1:
+                meetingRooms += 1
+            else:
+                meetingRooms -= 1
+
+            maxRooms = max(maxRooms, meetingRooms)
+
+        return maxRooms
+```
+
+**Recognizing the sweep-line pattern**
+
+The input order is irrelevant; a meeting’s overlap with another can happen anywhere on the timeline. What matters is how the number of active meetings changes as time moves forward. State changes happen only at endpoints: a start increases activity by 1, an end decreases it by 1. Whenever a problem asks for a peak or minimum resource count across overlapping intervals (meeting rooms, platforms, concurrent connections), consider sorting events by time and sweeping across them.
+
+**Turning intervals into events**
+
+Each interval `(start, end)` creates two events: `(start, +1)` and `(end, -1)`. Sort all events by time. Because every event is processed in chronological order, a running counter tracks how many meetings are active at that instant.
+
+**The same-time tie rule**
+
+Meetings `(0, 8)` and `(8, 10)` do not conflict: at time `8`, the first meeting has ended, so its room is free for the second. Therefore an ending event must be processed **before** a starting event at the same timestamp. Sorting by `(time, delta)` works because `-1` comes before `+1`. If starts were processed first, the counter would temporarily count both meetings and overestimate the required rooms.
+
+For `(1, 2)` and `(2, 3)`:
+
+```text
+events sorted with end first: (1,+1), (2,-1), (2,+1), (3,-1)
+active count: 0, 1, 0, 1, 0
+peak = 1 room
+```
+
+**Why minimum rooms is the maximum simultaneous count**
+
+At any instant, if `k` meetings are active, they need `k` distinct rooms, so at least `k` rooms are necessary. Conversely, assigning any free room whenever a meeting starts and freeing it when the meeting ends uses exactly the active count at every moment, never exceeding the peak. Therefore:
+
+```text
+minimum rooms required = maximum simultaneous active meetings
+```
+
+The question asks for a minimum, but the algorithm tracks the maximum of the running counter. They are the same number: the maximum simultaneous overlap is the smallest capacity that can schedule everything.
+
+**Trace on `[(0, 40), (5, 10), (15, 20)]`**
+
+```text
+events: (0,+1) (5,+1) (10,-1) (15,+1) (20,-1) (40,-1)
+active:    1     2      1       2       1       0
+peak:      1     2      2       2       2       2
+return 2
+```
+
+**Complexity**
+
+There are `2n` events; sorting costs `O(n log n)` and the sweep is `O(n)`. Event list space is `O(n)`.
+
+**Common mistakes**
+
+- Sorting only by time and letting `+1` come before `-1` at a tie; this counts touching meetings as overlapping and inflates the room count.
+- Using interval lists as `interval[0]` when the input consists of `Interval` objects; use `interval.start` and `interval.end`.
+- Decrementing/incrementing in the opposite direction or forgetting to update `maxRooms`; updating after every event is simple and safe, while the critical parts are the counter transitions and tie order.
+- Forgetting to sort events; input is not guaranteed chronological.
+- Confusing the requested “minimum rooms” with the minimum of the counter: the answer is the counter’s maximum.
+- Empty interval list returns `0` because `maxRooms` starts at `0`.
+
+**Check next time:** test `[]` gives `0`; `[(4, 9)]` gives `1`; `[(0, 40), (5, 10), (15, 20)]` gives `2`; `[(0, 8), (8, 10)]` gives `1` (tie handling); three mutually overlapping meetings give `3`; verify end-before-start sorting, running count updates, and that the answer is the peak count.
