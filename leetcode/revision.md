@@ -314,6 +314,17 @@ Quick observations from revision passes: the mistake, the fix, and the useful de
   **In Merge Intervals:** sorted starts make `merged[0] <= intervals[k][0]` automatic, so only `intervals[k][0] <= merged[1]` needs checking. Extend the end with `max(merged[1], intervals[k][1])`. Use `while`, not `if`, because extending the end can pull in more intervals. Common mistake: merging with `intervals[i][1]` of the fixed starting interval instead of `intervals[k][1]` of the interval being absorbed.
 
   See [Merge Intervals](./41-merge-intervals/).
+- **Sliding window needs a monotonic objective; negative values break it for maximum subarray.**
+
+  With positive values, expanding a window can only keep or increase the sum and shrinking can only keep or decrease it, but with negative values expanding can lower the sum and removing a negative prefix can raise it. Example: `[-2, 1, -3]` sums to `-4`, while removing `-2` leaves `-2`, which is larger. There is no simple "window is too big/invalid" test. (If all values were positive, the maximum subarray would simply be the whole array anyway.)
+
+  The right model is Kadane's DP: for each index decide whether to extend the previous best suffix or start fresh at the current value.
+
+- **Kadane's extend-or-restart rule.**
+
+  Let `total` be the best sum of a subarray ending just before the current index. At `nums[k]`, the two options are `total + nums[k]` (extend) or `nums[k]` (start fresh). Extend when `total + nums[k] > nums[k]`, which simplifies to `total > 0`; otherwise restart.
+
+  Update the global answer for the initial element and after **every** extension, because the maximum can occur mid-run before a later negative lowers the sum. Use `float("-inf")` as the initial answer, never `0`, because an all-negative array must return its least-negative element. `O(n)` time and `O(1)` extra space. See [Maximum Subarray](./46-maximum-subarray/).
 
 ## LeetCode 20: Valid Parentheses
 
@@ -2077,3 +2088,77 @@ Writing `max(merged[1], intervals[i][1])` merges against the fixed starting inte
 **Method takeaway:** derive code from the mental model and whiteboard invariant (sort, scan ahead while overlapping, close and jump to the next group) instead of trying code variants and hoping. A concrete invariant avoids slow trial-and-error.
 
 **Check next time:** test `[[1,3],[2,6],[8,10],[15,18]]` gives `[[1,6],[8,10],[15,18]]`; `[[1,4],[4,5]]` gives `[[1,5]]` (touching endpoints overlap); unsorted input; nested `[[1,10],[2,3]]` gives `[[1,10]]`; and a single interval. Verify sorting by start, `max` using `intervals[k][1]`, the `while` continuing after extension, and `i = k` jumping past consumed intervals.
+
+## LeetCode 53: Maximum Subarray
+
+Problem: [Maximum Subarray](./46-maximum-subarray/)
+
+```python
+class Solution:
+    def maxSubArray(self, nums: list[int]) -> int:
+        n = len(nums)
+        largest = float("-inf")
+
+        i = 0
+        while i < n:
+            total = nums[i]
+            largest = max(largest, total)
+
+            k = i + 1
+            while k < n and total + nums[k] > nums[k]:
+                total = total + nums[k]
+                largest = max(largest, total)
+                k += 1
+
+            i = k
+
+        return largest
+```
+
+**Why sliding window does not work**
+
+Sliding window needs the objective to move predictably when a boundary moves so there is a valid condition for shrinking. Negative values break that: expanding can lower the sum, and removing a negative prefix can raise it. For `[-2, 1, -3]`, the total is `-4`; removing `-2` leaves `-2`, which is larger. There is no size-based or validity-based reason to shrink. If every value were positive, the whole array sum would be the answer anyway, so a window would be unnecessary.
+
+**The decision at each element**
+
+At `nums[k]`, there are two choices: extend the running total (`total + nums[k]`) or start a new subarray at `nums[k]`. Pick whichever is larger. The condition
+
+```text
+total + nums[k] > nums[k]
+```
+
+simplifies to `total > 0`. So extend while the running total is positive; when it is zero or negative, start fresh at `k`. This is Kadane's algorithm written with an outer start pointer and an inner scanner.
+
+**Algorithm steps**
+
+1. Initialize `largest = float("-inf")` and `i = 0`.
+2. Take `total = nums[i]` and update `largest = max(largest, total)` immediately, because a single element can be the whole answer.
+3. Set scanner `k = i + 1`.
+4. While `k < n` and `total + nums[k] > nums[k]`, add `nums[k]` to `total`, update `largest`, and increment `k`.
+5. When the loop stops, `k` is the first element not included; set `i = k` and repeat.
+6. Return `largest`.
+
+**Trace on `[5, 4, -1, 7, 8]`**
+
+```text
+i=0 total=5, largest=5
+k=1 5+4 > 4   extend: total=9,  largest=9,  k=2
+k=2 9-1 > -1  extend: total=8,  largest=9,  k=3
+k=3 8+7 > 7   extend: total=15, largest=15, k=4
+k=4 15+8 > 8  extend: total=23, largest=23, k=5
+return 23
+```
+
+**Common mistakes**
+
+- **`largest = 0` sentinel:** for `[-3, -1, -2]`, no subarray sum beats `0`, so the function returns `0` instead of the correct `-1`. Use `float("-inf")` (or initialize with `nums[0]`).
+- **Not recording `total` before the inner loop:** a single element that cannot profitably extend to the next one would never be recorded. For `[-1]` or a lone peak, the starting value is the answer.
+- **Updating `largest` only after the inner loop:** the maximum can happen midway through extensions before a later negative element lowers the total. Update at every extension.
+- **Forgetting `k < n` in the inner condition:** `nums[k]` runs past the end.
+- **Forgetting `k += 1`:** infinite inner loop.
+- **Wrong comparison:** `total + nums[k] > total` checks whether `nums[k]` is positive, so it refuses to absorb small negatives; the decision is between extending and starting fresh, i.e. compare against `nums[k]` (equivalently test `total > 0`).
+- **Forgetting `i = k`:** the outer loop would reprocess already-consumed elements; skip directly to the first unconsumed index.
+
+**Complexity:** `O(n)` time. Each index is visited once: when the inner loop stops at `k`, the outer loop jumps `i = k` and never goes backward. Extra space is `O(1)`. The brute force over all `(left, right)` subarrays is `O(n²)` even with a running sum.
+
+**Check next time:** test `[-2,1,-3,4,-1,2,1,-5,4]` gives `6`; `[1]` gives `1`; `[5,4,-1,7,8]` gives `23`; all-negative `[-3,-1,-2]` gives `-1` (sentinel check); `[0]` gives `0`; and a case with a negative element inside a positive run. Verify `-inf` initialization, recording the starting element, `k < n`, `k += 1`, updating `largest` on every extension, and skipping with `i = k`.
