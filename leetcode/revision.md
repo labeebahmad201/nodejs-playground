@@ -2373,7 +2373,13 @@ There are `2n` events; sorting costs `O(n log n)` and the sweep is `O(n)`. Event
 
 **Check next time:** test `[]` gives `0`; `[(4, 9)]` gives `1`; `[(0, 40), (5, 10), (15, 20)]` gives `2`; `[(0, 8), (8, 10)]` gives `1` (tie handling); three mutually overlapping meetings give `3`; verify end-before-start sorting, running count updates, and that the answer is the peak count.
 
-## LeetCode 207: Course Schedule
+## LeetCode 207 & 210: Course Schedule I & II
+
+Problems:
+- [Course Schedule](./47-course-schedule/) (LeetCode 207): return `True` if all courses can be finished, `False` otherwise.
+- [Course Schedule II](./48-course-schedule-ii/) (LeetCode 210): return a valid course ordering, or `[]` if impossible.
+
+**Course Schedule I — can all courses be finished?**
 
 Problem: [Course Schedule](./47-course-schedule/)
 
@@ -2500,100 +2506,9 @@ Space: the adjacency map stores `E` prerequisite entries (plus up to `V` keys at
 
 **Check next time:** test `numCourses = 2, prerequisites = [[1,0]]` gives `True`; `[[1,0],[0,1]]` gives `False`; a diamond shared prerequisite `[[1,3],[2,3],[0,1],[0,2]]` gives `True`; isolated courses give `True`; self-loop `[[0,0]]` gives `False`; a long chain and a disconnected cycle; verify `visited.remove` on every return path, memoization only after success, and `counter == numCourses`.
 
-## LeetCode 981: Time Based Key-Value Store
+---
 
-Problem: [Time Based Key-Value Store](./54-time-based-key-value-store/)
-
-```python
-class TimeMap:
-    def __init__(self):
-        self.map: dict[str, list[tuple[str, int]]] = defaultdict(list)
-
-    def set(self, key: str, value: str, timestamp: int) -> None:
-        self.map[key].append([value, timestamp])
-
-    def get(self, key: str, timestamp: int) -> str:
-        arr = self.map[key]
-        left = 0
-        right = len(arr) - 1
-        ans = ""
-
-        while left <= right:
-            mid = (left + right) // 2
-
-            if arr[mid][1] == timestamp:
-                return arr[mid][0]
-            elif arr[mid][1] < timestamp:
-                ans = arr[mid][0]
-                left = mid + 1
-            else:
-                right = mid - 1
-
-        return ans
-```
-
-**Key insight — multiple values per key form a sorted timeline**
-
-A key does not map to one value; it maps to many values at different timestamps. Store a map from `key` to a list of `(value, timestamp)` pairs. Because the problem guarantees timestamps are strictly increasing for `set`, appending a new pair keeps each key's list sorted by timestamp. That makes `set` an `O(1)` append with no sort needed.
-
-The list is effectively a per-key time series, and the timestamp is the sorted key used for searching. If timestamps were not guaranteed increasing, appending would not keep the list sorted and binary search would be invalid.
-
-**What `get` is searching for**
-
-`get(key, timestamp)` must return the value attached to the **largest timestamp that is less than or equal to the query timestamp**. This is a predecessor/floor search: among all valid entries, return the rightmost one in timestamp order.
-
-```text
-timestamps:  1   4   9
-query:           5
-valid:      yes yes  no
-answer:        ^
-             timestamp 4
-```
-
-Return `""` if the key is missing or no stored timestamp is `<=` the query.
-
-**Binary search with a candidate**
-
-1. Look up `arr = self.map[key]` (empty list if the key is new); set `left = 0`, `right = len(arr) - 1`, and `ans = ""`.
-2. While `left <= right`, compute integer `mid = (left + right) // 2`.
-3. If `arr[mid][1] == timestamp`, return `arr[mid][0]` immediately.
-4. If `arr[mid][1] < timestamp`, this entry is valid but a later one may be closer: record `ans = arr[mid][0]` and search right (`left = mid + 1`).
-5. If `arr[mid][1] > timestamp`, this entry and everything to its right are too new: search left (`right = mid - 1`).
-6. When the pointers cross, return the last recorded `ans`.
-
-**Example trace**
-
-```text
-set("foo", "bar", 1)
-set("foo", "bar2", 4)
-
-get("foo", 3): arr=[[bar,1],[bar2,4]]
-  mid=0 ts=1 < 3: ans="bar", left=1
-  mid=1 ts=4 > 3: right=0
-  loop ends -> "bar"
-
-get("foo", 4): mid=1 ts=4 == 4 -> "bar2"
-get("foo", 0): ts values > 0, ans stays "" -> ""
-```
-
-**Common mistakes**
-
-- Forgetting to record `ans` when `arr[mid][1] < timestamp`: only returning on an exact timestamp match loses the latest earlier value for queries between timestamps.
-- Moving the wrong way: a smaller timestamp means search right for a larger (closer) timestamp; a larger timestamp means search left. The goal is the rightmost valid timestamp, not any valid one.
-- Using `/` instead of `//` for `mid`; a fractional index fails.
-- Off-by-one in the loop/pointers (`left <= right`, `mid + 1`, `mid - 1`); using `mid` without excluding it could loop forever.
-- Assuming the store is one value per key; each key needs a list of values because old values remain retrievable by earlier timestamps.
-- Sorting inside `get` or scanning the list linearly; both waste time when append ordering already gives sorted timestamps and binary search gives `O(log m)`.
-
-**Complexity**
-
-- `set`: `O(1)` average append into the key's list.
-- `get`: `O(log m)` where `m` is the number of entries stored for that key (binary search over that key's timeline).
-- Space: `O(total number of set calls)` for all stored values/timestamps, plus the key map.
-
-**Check next time:** test `set("foo", "bar", 1)`, `set("foo", "bar2", 4)`, then `get("foo", 1)` gives `"bar"`, `get("foo", 3)` gives `"bar"`, `get("foo", 4)` gives `"bar2"`, `get("foo", 5)` gives `"bar2"`, `get("missing", 1)` gives `""`; test query earlier than the first timestamp; verify candidate recording, pointer directions, exact-match early return, and `//` midpoint.
-
-## LeetCode 210: Course Schedule II
+**Course Schedule II — return the ordering**
 
 Problem: [Course Schedule II](./48-course-schedule-ii/)
 
@@ -2692,3 +2607,96 @@ Building the adjacency map is `O(E)` over prerequisite pairs, same as Course Sch
 Space is `O(V + E)` for the adjacency map, plus `O(V)` for `visiting`, `visited`, the recursion stack, and `ans`. Kahn’s algorithm with indegrees is an iterative alternative with the same complexity and no recursion-depth risk.
 
 **Check next time:** test `numCourses = 2, prerequisites = [[1,0]]` gives `[0,1]`; a chain `[[1,0],[2,1],[3,2]]` gives `[0,1,2,3]`; cycle `[[1,0],[0,1]]` gives `[]`; self-loop `[[0,0]]` gives `[]`; disconnected cycle returns `[]`; no prerequisites returns `[0,1,...,n-1]`; verify `visited` returns `False`, `visiting` returns `True`, postorder append happens only after prerequisites, and a cycle returns empty array immediately.
+
+## LeetCode 981: Time Based Key-Value Store
+
+Problem: [Time Based Key-Value Store](./54-time-based-key-value-store/)
+
+```python
+class TimeMap:
+    def __init__(self):
+        self.map: dict[str, list[tuple[str, int]]] = defaultdict(list)
+
+    def set(self, key: str, value: str, timestamp: int) -> None:
+        self.map[key].append([value, timestamp])
+
+    def get(self, key: str, timestamp: int) -> str:
+        arr = self.map[key]
+        left = 0
+        right = len(arr) - 1
+        ans = ""
+
+        while left <= right:
+            mid = (left + right) // 2
+
+            if arr[mid][1] == timestamp:
+                return arr[mid][0]
+            elif arr[mid][1] < timestamp:
+                ans = arr[mid][0]
+                left = mid + 1
+            else:
+                right = mid - 1
+
+        return ans
+```
+
+**Key insight — multiple values per key form a sorted timeline**
+
+A key does not map to one value; it maps to many values at different timestamps. Store a map from `key` to a list of `(value, timestamp)` pairs. Because the problem guarantees timestamps are strictly increasing for `set`, appending a new pair keeps each key's list sorted by timestamp. That makes `set` an `O(1)` append with no sort needed.
+
+The list is effectively a per-key time series, and the timestamp is the sorted key used for searching. If timestamps were not guaranteed increasing, appending would not keep the list sorted and binary search would be invalid.
+
+**What `get` is searching for**
+
+`get(key, timestamp)` must return the value attached to the **largest timestamp that is less than or equal to the query timestamp**. This is a predecessor/floor search: among all valid entries, return the rightmost one in timestamp order.
+
+```text
+timestamps:  1   4   9
+query:           5
+valid:      yes yes  no
+answer:        ^
+             timestamp 4
+```
+
+Return `""` if the key is missing or no stored timestamp is `<=` the query.
+
+**Binary search with a candidate**
+
+1. Look up `arr = self.map[key]` (empty list if the key is new); set `left = 0`, `right = len(arr) - 1`, and `ans = ""`.
+2. While `left <= right`, compute integer `mid = (left + right) // 2`.
+3. If `arr[mid][1] == timestamp`, return `arr[mid][0]` immediately.
+4. If `arr[mid][1] < timestamp`, this entry is valid but a later one may be closer: record `ans = arr[mid][0]` and search right (`left = mid + 1`).
+5. If `arr[mid][1] > timestamp`, this entry and everything to its right are too new: search left (`right = mid - 1`).
+6. When the pointers cross, return the last recorded `ans`.
+
+**Example trace**
+
+```text
+set("foo", "bar", 1)
+set("foo", "bar2", 4)
+
+get("foo", 3): arr=[[bar,1],[bar2,4]]
+  mid=0 ts=1 < 3: ans="bar", left=1
+  mid=1 ts=4 > 3: right=0
+  loop ends -> "bar"
+
+get("foo", 4): mid=1 ts=4 == 4 -> "bar2"
+get("foo", 0): ts values > 0, ans stays "" -> ""
+```
+
+**Common mistakes**
+
+- Forgetting to record `ans` when `arr[mid][1] < timestamp`: only returning on an exact timestamp match loses the latest earlier value for queries between timestamps.
+- Moving the wrong way: a smaller timestamp means search right for a larger (closer) timestamp; a larger timestamp means search left. The goal is the rightmost valid timestamp, not any valid one.
+- Using `/` instead of `//` for `mid`; a fractional index fails.
+- Off-by-one in the loop/pointers (`left <= right`, `mid + 1`, `mid - 1`); using `mid` without excluding it could loop forever.
+- Assuming the store is one value per key; each key needs a list of values because old values remain retrievable by earlier timestamps.
+- Sorting inside `get` or scanning the list linearly; both waste time when append ordering already gives sorted timestamps and binary search gives `O(log m)`.
+
+**Complexity**
+
+- `set`: `O(1)` average append into the key's list.
+- `get`: `O(log m)` where `m` is the number of entries stored for that key (binary search over that key's timeline).
+- Space: `O(total number of set calls)` for all stored values/timestamps, plus the key map.
+
+**Check next time:** test `set("foo", "bar", 1)`, `set("foo", "bar2", 4)`, then `get("foo", 1)` gives `"bar"`, `get("foo", 3)` gives `"bar"`, `get("foo", 4)` gives `"bar2"`, `get("foo", 5)` gives `"bar2"`, `get("missing", 1)` gives `""`; test query earlier than the first timestamp; verify candidate recording, pointer directions, exact-match early return, and `//` midpoint.
