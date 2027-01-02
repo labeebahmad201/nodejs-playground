@@ -2426,13 +2426,13 @@ A global visited set would be wrong for shared prerequisites. The rule is: a cyc
 
 ```text
 1
-├── 2        (explored first, finishes, removed from the path)
+├── 2        (also a prerequisite of 1)
 ├── 3
-│   └── 2    (2 was finished earlier; not on current path [1, 3], so no cycle)
+│   └── 2    (path 1 -> 3 -> 2: 2 is not being revisited on this path)
 └── 4
 ```
 
-Here `2` is a prerequisite for both `1` and `3`. It is revisited globally, but it is not on the current path when reached again under `3` (current path is `[1, 3]`), so it is not a cycle. The result is `True`.
+Here `2` is a prerequisite for both `1` and `3`. Along the path `1 -> 3 -> 2`, node `2` is visited once on that path — it is not on the current recursion path as an ancestor, so there is no back edge and no cycle. Seeing the same course from another branch is fine; only revisiting a node that is still on the current DFS path is a cycle. Result: `True`.
 
 **Diagram 3 — a cycle reached through a shared branch:**
 
