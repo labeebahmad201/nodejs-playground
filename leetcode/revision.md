@@ -2412,17 +2412,48 @@ Each course is a node; a prerequisite pair `[course, preReq]` adds a directed ed
 
 If DFS reaches a course already in `visited`, it found a back edge to the current path: that is a cycle, so return `False`.
 
-A global visited set would be wrong for shared prerequisites (a diamond):
+A global visited set would be wrong for shared prerequisites. The rule is: a cycle exists only when DFS reaches a node that is **still on the current recursion path**. Reaching a node that was finished earlier on another branch is safe, not a cycle.
+
+**Diagram 1 — a real cycle:**
 
 ```text
-0 depends on 1 and 2
-1 depends on 3
-2 depends on 3
+0 -> [1]
+1 -> [0]
 
-Path 0 -> 1 -> 3 succeeds.
-Then 0 -> 2 -> 3 reaches 3 again, but 3 is not on the current path.
-There is no cycle; 3 is simply shared.
+DFS path from 0:  0 -> 1 -> 0
+                           ^
+                    0 is already on the current path
+                    (back edge) => cycle => False
 ```
+
+**Diagram 2 — shared prerequisite, not a cycle:**
+
+```text
+1 -> [2, 3, 4]
+3 -> [2]
+
+DFS from 1:
+  1 -> 2              finish 2, remove it from the path
+  1 -> 3 -> 2         current path is [1, 3]; 2 was already finished earlier
+                      and is not on this path, so no cycle => True
+```
+
+Here `2` is a prerequisite for both `1` and `3`. It is revisited globally, but it is not on the current path when reached again through `1 -> 3 -> 2`, so it is not a cycle.
+
+**Diagram 3 — a cycle reached through a shared branch:**
+
+```text
+1 -> [2, 3, 4]
+2 -> [4]
+4 -> [2]
+
+DFS path from 1:  1 -> 2 -> 4 -> 2
+                                ^
+                          2 is still on the current path
+                          (back edge) => cycle => False
+```
+
+The `1 -> [2, 3, 4]` fan-out does not matter: as soon as the path `1 -> 2 -> 4 -> 2` returns to `2` while `2` is still in `visited`, the cycle is detected and that branch returns `False`.
 
 **Why the dependency-clearing line matters (avoiding TLE)**
 
