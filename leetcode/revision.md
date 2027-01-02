@@ -2472,13 +2472,11 @@ Try `canDoCourse` for every course `0..numCourses-1`. Every successful starting 
 
 Let `V = numCourses` (number of nodes/courses) and `E = len(prerequisites)` (number of dependency edges).
 
-Building the adjacency map takes `O(V + E)`: initialize up to `V` course entries and loop over all `E` prerequisite pairs once.
+Building the adjacency map takes `O(E)`, not `O(V + E)`: the loop visits only the `E` prerequisite pairs once, and each `defaultdict(list)` lookup/append is average `O(1)`. There is no loop over all `V` courses during the build, and keys for courses never seen in `prerequisites` are not created (they appear lazily as empty lists only when accessed later). If instead you preallocated a list of `V` empty lists with `[[] for _ in range(V)]`, that initialization alone would cost `O(V)`.
 
-With memoization, DFS takes `O(V + E)`. The reason is simple: each course's dependency list is walked only the first time that course is proven safe. After success, its list is cleared to `[]`, so every later call reaches that course and returns `True` immediately with no further looping. So each course is processed a constant number of times and each prerequisite edge is followed once. The outer loop's `V` starting calls are included in `O(V + E)`.
+After the map is built, the outer loop starts `canDoCourse` for each of the `V` courses, and DFS visits each course and each prerequisite edge once with memoization. So total time is `O(E)` to build plus `O(V + E)` traversal, which simplifies to `O(V + E)`.
 
-Total time: `O(V + E)`, which is linear in the input size (`V` courses plus `E` prerequisites).
-
-Space: the adjacency map stores `V` lists plus `E` edge entries (`O(V + E)`); the recursion stack and path-local `visited` set hold at most `V` courses (`O(V)`). Total space is `O(V + E)`.
+Space: the adjacency map stores `E` prerequisite entries (plus up to `V` keys at most, including lazily created empty lists) which is `O(V + E)` worst case; the recursion stack and path-local `visited` set hold at most `V` courses (`O(V)`). Total space is `O(V + E)`.
 
 **Without memoization:** starting a fresh DFS from every course re-walks already-proven chains over and over. For a chain of `V` courses, the first start walks `V` courses, the next walks `V - 1`, then `V - 2`, and so on: about `V² / 2` steps instead of `V + E`. That repeated work is what caused TLE at `V = 2000`. Memoization turns each course/edge from "revisited from many starts" into "processed once."
 
