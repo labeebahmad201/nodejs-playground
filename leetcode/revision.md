@@ -2474,7 +2474,11 @@ Let `V = numCourses` (number of nodes/courses) and `E = len(prerequisites)` (num
 
 Building the adjacency map takes `O(E)`, not `O(V + E)`: the loop visits only the `E` prerequisite pairs once, and each `defaultdict(list)` lookup/append is average `O(1)`. There is no loop over all `V` courses during the build, and keys for courses never seen in `prerequisites` are not created (they appear lazily as empty lists only when accessed later). If instead you preallocated a list of `V` empty lists with `[[] for _ in range(V)]`, that initialization alone would cost `O(V)`.
 
-After the map is built, the outer loop starts `canDoCourse` for each of the `V` courses, and DFS visits each course and each prerequisite edge once with memoization. So total time is `O(E)` to build plus `O(V + E)` traversal, which simplifies to `O(V + E)`.
+After the map is built, the outer loop still runs `V` times, once per course. Why is the total not `O(V * E)`? Because that would require every one of those `V` iterations to scan all `E` dependencies. Memoization prevents that.
+
+Consider a long chain where course `0` depends on course `1`, which depends on `2`, and so on through `V - 1`. On the first outer iteration, `canDoCourse(0)` walks the entire chain: all `E` edges are explored once, and each dependency is memoized by clearing its list after success. When the outer loop later reaches courses `1`, `2`, ..., `V - 1`, each `canDoCourse` call returns `True` immediately — its dependency list is already empty, so the inner DFS work is `O(1)` per later call.
+
+In other words, the `V` outer calls are `O(V)` total, and the dependency edges are explored once across the whole run, not once per outer iteration: `O(E)` total edge work. So the traversal is `O(V + E)`, and the full time including building the map is `O(E)` build plus `O(V + E)` traversal = `O(V + E)` overall.
 
 Space: the adjacency map stores `E` prerequisite entries (plus up to `V` keys at most, including lazily created empty lists) which is `O(V + E)` worst case; the recursion stack and path-local `visited` set hold at most `V` courses (`O(V)`). Total space is `O(V + E)`.
 
