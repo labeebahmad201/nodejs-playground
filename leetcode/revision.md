@@ -374,6 +374,20 @@ Quick observations from revision passes: the mistake, the fix, and the useful de
   Once a dependency is fully explored and proven safe, cache it: either keep a separate `done`/`safe` set, or as in this solution clear its adjacency list (`courseToPreReq[dependency] = []`) so later calls return `True` immediately without walking its dependencies again. Only cache after success; an in-progress or failed node is not safe yet.
 
   Building an adjacency map (`defaultdict(list)` mapping each course to its prerequisite list) also makes dependency lookup `O(1)` instead of scanning the original 2D prerequisite array each time. Standard alternatives are three-color DFS (unvisited, visiting, done) or Kahn's topological sort with indegrees, which avoids recursion depth issues. With memoization, time is `O(V + E)` and space is `O(V + E)`. See [Course Schedule](./47-course-schedule/).
+- **Topological ordering with DFS: three states and postorder append.**
+
+  Track two sets: `visiting` = nodes on the current recursion path; `visited` = nodes fully processed and proven safe. If DFS reaches a node in `visiting`, there is a back edge and therefore a cycle. If it reaches a node in `visited`, that node is already resolved: skip it and do not append it again.
+
+  Be careful with the boolean’s meaning. In the Course Schedule II code, `dfs` returns `hasCycle`: `True` means a cycle was found, `False` means no cycle on that branch. Hitting `visited` returns `False` (no cycle here), so the parent continues checking its other prerequisites; it only breaks on `True`. Hitting `visiting` returns `True` (cycle detected).
+
+  Add a course to `visiting` before exploring its prerequisites, and remove it when backtracking. If any prerequisite returns `True`, break and propagate `True` without marking the course safe. Otherwise mark it in `visited` and append it to the answer **after** all prerequisites have been processed (postorder). Since prerequisites are appended before the course that depends on them, the answer is in valid topological order. If any outer-loop DFS finds a cycle, return `[]`; otherwise return the collected order. Time and space are `O(V + E)`. Kahn’s indegree-queue algorithm is an iterative alternative. See [Course Schedule II](./48-course-schedule-ii/).
+- **Time-based key/value store — append-only per-key time series plus predecessor binary search.**
+
+  A key can have many values over time, so the map goes from `key` to a list of `(value, timestamp)` pairs. Timestamps are strictly increasing for `set`, so appending each new pair keeps every key's list sorted by timestamp automatically; `set` is `O(1)`. There is no sort step, and if timestamps were not guaranteed increasing, binary search would be invalid.
+
+  `get(key, timestamp)` wants the value with the **largest timestamp that is `<=` the query**, which is a predecessor / floor query: the rightmost valid entry in the sorted list, not just any valid entry.
+
+  Binary search with a candidate variable: let `mid = (left + right) // 2`. If the midpoint timestamp equals the query, return its value immediately. If it is smaller than the query, it is a valid candidate, so record `ans = value` and search right (`left = mid + 1`) for an even later valid timestamp. If it is larger than the query, the midpoint and everything to its right are too new, so search left (`right = mid - 1`). When the pointers cross, return the last recorded candidate; an empty string means no timestamp was `<=` the query (or the key is absent). `get` is `O(log m)` where `m` is the number of entries for that key; total space is `O(total writes)`. See [Time Based Key-Value Store](./54-time-based-key-value-store/).
 
 ## LeetCode 20: Valid Parentheses
 
@@ -2359,7 +2373,13 @@ There are `2n` events; sorting costs `O(n log n)` and the sweep is `O(n)`. Event
 
 **Check next time:** test `[]` gives `0`; `[(4, 9)]` gives `1`; `[(0, 40), (5, 10), (15, 20)]` gives `2`; `[(0, 8), (8, 10)]` gives `1` (tie handling); three mutually overlapping meetings give `3`; verify end-before-start sorting, running count updates, and that the answer is the peak count.
 
-## LeetCode 207: Course Schedule
+## LeetCode 207 & 210: Course Schedule I & II
+
+Problems:
+- [Course Schedule](./47-course-schedule/) (LeetCode 207): return `True` if all courses can be finished, `False` otherwise.
+- [Course Schedule II](./48-course-schedule-ii/) (LeetCode 210): return a valid course ordering, or `[]` if impossible.
+
+**Course Schedule I — can all courses be finished?**
 
 Problem: [Course Schedule](./47-course-schedule/)
 
@@ -2485,3 +2505,204 @@ Space: the adjacency map stores `E` prerequisite entries (plus up to `V` keys at
 **Without memoization:** starting a fresh DFS from every course re-walks already-proven chains over and over. For a chain of `V` courses, the first start walks `V` courses, the next walks `V - 1`, then `V - 2`, and so on: about `V² / 2` steps instead of `V + E`. That repeated work is what caused TLE at `V = 2000`. Memoization turns each course/edge from "revisited from many starts" into "processed once."
 
 **Check next time:** test `numCourses = 2, prerequisites = [[1,0]]` gives `True`; `[[1,0],[0,1]]` gives `False`; a diamond shared prerequisite `[[1,3],[2,3],[0,1],[0,2]]` gives `True`; isolated courses give `True`; self-loop `[[0,0]]` gives `False`; a long chain and a disconnected cycle; verify `visited.remove` on every return path, memoization only after success, and `counter == numCourses`.
+
+---
+
+**Course Schedule II — return the ordering**
+
+Problem: [Course Schedule II](./48-course-schedule-ii/)
+
+**Intuition — the answer is collected on the way back, in reverse of the exploration path.**
+
+DFS starts from a course and walks down to its prerequisites until it reaches a course with none. That deepest prerequisite must be taken first. A course cannot be added to the answer until every prerequisite below it has been resolved, so we append each course only on the way back out of recursion (postorder).
+
+The exploration path goes top-down from dependent course to prerequisite, but the collected answer is built bottom-up from prerequisite to dependent — exactly the order courses should be taken. For example, if course 3 depends on 2, 2 depends on 1, and 1 depends on 0, DFS explores 3, then 2, then 1, then 0, and appends 0, 1, 2, 3 while backtracking. That reversed/postorder collection is the main intuition; cycle detection and memoization protect the traversal.
+
+```python
+from collections import defaultdict
+
+
+class Solution:
+    def findOrder(self, numCourses: int, prerequisites: list[list[int]]) -> list[int]:
+        preq: dict[int, list[int]] = defaultdict(list)
+
+        for p in prerequisites:
+            preq[p[0]].append(p[1])
+
+        visiting = set()
+        visited = set()
+
+        def dfs(course: int, ans: list[int]) -> bool:
+            if course in visiting:
+                return True
+
+            if course in visited:
+                return False
+
+            visiting.add(course)
+
+            hasCycle = False
+            for c in preq[course]:
+                hasCycle = dfs(c, ans)
+                if hasCycle:
+                    break
+
+            visiting.remove(course)
+
+            if not hasCycle:
+                visited.add(course)
+                ans.append(course)
+
+            return hasCycle
+
+        ans = []
+        for course in range(numCourses):
+            if dfs(course, ans):
+                return []
+
+        return ans
+```
+
+**What this problem adds over Course Schedule I**
+
+Course Schedule I only asks whether all courses can be completed. This problem also requires the actual ordering. A course and all its prerequisites form a graph; if it is acyclic (a DAG), a topological order gives the sequence in which prerequisites always appear before the course that needs them.
+
+The graph direction is `course -> prerequisite`, built from each pair `[course, prereq]`. With this direction, a DFS that explores all prerequisites of a course and then appends the course itself on the way back produces prerequisites-first order.
+
+**The two sets mean different things**
+
+`visiting` is the current recursion path. `visited` is the set of courses that have been fully processed and proven safe.
+
+If DFS reaches a node already in `visiting`, it has looped back to an ancestor on the current path: a cycle exists, so return `True` (`hasCycle`).
+
+If DFS reaches a node already in `visited`, that course is already resolved and is not a cycle: return `False`. This is memoization — the parent receives “no cycle here” and continues checking its other prerequisites, without re-exploring or re-appending this course.
+
+The boolean meaning is the reverse of the previous problem’s convention: here `dfs` returns whether a cycle was found (`True` = bad), not whether a course is doable.
+
+**The DFS order**
+
+1. If the course is in `visiting`, return `True` (cycle).
+2. If the course is in `visited`, return `False` (already safe).
+3. Add the course to `visiting`.
+4. Recurse into every prerequisite. If any recursive call returns `True`, stop the loop because the cycle has already been found.
+5. Remove the course from `visiting`.
+6. If no cycle was found, add it to `visited` and append it to `ans` (postorder).
+7. Return whether a cycle was found.
+
+The postorder append is the key: prerequisites are appended while unwinding before the current course, so the course appears after everything it depends on. For `numCourses = 2, prerequisites = [[1, 0]]`: DFS from `1` visits `0` first and appends `0`, then appends `1`; the answer is `[0, 1]`.
+
+**Outer loop and cycles**
+
+Try every course `0..numCourses-1`; already-visited courses return immediately. If any starting DFS returns `True`, a cycle exists somewhere (possibly in a disconnected component), so no valid ordering can include every course: return `[]` immediately. Otherwise return `ans`.
+
+With no prerequisites, each course is visited and appended in order, giving `[0, 1, ..., numCourses - 1]`.
+
+**Common mistakes**
+
+- Swapping the boolean semantics: returning `True` for a visited-safe node or `False` for a cycle. `visited` must return `False` (no cycle, continue), and `visiting` must return `True` (cycle, stop).
+- Forgetting to remove the course from `visiting` on backtrack, causing later branches to see false cycles.
+- Appending a course before recursing into its prerequisites; that puts dependent courses before their prerequisites and produces an invalid topological order.
+- Forgetting to add a completed course to `visited`, so it can be appended multiple times or re-explored from another path.
+- Returning the partially built `ans` after a cycle is found; the answer must be `[]`, not a partial order.
+- Not checking all courses in the outer loop, which misses cycles in disconnected components.
+
+**Complexity**
+
+Building the adjacency map is `O(E)` over prerequisite pairs, same as Course Schedule I. In the DFS, each course enters `visiting`/`visited` at most once and each prerequisite edge is examined at most once, because a course in `visited` returns immediately. So DFS is `O(V + E)` total, and the full time is `O(V + E)`.
+
+Space is `O(V + E)` for the adjacency map, plus `O(V)` for `visiting`, `visited`, the recursion stack, and `ans`. Kahn’s algorithm with indegrees is an iterative alternative with the same complexity and no recursion-depth risk.
+
+**Check next time:** test `numCourses = 2, prerequisites = [[1,0]]` gives `[0,1]`; a chain `[[1,0],[2,1],[3,2]]` gives `[0,1,2,3]`; cycle `[[1,0],[0,1]]` gives `[]`; self-loop `[[0,0]]` gives `[]`; disconnected cycle returns `[]`; no prerequisites returns `[0,1,...,n-1]`; verify `visited` returns `False`, `visiting` returns `True`, postorder append happens only after prerequisites, and a cycle returns empty array immediately.
+
+## LeetCode 981: Time Based Key-Value Store
+
+Problem: [Time Based Key-Value Store](./54-time-based-key-value-store/)
+
+```python
+class TimeMap:
+    def __init__(self):
+        self.map: dict[str, list[tuple[str, int]]] = defaultdict(list)
+
+    def set(self, key: str, value: str, timestamp: int) -> None:
+        self.map[key].append([value, timestamp])
+
+    def get(self, key: str, timestamp: int) -> str:
+        arr = self.map[key]
+        left = 0
+        right = len(arr) - 1
+        ans = ""
+
+        while left <= right:
+            mid = (left + right) // 2
+
+            if arr[mid][1] == timestamp:
+                return arr[mid][0]
+            elif arr[mid][1] < timestamp:
+                ans = arr[mid][0]
+                left = mid + 1
+            else:
+                right = mid - 1
+
+        return ans
+```
+
+**Key insight — multiple values per key form a sorted timeline**
+
+A key does not map to one value; it maps to many values at different timestamps. Store a map from `key` to a list of `(value, timestamp)` pairs. Because the problem guarantees timestamps are strictly increasing for `set`, appending a new pair keeps each key's list sorted by timestamp. That makes `set` an `O(1)` append with no sort needed.
+
+The list is effectively a per-key time series, and the timestamp is the sorted key used for searching. If timestamps were not guaranteed increasing, appending would not keep the list sorted and binary search would be invalid.
+
+**What `get` is searching for**
+
+`get(key, timestamp)` must return the value attached to the **largest timestamp that is less than or equal to the query timestamp**. This is a predecessor/floor search: among all valid entries, return the rightmost one in timestamp order.
+
+```text
+timestamps:  1   4   9
+query:           5
+valid:      yes yes  no
+answer:        ^
+             timestamp 4
+```
+
+Return `""` if the key is missing or no stored timestamp is `<=` the query.
+
+**Binary search with a candidate**
+
+1. Look up `arr = self.map[key]` (empty list if the key is new); set `left = 0`, `right = len(arr) - 1`, and `ans = ""`.
+2. While `left <= right`, compute integer `mid = (left + right) // 2`.
+3. If `arr[mid][1] == timestamp`, return `arr[mid][0]` immediately.
+4. If `arr[mid][1] < timestamp`, this entry is valid but a later one may be closer: record `ans = arr[mid][0]` and search right (`left = mid + 1`).
+5. If `arr[mid][1] > timestamp`, this entry and everything to its right are too new: search left (`right = mid - 1`).
+6. When the pointers cross, return the last recorded `ans`.
+
+**Example trace**
+
+```text
+set("foo", "bar", 1)
+set("foo", "bar2", 4)
+
+get("foo", 3): arr=[[bar,1],[bar2,4]]
+  mid=0 ts=1 < 3: ans="bar", left=1
+  mid=1 ts=4 > 3: right=0
+  loop ends -> "bar"
+
+get("foo", 4): mid=1 ts=4 == 4 -> "bar2"
+get("foo", 0): ts values > 0, ans stays "" -> ""
+```
+
+**Common mistakes**
+
+- Forgetting to record `ans` when `arr[mid][1] < timestamp`: only returning on an exact timestamp match loses the latest earlier value for queries between timestamps.
+- Moving the wrong way: a smaller timestamp means search right for a larger (closer) timestamp; a larger timestamp means search left. The goal is the rightmost valid timestamp, not any valid one.
+- Using `/` instead of `//` for `mid`; a fractional index fails.
+- Off-by-one in the loop/pointers (`left <= right`, `mid + 1`, `mid - 1`); using `mid` without excluding it could loop forever.
+- Assuming the store is one value per key; each key needs a list of values because old values remain retrievable by earlier timestamps.
+- Sorting inside `get` or scanning the list linearly; both waste time when append ordering already gives sorted timestamps and binary search gives `O(log m)`.
+
+**Complexity**
+
+- `set`: `O(1)` average append into the key's list.
+- `get`: `O(log m)` where `m` is the number of entries stored for that key (binary search over that key's timeline).
+- Space: `O(total number of set calls)` for all stored values/timestamps, plus the key map.
+
+**Check next time:** test `set("foo", "bar", 1)`, `set("foo", "bar2", 4)`, then `get("foo", 1)` gives `"bar"`, `get("foo", 3)` gives `"bar"`, `get("foo", 4)` gives `"bar2"`, `get("foo", 5)` gives `"bar2"`, `get("missing", 1)` gives `""`; test query earlier than the first timestamp; verify candidate recording, pointer directions, exact-match early return, and `//` midpoint.
