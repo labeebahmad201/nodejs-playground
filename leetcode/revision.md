@@ -358,6 +358,22 @@ Quick observations from revision passes: the mistake, the fix, and the useful de
   **Meeting Rooms II:** sort all start/end endpoints chronologically (ends before starts on a tie) and track the peak active count with a running counter.
 
   Always sort unless the input is explicitly guaranteed sorted; sample examples can look pre-sorted while other test cases are not.
+- **Prerequisite graph cycle detection: DFS with a path-local visiting set.**
+
+  Represent prerequisites as a directed graph: an edge from a course to each prerequisite it depends on. All courses can be finished exactly when the graph has no directed cycle (it is a DAG, so a topological order exists).
+
+  During DFS, `visited` must mean **nodes on the current recursion path**, not all nodes ever seen. Add the course before exploring dependencies and remove it after returning, on both success and failure. If DFS reaches a course already in the path set, that is a back edge and therefore a cycle, so that branch returns `False`.
+
+  A single global visited set would falsely report a cycle for a diamond such as `0` needing `1` and `2`, while both `1` and `2` need the shared prerequisite `3`: the second branch reaches `3` again, but `3` is not on the current path anymore.
+
+  If a course has no dependencies, the loop body does nothing and it is finishable. If any dependency returns `False`, stop exploring that course and propagate `False`.
+- **Memoize proven-safe DFS results — otherwise repeated subgraphs cause TLE.**
+
+  With only the path-local set, the same acyclic dependency chain can be explored again from many different starting courses; that can blow up from `O(V + E)` to far more work on graphs with many shared prerequisites.
+
+  Once a dependency is fully explored and proven safe, cache it: either keep a separate `done`/`safe` set, or as in this solution clear its adjacency list (`courseToPreReq[dependency] = []`) so later calls return `True` immediately without walking its dependencies again. Only cache after success; an in-progress or failed node is not safe yet.
+
+  Building an adjacency map (`defaultdict(list)` mapping each course to its prerequisite list) also makes dependency lookup `O(1)` instead of scanning the original 2D prerequisite array each time. Standard alternatives are three-color DFS (unvisited, visiting, done) or Kahn's topological sort with indegrees, which avoids recursion depth issues. With memoization, time is `O(V + E)` and space is `O(V + E)`. See [Course Schedule](./47-course-schedule/).
 
 ## LeetCode 20: Valid Parentheses
 
@@ -2342,3 +2358,130 @@ There are `2n` events; sorting costs `O(n log n)` and the sweep is `O(n)`. Event
 - Empty interval list returns `0` because `maxRooms` starts at `0`.
 
 **Check next time:** test `[]` gives `0`; `[(4, 9)]` gives `1`; `[(0, 40), (5, 10), (15, 20)]` gives `2`; `[(0, 8), (8, 10)]` gives `1` (tie handling); three mutually overlapping meetings give `3`; verify end-before-start sorting, running count updates, and that the answer is the peak count.
+
+## LeetCode 207: Course Schedule
+
+Problem: [Course Schedule](./47-course-schedule/)
+
+```python
+from collections import defaultdict
+
+
+class Solution:
+    def canFinish(self, numCourses: int, prerequisites: list[list[int]]) -> bool:
+        courseToPreReq = defaultdict(list)
+        for course, preReq in prerequisites:
+            courseToPreReq[course].append(preReq)
+
+        visited = set()
+
+        def canDoCourse(course: int) -> bool:
+            if course in visited:
+                return False
+
+            visited.add(course)
+            ans = True
+
+            for dependency in courseToPreReq[course]:
+                ans = canDoCourse(dependency)
+                if not ans:
+                    break
+                else:
+                    courseToPreReq[dependency] = []
+
+            visited.remove(course)
+            return ans
+
+        counter = 0
+        for course in range(numCourses):
+            if canDoCourse(course):
+                counter += 1
+
+        return counter == numCourses
+```
+
+**Graph model**
+
+Each course is a node; a prerequisite pair `[course, preReq]` adds a directed edge from `course` to `preReq`. All courses can be completed iff the directed graph has no cycle. A cycle means every course in it waits for another course in the same cycle, so none can start. A DAG has a topological ordering and is finishable.
+
+`defaultdict(list)` maps each course to its prerequisite list, so dependency lookup is `O(1)` per course instead of scanning the original 2D prerequisite array every time. Courses absent from the map have no prerequisites and return an empty list automatically.
+
+**Why `visited` must be path-local**
+
+`visited` represents the current DFS path (recursion stack), not every node ever seen. Add the course at entry, and always `visited.remove(course)` before returning — on both success and failure.
+
+If DFS reaches a course already in `visited`, it found a back edge to the current path: that is a cycle, so return `False`.
+
+A global visited set would be wrong for shared prerequisites. The rule is: a cycle exists only when DFS reaches a node that is **still on the current recursion path**. Reaching a node that was finished earlier on another branch is safe, not a cycle.
+
+**Diagram 1 — a real cycle:**
+
+```text
+0
+└── 1
+    └── 0    (0 is already on the current path: back edge, cycle, return False)
+```
+
+**Diagram 2 — shared prerequisite, not a cycle:**
+
+```text
+1
+├── 2        (also a prerequisite of 1)
+├── 3
+│   └── 2    (path 1 -> 3 -> 2: 2 is not being revisited on this path)
+└── 4
+```
+
+Here `2` is a prerequisite for both `1` and `3`. Along the path `1 -> 3 -> 2`, node `2` is visited once on that path — it is not on the current recursion path as an ancestor, so there is no back edge and no cycle. Seeing the same course from another branch is fine; only revisiting a node that is still on the current DFS path is a cycle. Result: `True`.
+
+**Diagram 3 — a cycle reached through a shared branch:**
+
+```text
+1
+├── 2
+│   └── 4
+│       └── 2    (2 is still on current path [1, 2, 4]: back edge, cycle, return False)
+├── 3
+└── 4
+```
+
+The `1` fan-out to `[2, 3, 4]` does not matter: as soon as DFS follows `1`, then `2`, then `4`, then `2` again while `2` is still in `visited`, the cycle is detected and that branch returns `False`.
+
+**Why the dependency-clearing line matters (avoiding TLE)**
+
+Without memoization, the same already-proven dependency chain can be explored again from every starting course or branch; with up to 2000 courses, this repeated work caused TLE.
+
+Inside the loop, after `canDoCourse(dependency)` returns `True`, the code sets `courseToPreReq[dependency] = []`. That marks the dependency as safe: future calls see no prerequisites and return `True` immediately without re-walking its subgraph. Only memoize **after** a dependency is proven safe; an in-progress or failed node must not be cached as complete.
+
+Standard alternatives: a separate `done`/`safe` set with three states (unvisited, visiting, done), or Kahn's topological sort with indegrees, which is iterative and avoids recursion depth issues for long chains.
+
+**Outer loop and result**
+
+Try `canDoCourse` for every course `0..numCourses-1`. Every successful starting course increments `counter`. All courses are finishable iff `counter == numCourses`. If any course lies on or depends on a cycle, its DFS returns `False`, so `counter` cannot reach `numCourses`. (You can return `False` immediately on the first failed start for an early exit, since all courses must finish.)
+
+**Common mistakes**
+
+- Using a global visited set instead of a path-local set; this falsely flags diamond shared prerequisites as cycles.
+- Forgetting `visited.remove(course)`, so the course stays marked on future paths.
+- Forgetting to clear memoized dependencies after success, causing repeated traversal and TLE.
+- Returning `True` when the dependency is found in `visited`; hitting a node on the current path means a cycle, so return `False`.
+- Treating cycles in disconnected components as impossible: every course is tried from the outer loop; a disconnected cycle still causes a failure count.
+- Using a list/array lookup per course instead of an adjacency map, adding extra scanning overhead.
+
+**Complexity — why memoization makes it linear**
+
+Let `V = numCourses` (number of nodes/courses) and `E = len(prerequisites)` (number of dependency edges).
+
+Building the adjacency map takes `O(E)`, not `O(V + E)`: the loop visits only the `E` prerequisite pairs once, and each `defaultdict(list)` lookup/append is average `O(1)`. There is no loop over all `V` courses during the build, and keys for courses never seen in `prerequisites` are not created (they appear lazily as empty lists only when accessed later). If instead you preallocated a list of `V` empty lists with `[[] for _ in range(V)]`, that initialization alone would cost `O(V)`.
+
+After the map is built, the outer loop still runs `V` times, once per course. Why is the total not `O(V * E)`? Because that would require every one of those `V` iterations to scan all `E` dependencies. Memoization prevents that.
+
+Consider a long chain where course `0` depends on course `1`, which depends on `2`, and so on through `V - 1`. On the first outer iteration, `canDoCourse(0)` walks the entire chain: all `E` edges are explored once, and each dependency is memoized by clearing its list after success. When the outer loop later reaches courses `1`, `2`, ..., `V - 1`, each `canDoCourse` call returns `True` immediately — its dependency list is already empty, so the inner DFS work is `O(1)` per later call.
+
+In other words, the `V` outer calls are `O(V)` total, and the dependency edges are explored once across the whole run, not once per outer iteration: `O(E)` total edge work. So the traversal is `O(V + E)`, and the full time including building the map is `O(E)` build plus `O(V + E)` traversal = `O(V + E)` overall.
+
+Space: the adjacency map stores `E` prerequisite entries (plus up to `V` keys at most, including lazily created empty lists) which is `O(V + E)` worst case; the recursion stack and path-local `visited` set hold at most `V` courses (`O(V)`). Total space is `O(V + E)`.
+
+**Without memoization:** starting a fresh DFS from every course re-walks already-proven chains over and over. For a chain of `V` courses, the first start walks `V` courses, the next walks `V - 1`, then `V - 2`, and so on: about `V² / 2` steps instead of `V + E`. That repeated work is what caused TLE at `V = 2000`. Memoization turns each course/edge from "revisited from many starts" into "processed once."
+
+**Check next time:** test `numCourses = 2, prerequisites = [[1,0]]` gives `True`; `[[1,0],[0,1]]` gives `False`; a diamond shared prerequisite `[[1,3],[2,3],[0,1],[0,2]]` gives `True`; isolated courses give `True`; self-loop `[[0,0]]` gives `False`; a long chain and a disconnected cycle; verify `visited.remove` on every return path, memoization only after success, and `counter == numCourses`.
