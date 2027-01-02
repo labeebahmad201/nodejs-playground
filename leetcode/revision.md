@@ -2417,43 +2417,35 @@ A global visited set would be wrong for shared prerequisites. The rule is: a cyc
 **Diagram 1 — a real cycle:**
 
 ```text
-0 -> [1]
-1 -> [0]
-
-DFS path from 0:  0 -> 1 -> 0
-                           ^
-                    0 is already on the current path
-                    (back edge) => cycle => False
+0
+└── 1
+    └── 0    (0 is already on the current path: back edge, cycle, return False)
 ```
 
 **Diagram 2 — shared prerequisite, not a cycle:**
 
 ```text
-1 -> [2, 3, 4]
-3 -> [2]
-
-DFS from 1:
-  1 -> 2              finish 2, remove it from the path
-  1 -> 3 -> 2         current path is [1, 3]; 2 was already finished earlier
-                      and is not on this path, so no cycle => True
+1
+├── 2        (explored first, finishes, removed from the path)
+├── 3
+│   └── 2    (2 was finished earlier; not on current path [1, 3], so no cycle)
+└── 4
 ```
 
-Here `2` is a prerequisite for both `1` and `3`. It is revisited globally, but it is not on the current path when reached again through `1 -> 3 -> 2`, so it is not a cycle.
+Here `2` is a prerequisite for both `1` and `3`. It is revisited globally, but it is not on the current path when reached again under `3` (current path is `[1, 3]`), so it is not a cycle. The result is `True`.
 
 **Diagram 3 — a cycle reached through a shared branch:**
 
 ```text
-1 -> [2, 3, 4]
-2 -> [4]
-4 -> [2]
-
-DFS path from 1:  1 -> 2 -> 4 -> 2
-                                ^
-                          2 is still on the current path
-                          (back edge) => cycle => False
+1
+├── 2
+│   └── 4
+│       └── 2    (2 is still on current path [1, 2, 4]: back edge, cycle, return False)
+├── 3
+└── 4
 ```
 
-The `1 -> [2, 3, 4]` fan-out does not matter: as soon as the path `1 -> 2 -> 4 -> 2` returns to `2` while `2` is still in `visited`, the cycle is detected and that branch returns `False`.
+The `1` fan-out to `[2, 3, 4]` does not matter: as soon as DFS follows `1`, then `2`, then `4`, then `2` again while `2` is still in `visited`, the cycle is detected and that branch returns `False`.
 
 **Why the dependency-clearing line matters (avoiding TLE)**
 
