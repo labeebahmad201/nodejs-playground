@@ -2468,8 +2468,18 @@ Try `canDoCourse` for every course `0..numCourses-1`. Every successful starting 
 - Treating cycles in disconnected components as impossible: every course is tried from the outer loop; a disconnected cycle still causes a failure count.
 - Using a list/array lookup per course instead of an adjacency map, adding extra scanning overhead.
 
-**Complexity**
+**Complexity — why memoization makes it linear**
 
-Building the adjacency map takes `O(V + E)` (courses plus prerequisite edges). With memoization each course and edge is processed a constant number of times, so time is `O(V + E)`. Space is `O(V + E)` for the graph plus `O(V)` for recursion stack/path set. Without memoization, repeated paths can make it much worse.
+Let `V = numCourses` (number of nodes/courses) and `E = len(prerequisites)` (number of dependency edges).
+
+Building the adjacency map takes `O(V + E)`: initialize up to `V` course entries and loop over all `E` prerequisite pairs once.
+
+With memoization, DFS takes `O(V + E)`. The reason is simple: each course's dependency list is walked only the first time that course is proven safe. After success, its list is cleared to `[]`, so every later call reaches that course and returns `True` immediately with no further looping. So each course is processed a constant number of times and each prerequisite edge is followed once. The outer loop's `V` starting calls are included in `O(V + E)`.
+
+Total time: `O(V + E)`, which is linear in the input size (`V` courses plus `E` prerequisites).
+
+Space: the adjacency map stores `V` lists plus `E` edge entries (`O(V + E)`); the recursion stack and path-local `visited` set hold at most `V` courses (`O(V)`). Total space is `O(V + E)`.
+
+**Without memoization:** starting a fresh DFS from every course re-walks already-proven chains over and over. For a chain of `V` courses, the first start walks `V` courses, the next walks `V - 1`, then `V - 2`, and so on: about `V² / 2` steps instead of `V + E`. That repeated work is what caused TLE at `V = 2000`. Memoization turns each course/edge from "revisited from many starts" into "processed once."
 
 **Check next time:** test `numCourses = 2, prerequisites = [[1,0]]` gives `True`; `[[1,0],[0,1]]` gives `False`; a diamond shared prerequisite `[[1,3],[2,3],[0,1],[0,2]]` gives `True`; isolated courses give `True`; self-loop `[[0,0]]` gives `False`; a long chain and a disconnected cycle; verify `visited.remove` on every return path, memoization only after success, and `counter == numCourses`.
