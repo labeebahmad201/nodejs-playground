@@ -2512,6 +2512,12 @@ Space: the adjacency map stores `E` prerequisite entries (plus up to `V` keys at
 
 Problem: [Course Schedule II](./48-course-schedule-ii/)
 
+**Intuition — the answer is collected on the way back, in reverse of the exploration path.**
+
+DFS starts from a course and walks down to its prerequisites until it reaches a course with none. That deepest prerequisite must be taken first. A course cannot be added to the answer until every prerequisite below it has been resolved, so we append each course only on the way back out of recursion (postorder).
+
+The exploration path goes top-down from dependent course to prerequisite, but the collected answer is built bottom-up from prerequisite to dependent — exactly the order courses should be taken. For example, if course 3 depends on 2, 2 depends on 1, and 1 depends on 0, DFS explores 3, then 2, then 1, then 0, and appends 0, 1, 2, 3 while backtracking. That reversed/postorder collection is the main intuition; cycle detection and memoization protect the traversal.
+
 ```python
 from collections import defaultdict
 
